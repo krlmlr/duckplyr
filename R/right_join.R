@@ -13,13 +13,20 @@ right_join.duckplyr_df <- function(x, y, by = NULL, copy = FALSE, suffix = c(".x
     #' - for an implicit cross join,
     #' - for a value of the `multiple` argument that isn't the default `"all"`.
     #' - for a value of the `unmatched` argument that isn't the default `"drop"`.
+    #' - for a `relationship` other than the default or `"many-to-many"` in a join that is not an equality join.
     #'
     #' These features fall back to [dplyr::right_join()], see `vignette("fallback")` for details.
+    #'
+    #' A `relationship` of `"one-to-one"`, `"one-to-many"`, or `"many-to-one"` is checked by DuckDB
+    #' when the join is created, which runs a query on both inputs.
+    #' If the check fails, dplyr reports the violation.
+    #' Unlike dplyr, the default `relationship = NULL` does not warn
+    #' about an unexpected many-to-many relationship.
     "No implicit cross joins for {.code right_join()}" = is_cross_by(by),
     "{.arg multiple} not supported" = !identical(multiple, "all"),
     "{.arg unmatched} not supported" = !identical(unmatched, "drop"),
     {
-      out <- rel_join_impl(x, y, by, "right", na_matches, suffix, keep, error_call)
+      out <- rel_join_impl(x, y, by, "right", na_matches, suffix, keep, relationship, error_call)
       return(out)
     }
   )

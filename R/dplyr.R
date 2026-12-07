@@ -6,6 +6,7 @@ as_group_map_function <- dplyr$as_group_map_function
 as_fun_list <- dplyr$as_fun_list
 as_join_by <- dplyr$as_join_by
 check_filter <- dplyr$check_filter
+check_join_relationship <- dplyr$check_join_relationship
 check_keep <- dplyr$check_keep
 check_name <- dplyr$check_name
 check_n_name <- dplyr$check_n_name
@@ -81,6 +82,7 @@ rows_check_y_unmatched <- dplyr$rows_check_y_unmatched
 rows_df_in_place <- dplyr$rows_df_in_place
 rowwise_df <- dplyr$rowwise_df
 slice_rows <- dplyr$slice_rows
+stop_join <- dplyr$stop_join
 summarise_build <- dplyr$summarise_build
 summarise_cols <- dplyr$summarise_cols
 the <- dplyr$the

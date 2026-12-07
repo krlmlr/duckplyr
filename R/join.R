@@ -6,6 +6,7 @@ rel_join_impl <- function(
   na_matches,
   suffix = c(".x", ".y"),
   keep = NULL,
+  relationship = NULL,
   error_call = caller_env()
 ) {
   mutating <- !(join %in% c("semi", "anti"))
@@ -81,6 +82,8 @@ rel_join_impl <- function(
     y_rel <- oo_prep(y_rel, "___row_number_y")
   }
 
+  x_by_names <- x_by
+  y_by_names <- y_by
   x_by <- map(x_by, relexpr_reference, rel = x_rel)
   y_by <- map(y_by, relexpr_reference, rel = y_rel)
 
@@ -88,6 +91,19 @@ rel_join_impl <- function(
 
   if (na_matches == "na") {
     cond_by[cond_by == "=="] <- "___eq_na_matches_na"
+  }
+
+  if (mutating) {
+    rel_join_check_relationship(
+      relationship,
+      x_rel,
+      y_rel,
+      x_by_names,
+      y_by_names,
+      by,
+      cond_by,
+      error_call = error_call
+    )
   }
 
   conds <- pmap(list(cond_by, x_by, y_by), function(...) {
@@ -145,6 +161,109 @@ rel_join_impl <- function(
   out <- duckplyr_reconstruct(out, x)
 
   return(out)
+}
+
+# Checks an explicit `relationship` with DuckDB before the join is built.
+# `NULL` and `"many-to-many"` cost nothing.
+# All errors raised here are caught by `rel_try()`, which hands over to dplyr,
+# and dplyr then reports the violation in its own words, including the row.
+rel_join_check_relationship <- function(
+  relationship,
+  x_rel,
+  y_rel,
+  x_by,
+  y_by,
+  by,
+  cond_by,
+  error_call = caller_env()
+) {
+  if (is_null(relationship)) {
+    # FIXME: dplyr warns here for an unexpected many-to-many relationship
+    return(invisible())
+  }
+
+  relationship <- check_join_relationship(relationship, error_call = error_call)
+  if (relationship == "many-to-many") {
+    return(invisible())
+  }
+
+  if (
+    length(x_by) == 0 || any(by$condition != "==") || any(by$filter != "none")
+  ) {
+    cli::cli_abort(
+      "{.arg relationship} not supported for non-equi joins",
+      call = error_call
+    )
+  }
+
+  # Same order as in dplyr: first `x`, then `y`
+  if (relationship %in% c("one-to-one", "many-to-one")) {
+    if (rel_join_matches_multiple(x_rel, y_rel, x_by, y_by, cond_by)) {
+      stop_join_relationship(relationship, "x", "y", error_call)
+    }
+  }
+
+  if (relationship %in% c("one-to-one", "one-to-many")) {
+    if (rel_join_matches_multiple(y_rel, x_rel, y_by, x_by, cond_by)) {
+      stop_join_relationship(relationship, "y", "x", error_call)
+    }
+  }
+
+  invisible()
+}
+
+stop_join_relationship <- function(relationship, x_name, y_name, error_call) {
+  stop_join(
+    message = glue(
+      "Each row in `{x_name}` must match at most 1 row in `{y_name}`."
+    ),
+    class = paste0(
+      "dplyr_error_join_relationship_",
+      gsub("-", "_", relationship)
+    ),
+    call = error_call
+  )
+}
+
+# Is there a row in `needles_rel` that matches more than one row in `haystack_rel`?
+# For an equi-join, these are the rows whose key occurs more than once in the haystack,
+# so that the join itself, which may explode, is never computed.
+rel_join_matches_multiple <- function(
+  needles_rel,
+  haystack_rel,
+  needles_by,
+  haystack_by,
+  cond_by
+) {
+  dups <- rel_aggregate(
+    haystack_rel,
+    groups = map(haystack_by, relexpr_reference),
+    aggregates = list(relexpr_function("n", list(), alias = "___n"))
+  )
+  dups <- rel_filter(
+    dups,
+    list(relexpr_function(
+      ">",
+      list(relexpr_reference("___n"), relexpr_constant(1L))
+    ))
+  )
+  dups <- rel_set_alias(dups, "dups")
+
+  conds <- pmap(
+    list(
+      cond_by,
+      map(needles_by, relexpr_reference, rel = needles_rel),
+      map(haystack_by, relexpr_reference, rel = dups)
+    ),
+    function(...) {
+      relexpr_function(..1, list(..2, ..3))
+    }
+  )
+
+  multiple <- rel_join(needles_rel, dups, conds, "semi", "regular")
+  multiple <- rel_limit(multiple, 1)
+
+  nrow(rel_to_df(multiple, prudence = "lavish")) > 0
 }
 
 # Needed because dplyr::tbl_vars() calls dplyr::group_vars() which calls dplyr::group_data()

@@ -159,9 +159,16 @@ There is no DuckDB translation in \code{inner_join.duckplyr_df()}
 \item for an implicit crossjoin,
 \item for a value of the \code{multiple} argument that isn't the default \code{"all"}.
 \item for a value of the \code{unmatched} argument that isn't the default \code{"drop"}.
+\item for a \code{relationship} other than the default or \code{"many-to-many"} in a join that is not an equality join.
 }
 
 These features fall back to \code{\link[dplyr:inner_join]{dplyr::inner_join()}}, see \code{vignette("fallback")} for details.
+
+A \code{relationship} of \code{"one-to-one"}, \code{"one-to-many"}, or \code{"many-to-one"} is checked by DuckDB
+when the join is created, which runs a query on both inputs.
+If the check fails, dplyr reports the violation.
+Unlike dplyr, the default \code{relationship = NULL} does not warn
+about an unexpected many-to-many relationship.
 }
 
 \examples{
