@@ -436,3 +436,44 @@ test_that("coalesce with two arguments works", {
     rel_translate(quo(coalesce(a, b)), df)
   })
 })
+
+test_that("is.na() is TRUE for NaN, like in R", {
+  withr::local_envvar(DUCKPLYR_FORCE = "TRUE")
+
+  df <- tibble(
+    dbl = c(1, NA, NaN),
+    int = c(1L, NA, 3L),
+    chr = c("NaN", NA, "nan"),
+    lgl = c(TRUE, NA, FALSE),
+    date = as.Date("2024-01-01") + c(0, NA, 2),
+    time = as.POSIXct("2024-01-01", tz = "UTC") + c(0, NA, 2)
+  )
+
+  out <-
+    as_duckdb_tibble(df) %>%
+    mutate(
+      across(everything(), is.na, .names = "{.col}_na"),
+      expr_na = is.na(dbl + 1),
+      in_na = dbl %in% NA
+    ) %>%
+    collect()
+
+  expect_identical(
+    out,
+    df %>%
+      mutate(
+        across(everything(), is.na, .names = "{.col}_na"),
+        expr_na = is.na(dbl + 1),
+        in_na = dbl %in% NA
+      )
+  )
+
+  expect_identical(
+    as_duckdb_tibble(df) %>% filter(!is.na(dbl)) %>% collect(),
+    df %>% filter(!is.na(dbl))
+  )
+  expect_identical(
+    as_duckdb_tibble(df) %>% filter(is.na(dbl)) %>% collect(),
+    df %>% filter(is.na(dbl))
+  )
+})

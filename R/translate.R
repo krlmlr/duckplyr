@@ -13,7 +13,10 @@ duckplyr_macros <- c(
   #
   "___divide" = "(x, y) AS CASE WHEN y = 0 THEN CASE WHEN x = 0 THEN CAST('NaN' AS double) WHEN x > 0 THEN CAST('+Infinity' AS double) ELSE CAST('-Infinity' AS double) END ELSE CAST(x AS double) / y END",
   #
-  "is.na" = "(x) AS (x IS NULL)",
+  # `x %in% NA` is `FALSE` for `NaN`, unlike `is.na(x)`
+  "___is_null" = "(x) AS (x IS NULL)",
+  # isnan() is only defined for floating-point types, typeof() is folded when binding
+  "is.na" = "(x) AS (x IS NULL OR (typeof(x) IN ('DOUBLE', 'FLOAT') AND isnan(TRY_CAST(x AS DOUBLE))))",
   "n" = "() AS CAST(COUNT(*) AS int32)",
   #
   "___log10" = "(x) AS CASE WHEN x < 0 THEN CAST('NaN' AS double) WHEN x = 0 THEN CAST('-Inf' AS double) ELSE log10(x) END",
@@ -396,7 +399,7 @@ rel_translate_lang <- function(
         has_na <- TRUE
         values <- values[!is.na(values)]
         if (length(values) == 0) {
-          return(relexpr_function("is.na", list(lhs)))
+          return(relexpr_function("___is_null", list(lhs)))
         }
       } else {
         has_na <- FALSE

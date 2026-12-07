@@ -395,18 +395,6 @@ tibble(a = c(TRUE, FALSE)) |>
 
 This function needs exactly one argument besides the optional `na.rm`. Multiple arguments is not supported.
 
-### `is.na()` and `NaN` values
-
-This function returns `FALSE` for `NaN` values in duckplyr, while it returns `TRUE` in dplyr.
-
-```{r}
-duckplyr::duckdb_tibble(a = c(NA, NaN)) |>
-  mutate(is.na(a))
-
-tibble(a = c(NA, NaN)) |>
-  mutate(is.na(a))
-```
-
 ### Row names
 
 DuckDB does not support data frames with row names.
