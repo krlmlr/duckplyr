@@ -11,13 +11,13 @@ filter.duckplyr_df <- function(.data, ..., .by = NULL, .preserve = FALSE) {
 
   duckplyr_error <- rel_try(list(name = "filter", x = .data, args = try_list(dots = dots, by = by, preserve = .preserve)),
     #' @section Fallbacks:
-    #' You cannot use `filter.duckplyr_df()`
+    #' There is no DuckDB translation in `filter.duckplyr_df()`
     #' - with no filter conditions,
     #' - nor for a grouped operation (if `.by` is set).
     #'
-    #' If you do the code will fall back to `dplyr::filter()` without any error.
+    #' These features fall back to [dplyr::filter()], see `vignette("fallback")` for details.
     "Can't use relational without filter conditions." = (length(dots) == 0),
-    "{.code filter(by = ...)} not implemented, try {.code mutate(by = ...)} followed by a simple {.code filter()}." = (!quo_is_null(by)), # (length(by$names) > 0),
+    "{.code filter(.by = ...)} not implemented, try {.code mutate(.by = ...)} followed by a simple {.code filter()}." = (!quo_is_null(by)), # (length(by$names) > 0),
     {
       rel <- duckdb_rel_from_df(.data)
       exprs <- rel_translate_dots(dots, .data)
@@ -43,18 +43,13 @@ filter.duckplyr_df <- function(.data, ..., .by = NULL, .preserve = FALSE) {
   return(out)
 
   # dplyr implementation
-  dots <- dplyr_quosures(...)
-  check_filter(dots)
-
-  by <- compute_by(
-    by = {{ .by }},
-    data = .data,
-    by_arg = ".by",
-    data_arg = ".data"
+  filter_impl(
+    .data = .data,
+    ...,
+    .by = {{ .by }},
+    .preserve = .preserve,
+    .verb = "filter"
   )
-
-  loc <- filter_rows(.data, dots, by)
-  dplyr_row_slice(.data, loc, preserve = .preserve)
 }
 
 duckplyr_filter <- function(.data, ...) {

@@ -147,21 +147,21 @@ exists.
 see \code{unmatched}.}
 }
 \description{
-This is a method for the \code{\link[dplyr:mutate-joins]{dplyr::inner_join()}} generic.
+This is a method for the \code{\link[dplyr:inner_join]{dplyr::inner_join()}} generic.
 See "Fallbacks" section for differences in implementation.
 An \code{inner_join()} only keeps observations from \code{x}
 that have a matching key in \code{y}.
 }
 \section{Fallbacks}{
 
-You cannot use \code{inner_join.duckplyr_df()}
+There is no DuckDB translation in \code{inner_join.duckplyr_df()}
 \itemize{
 \item for an implicit crossjoin,
 \item for a value of the \code{multiple} argument that isn't the default \code{"all"}.
 \item for a value of the \code{unmatched} argument that isn't the default \code{"drop"}.
 }
 
-If you do the code will fall back to \code{dplyr::inner_join()} without any error.
+These features fall back to \code{\link[dplyr:inner_join]{dplyr::inner_join()}}, see \code{vignette("fallback")} for details.
 }
 
 \examples{
@@ -169,5 +169,5 @@ library(duckplyr)
 inner_join(band_members, band_instruments)
 }
 \seealso{
-\code{\link[dplyr:mutate-joins]{dplyr::inner_join()}}
+\code{\link[dplyr:inner_join]{dplyr::inner_join()}}
 }

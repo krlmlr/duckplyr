@@ -2,8 +2,8 @@
 #'
 #' @description
 #' These functions ingest data from a file using a table function.
-#' The results are transparently converted to a data frame, but the data is only read when
-#' the resulting data frame is actually accessed.
+#' The results are transparently converted to a data frame,
+#' but the data is only read when the resulting data frame is actually accessed.
 #'
 #' `df_from_csv()` reads a CSV file using the `read_csv_auto()` table function.
 #'
@@ -21,11 +21,19 @@
 #' names(df)
 #' df$a
 #'
-#' # Return as tibble, specify column types:
+#' # Return as tibble, specify column types positionally:
 #' df_from_file(
 #'   path,
 #'   "read_csv",
 #'   options = list(delim = ",", types = list(c("DOUBLE", "VARCHAR"))),
+#'   class = class(tibble())
+#' )
+#'
+#' # Specify column types by name:
+#' df_from_file(
+#'   path,
+#'   "read_csv",
+#'   options = list(delim = ",", types = list(c(a = "DOUBLE", b = "VARCHAR"))),
 #'   class = class(tibble())
 #' )
 df_from_csv <- function(path, ..., options = list(), class = NULL) {
@@ -53,7 +61,11 @@ df_from_csv <- function(path, ..., options = list(), class = NULL) {
 #' unlink(c(path, path2))
 duckplyr_df_from_csv <- function(path, ..., options = list(), class = NULL) {
   check_dots_empty()
-  lifecycle::deprecate_soft("1.0.0", "duckplyr_df_from_csv()", "read_csv_duckdb()")
+  lifecycle::deprecate_soft(
+    "1.0.0",
+    "duckplyr_df_from_csv()",
+    "read_csv_duckdb()"
+  )
 
   duckplyr_df_from_file(path, "read_csv_auto", options = options, class = class)
 }

@@ -6,7 +6,6 @@ rel_join_impl <- function(
   na_matches,
   suffix = c(".x", ".y"),
   keep = NULL,
-  relationship = NULL,
   error_call = caller_env()
 ) {
   mutating <- !(join %in% c("semi", "anti"))
@@ -17,17 +16,13 @@ rel_join_impl <- function(
 
   na_matches <- check_na_matches(na_matches, error_call = error_call)
 
-  x_names <- tbl_vars(x)
-  y_names <- tbl_vars(y)
+  x_names <- tbl_vars_safe(x)
+  y_names <- tbl_vars_safe(y)
 
   if (is_null(by)) {
     by <- join_by_common(x_names, y_names, error_call = error_call)
   } else {
     by <- as_join_by(by, error_call = error_call)
-  }
-
-  if (mutating) {
-    check_relationship(relationship, x, y, by, error_call = error_call)
   }
 
   x_by <- by$x
@@ -62,12 +57,18 @@ rel_join_impl <- function(
     if (length(intersect(x_names, y_names)) != 0) {
       x_names_remap <- paste0(x_names, "_x")
       x_by <- paste0(x_by, "_x")
-      x_exprs <- exprs_from_loc(x, set_names(seq_along(x_names_remap), x_names_remap))
+      x_exprs <- exprs_from_loc(
+        x,
+        set_names(seq_along(x_names_remap), x_names_remap)
+      )
       x_rel <- rel_project(x_rel, x_exprs)
 
       y_names_remap <- paste0(y_names, "_y")
       y_by <- paste0(y_by, "_y")
-      y_exprs <- exprs_from_loc(y, set_names(seq_along(y_names_remap), y_names_remap))
+      y_exprs <- exprs_from_loc(
+        y,
+        set_names(seq_along(y_names_remap), y_names_remap)
+      )
       y_rel <- rel_project(y_rel, y_exprs)
     } else {
       x_names_remap <- x_names
@@ -121,7 +122,11 @@ rel_join_impl <- function(
       eq_idx <- (by$condition == "==")
 
       if (join == "right") {
-        exprs[by_pos[eq_idx]] <- map2(y_by[eq_idx], names(vars$x$key)[eq_idx], relexpr_set_alias)
+        exprs[by_pos[eq_idx]] <- map2(
+          y_by[eq_idx],
+          names(vars$x$key)[eq_idx],
+          relexpr_set_alias
+        )
       } else {
         exprs[by_pos[eq_idx]] <- pmap(
           list(x_by[eq_idx], y_by[eq_idx], names(vars$x$key)[eq_idx]),
@@ -142,61 +147,11 @@ rel_join_impl <- function(
   return(out)
 }
 
-check_relationship <- function(relationship, x, y, by, error_call) {
-  if (is_null(relationship)) {
-    # FIXME: Determine behavior based on option
-    if (!is_key(x, by$x) && !is_key(y, by$y)) {
-      warn_join(
-        message = c(
-          "Detected an unexpected many-to-many relationship between `x` and `y`.",
-          i = paste0(
-            "If a many-to-many relationship is expected, ",
-            "set `relationship = \"many-to-many\"` to silence this warning."
-          )
-        ),
-        class = "dplyr_warning_join_relationship_many_to_many",
-        call = error_call
-      )
-    }
-    return()
+# Needed because dplyr::tbl_vars() calls dplyr::group_vars() which calls dplyr::group_data()
+# https://github.com/tidyverse/dplyr/issues/7668
+tbl_vars_safe <- function(x) {
+  if (inherits(x, "grouped_df")) {
+    return(tbl_vars(x))
   }
-
-  if (relationship %in% c("one-to-many", "one-to-one")) {
-    if (!is_key(x, by$x)) {
-      stop_join(
-        message = c(
-          glue("Each row in `{x_name}` must match at most 1 row in `{y_name}`."),
-        ),
-        class = paste0("dplyr_error_join_relationship_", gsub("-", "_", relationship)),
-        call = error_call
-      )
-    }
-  }
-
-  if (relationship %in% c("many-to-one", "one-to-one")) {
-    if (!is_key(y, by$y)) {
-      stop_join(
-        message = c(
-          glue("Each row in `{y_name}` must match at most 1 row in `{x_name}`."),
-        ),
-        class = paste0("dplyr_error_join_relationship_", gsub("-", "_", relationship)),
-        call = error_call
-      )
-    }
-  }
-}
-
-is_key <- function(x, cols) {
-  local_options(duckdb.materialize_message = FALSE)
-
-  rows <-
-    x %>%
-    # FIXME: Why does this materialize
-    # as_duckplyr_tibble() %>%
-    summarize(.by = c(!!!syms(cols)), `___n` = n()) %>%
-    filter(`___n` > 1L) %>%
-    head(1L) %>%
-    nrow()
-
-  rows == 0
+  names(x)
 }
