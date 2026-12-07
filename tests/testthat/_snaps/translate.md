@@ -760,3 +760,48 @@
        - attr(*, "used")= chr [1:2] "a" "b"
        - attr(*, "has_window")= logi FALSE
 
+# min_rank() and dense_rank() fail for unsupported input
+
+    Code
+      # Outside of mutate()
+      rel_translate(quo(min_rank(a)), df)
+    Condition
+      Error:
+      ! `min_rank()` can only be translated in `mutate()`.
+
+---
+
+    Code
+      # Not a column
+      rel_translate(quo(min_rank(b)), df, need_window = TRUE)
+    Condition
+      Error:
+      ! `min_rank()` can only be translated if its argument is a column name.
+
+---
+
+    Code
+      # Expression
+      rel_translate(quo(dense_rank(a + 1L)), df, need_window = TRUE)
+    Condition
+      Error:
+      ! `dense_rank()` can only be translated if its argument is a column name.
+
+---
+
+    Code
+      # Descending
+      rel_translate(quo(dense_rank(desc(a))), df, need_window = TRUE)
+    Condition
+      Error:
+      ! `dense_rank()` can only be translated if its argument is a column name.
+
+---
+
+    Code
+      # No argument
+      rel_translate(quo(min_rank()), df, need_window = TRUE)
+    Condition
+      Error:
+      ! `min_rank()` can only be translated if its argument is a column name.
+

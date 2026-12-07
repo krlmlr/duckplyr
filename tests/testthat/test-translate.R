@@ -436,3 +436,94 @@ test_that("coalesce with two arguments works", {
     rel_translate(quo(coalesce(a, b)), df)
   })
 })
+
+test_that("min_rank() and dense_rank() match dplyr with ties and missing values", {
+  g <- c(1L, 1L, 1L, 2L, 2L, 2L, 2L)
+  dfs <- list(
+    integer = tibble(a = c(3L, 1L, NA, 2L, 1L, NA, 3L), g = g),
+    double = tibble(a = c(3, 1, NA, 2, 1, NaN, 3), g = g),
+    character = tibble(a = c("b", "a", NA, "B", "a", "c", "b"), g = g),
+    date = tibble(a = as.Date("2024-01-01") + c(3, 1, NA, 2, 1, NA, 3), g = g),
+    empty = tibble(a = integer(), g = integer())
+  )
+
+  for (df in dfs) {
+    stingy <- as_duckdb_tibble(df, prudence = "stingy")
+
+    expect_identical(
+      stingy |>
+        mutate(r = min_rank(a), d = dense_rank(a), e = min_rank(x = a) + 1L) |>
+        collect(),
+      df |>
+        dplyr::mutate(r = min_rank(a), d = dense_rank(a), e = min_rank(a) + 1L)
+    )
+
+    expect_identical(
+      stingy |>
+        mutate(r = min_rank(a), d = dplyr::dense_rank(a), .by = g) |>
+        collect(),
+      df |>
+        dplyr::mutate(r = min_rank(a), d = dense_rank(a), .by = g)
+    )
+  }
+})
+
+test_that("min_rank() and dense_rank() translate to window functions", {
+  df <- data.frame(a = c(1, NA), b = 1:2)
+
+  # if_else(is.na(b), NA, as.integer(dense_rank() OVER (PARTITION BY a ORDER BY b)))
+  out <- rel_translate(
+    quo(dense_rank(b)),
+    df,
+    need_window = TRUE,
+    partition = "a"
+  )
+  expect_true(attr(out, "has_window"))
+  expect_identical(attr(out, "used"), "b")
+  expect_identical(out$name, "if_else")
+  expect_identical(
+    out$args[[1]],
+    relexpr_function("is.na", list(relexpr_reference("b")))
+  )
+
+  window <- out$args[[3]]$args[[1]]
+  expect_s3_class(window, "relational_relexpr_window")
+  expect_identical(window$expr, relexpr_function("dense_rank", list()))
+  expect_identical(window$partitions, list(relexpr_reference("a")))
+  expect_identical(window$order_bys, list(relexpr_reference("b")))
+
+  # min_rank() maps to rank(), NaN is checked for bare doubles only
+  out <- rel_translate(quo(min_rank(a)), df, need_window = TRUE)
+  expect_identical(out$args[[1]]$name, "|")
+  expect_identical(out$args[[3]]$args[[1]]$expr$name, "rank")
+})
+
+test_that("min_rank() and dense_rank() fail for unsupported input", {
+  df <- data.frame(a = 1:3)
+  b <- 3:1
+
+  expect_snapshot(error = TRUE, {
+    "Outside of mutate()"
+    rel_translate(quo(min_rank(a)), df)
+  })
+  expect_snapshot(error = TRUE, {
+    "Not a column"
+    rel_translate(quo(min_rank(b)), df, need_window = TRUE)
+  })
+  expect_snapshot(error = TRUE, {
+    "Expression"
+    rel_translate(quo(dense_rank(a + 1L)), df, need_window = TRUE)
+  })
+  expect_snapshot(error = TRUE, {
+    "Descending"
+    rel_translate(quo(dense_rank(desc(a))), df, need_window = TRUE)
+  })
+  expect_snapshot(error = TRUE, {
+    "No argument"
+    rel_translate(quo(min_rank()), df, need_window = TRUE)
+  })
+
+  stingy <- duckdb_tibble(a = 1:3, .prudence = "stingy")
+  expect_error(mutate(stingy, r = min_rank(desc(a))), "column name")
+  expect_error(summarise(stingy, r = min_rank(a)), "mutate")
+})
