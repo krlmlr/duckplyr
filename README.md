@@ -134,7 +134,7 @@ Querying the number of rows, or a column, starts the computation:
 
 ``` r
 out$month
-#> [1] 1 3 4 6 2 5
+#> [1] 2 1 5 3 4 6
 ```
 
 Note that, unlike dplyr, the results are not ordered, see [`?config`](https://duckplyr.tidyverse.org/reference/config.html) for details.
@@ -145,12 +145,12 @@ out
 #> # A tibble: 6 × 4
 #>    year month mean_inflight_delay median_inflight_delay
 #> * <int> <int>               <dbl>                 <dbl>
-#> 1  2013     1               -3.86                    -5
-#> 2  2013     3               -7.36                    -9
-#> 3  2013     4               -2.67                    -5
-#> 4  2013     6               -4.24                    -7
-#> 5  2013     2               -5.15                    -6
-#> 6  2013     5               -9.37                   -10
+#> 1  2013     2               -5.15                    -6
+#> 2  2013     1               -3.86                    -5
+#> 3  2013     5               -9.37                   -10
+#> 4  2013     3               -7.36                    -9
+#> 5  2013     4               -2.67                    -5
+#> 6  2013     6               -4.24                    -7
 ```
 
 If a computation is not supported by DuckDB, duckplyr will automatically fall back to dplyr.
