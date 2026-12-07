@@ -662,12 +662,6 @@ non_force_only_tests <- head(
     ),
     `test-rename.R` = c(
       "can rename with duplicate columns",
-      "can select columns",
-      "passes ... along",
-      "can't create duplicated names",
-      "`.fn` result type is checked (#6561)",
-      "`.fn` result size is checked (#6561)",
-      "can't rename in `.cols`",
       NULL
     ),
     `test-select.R` = c(
