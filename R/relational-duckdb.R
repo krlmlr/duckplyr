@@ -108,13 +108,60 @@ check_df_for_rel <- function(rel, df, call = caller_env()) {
   })
 }
 
-# https://github.com/r-lib/vctrs/issues/1956
-vec_ptype_safe <- function(x) {
+# Prototype of a column, computed from its type and attributes only.
+# The data is never touched, so that lazy (ALTREP) columns are not materialized.
+# See also https://github.com/r-lib/vctrs/issues/1956.
+vec_ptype_lazy <- function(x) {
+  if (!is.atomic(x)) {
+    # Lists and data frame columns: no data-free shortcut
+    return(vec_ptype(x))
+  }
+
   if (inherits(x, "Date")) {
+    # Integer dates have a double prototype in vctrs
     return(new_date())
   }
 
-  exec(structure, vec_ptype(unclass(x)), !!!attributes(x))
+  attrs <- attributes(x)
+  attrs[c("names", "dim", "dimnames")] <- NULL
+
+  out <- vector(typeof(x), 0L)
+  attributes(out) <- attrs
+  out
+}
+
+# Prototypes of a pair of columns that are checked for compatibility.
+# A logical column that consists only of missing values is compatible
+# with any other type, but finding this out requires the data.
+# The data is only consulted if it can change the outcome:
+# if the prototypes are incompatible and exactly one of them is a bare logical.
+# If the data cannot be consulted (stingy frames), the lazy prototypes are kept.
+vec_ptype_lazy2 <- function(x, y) {
+  x_ptype <- vec_ptype_lazy(x)
+  y_ptype <- vec_ptype_lazy(y)
+
+  x_lgl <- is_bare_logical(x_ptype)
+  y_lgl <- is_bare_logical(y_ptype)
+
+  if (x_lgl != y_lgl && !can_ptype2(x_ptype, y_ptype)) {
+    if (x_lgl) {
+      x_ptype <- tryCatch(vec_ptype(x), error = function(e) x_ptype)
+    } else {
+      y_ptype <- tryCatch(vec_ptype(y), error = function(e) y_ptype)
+    }
+  }
+
+  list(x = x_ptype, y = y_ptype)
+}
+
+can_ptype2 <- function(x, y) {
+  tryCatch(
+    {
+      vec_ptype2(x, y)
+      TRUE
+    },
+    error = function(e) FALSE
+  )
 }
 
 #' @export

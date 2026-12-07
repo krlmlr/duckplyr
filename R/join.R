@@ -42,9 +42,14 @@ rel_join_impl <- function(
     error_call = error_call
   )
 
-  # vec_ptype_safe: https://github.com/r-lib/vctrs/issues/1956
-  x_in <- map(as.list(x)[vars$x$key], vec_ptype_safe)
-  y_in <- map(as.list(y)[vars$y$key], vec_ptype_safe)
+  # Prototypes only, lazy columns must not be materialized
+  ptypes <- map2(
+    as.list(x)[vars$x$key],
+    as.list(y)[vars$y$key],
+    vec_ptype_lazy2
+  )
+  x_in <- map(ptypes, function(.x) .x$x)
+  y_in <- map(ptypes, function(.x) .x$y)
 
   x_key <- as.data.frame(set_names(x_in, names(vars$x$key)))
   y_key <- as.data.frame(set_names(y_in, names(vars$x$key)))
