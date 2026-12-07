@@ -1,15 +1,16 @@
+Sys.setenv(DUCKPLYR_META_ENABLE = TRUE)
 pkgload::load_all()
 
 Sys.setenv(DUCKPLYR_FORCE = TRUE)
-Sys.setenv(DUCKPLYR_EXPERIMENTAL = FALSE)
-Sys.setenv(DUCKPLYR_META_SKIP = FALSE)
 
 # Sys.setenv(DUCKPLYR_OUTPUT_ORDER = TRUE)
 
 qloadm("tools/tpch/001.qs")
 
-# prep_fun <- function(x) as_duckplyr_df(x)
-prep_fun <- function(x) as_duckplyr_df(x[0, ])
+# prep_fun <- function(x) as_duckdb_tibble(x)
+prep_fun <- function(x) {
+  as_duckdb_tibble(x[0, ])
+}
 
 customer <- prep_fun(customer)
 lineitem <- prep_fun(lineitem)
@@ -20,7 +21,10 @@ partsupp <- prep_fun(partsupp)
 region <- prep_fun(region)
 supplier <- prep_fun(supplier)
 
-run <- function(x) { force(x); invisible() }
+run <- function(x) {
+  force(x)
+  invisible()
+}
 
 res <- bench::mark(
   run(tpch_01()),
@@ -48,7 +52,7 @@ res <- bench::mark(
   invisible(NULL)
 )
 
-res |>
+res %>%
   arrange(desc(median))
 
 # profvis::profvis(for (i in 1:20) run(tpch_08()))

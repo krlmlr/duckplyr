@@ -1,24 +1,24 @@
 pkgload::load_all()
 
 Sys.setenv(DUCKPLYR_FORCE = TRUE)
-Sys.setenv(DUCKPLYR_EXPERIMENTAL = FALSE)
 Sys.setenv(DUCKPLYR_META_GLOBAL = TRUE)
 
 # Sys.setenv(DUCKPLYR_OUTPUT_ORDER = TRUE)
 
 qloadm("tools/tpch/001.qs")
 
-customer <- as_duckplyr_df(customer)
-lineitem <- as_duckplyr_df(lineitem)
-nation <- as_duckplyr_df(nation)
-orders <- as_duckplyr_df(orders)
-part <- as_duckplyr_df(part)
-partsupp <- as_duckplyr_df(partsupp)
-region <- as_duckplyr_df(region)
-supplier <- as_duckplyr_df(supplier)
+customer <- as_duckdb_tibble(customer)
+lineitem <- as_duckdb_tibble(lineitem)
+nation <- as_duckdb_tibble(nation)
+orders <- as_duckdb_tibble(orders)
+part <- as_duckdb_tibble(part)
+partsupp <- as_duckdb_tibble(partsupp)
+region <- as_duckdb_tibble(region)
+supplier <- as_duckdb_tibble(supplier)
 
 run <- identity
 # run <- invisible
+# run <- collect
 
 run(tpch_01())
 run(tpch_02())

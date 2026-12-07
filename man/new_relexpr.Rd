@@ -5,6 +5,7 @@
 \alias{relexpr_reference}
 \alias{relexpr_constant}
 \alias{relexpr_function}
+\alias{relexpr_comparison}
 \alias{relexpr_window}
 \alias{relexpr_set_alias}
 \title{Relational expressions}
@@ -15,7 +16,9 @@ relexpr_reference(name, rel = NULL, alias = NULL)
 
 relexpr_constant(val, alias = NULL)
 
-relexpr_function(name, args, alias = NULL)
+relexpr_function(name, args, alias = NULL, order_bys = NULL)
+
+relexpr_comparison(cmp_op, exprs)
 
 relexpr_window(
   expr,
@@ -43,11 +46,15 @@ relexpr_set_alias(expr, alias = NULL)
 
 \item{args}{Function arguments, a list of \code{expr} objects.}
 
+\item{order_bys}{which variables to order results by (list).}
+
+\item{cmp_op}{Comparison operator, e.g., \code{"<"} or \code{"=="}.}
+
+\item{exprs}{Expressions to compare, a list of \code{expr} objects.}
+
 \item{expr}{An \code{expr} object.}
 
 \item{partitions}{Partitions, a list of \code{expr} objects.}
-
-\item{order_bys}{which variables to order results by (list).}
 
 \item{offset_expr}{offset relational expression.}
 
@@ -63,10 +70,11 @@ an object of class \code{"relational_relexpr"}
 an object of class \code{"relational_relexpr"}
 
 an object of class \code{"relational_relexpr"}
+
+an object of class \code{"relational_relexpr"}
 }
 \description{
-These functions provide a backend-agnostic way to construct expression trees
-built of column references, constants, and functions.
+These functions provide a backend-agnostic way to construct expression trees built of column references, constants, and functions.
 All subexpressions in an expression tree can have an alias.
 
 \code{new_relexpr()} constructs an object of class \code{"relational_relexpr"}.
@@ -79,6 +87,8 @@ users should rarely need to call it directly.
 
 \code{relexpr_function()} applies a function.
 The arguments to this function are a list of other expression objects.
+
+\code{relexpr_comparison()} wraps a comparison expression.
 
 \code{relexpr_window()} applies a function over a window,
 similarly to the SQL \code{OVER} clause.

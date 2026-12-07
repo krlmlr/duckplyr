@@ -7,20 +7,19 @@ test_that("relational anti_join(join_by(a)) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(
     DBI::dbExecute(con, 'CREATE MACRO "___eq_na_matches_na"(x, y) AS (x IS NOT DISTINCT FROM y)')
   )
-  df1 <- data.frame(a = 1:4, b = rep(2, 4L))
+  df1 <- data.frame(a = 1:4, b = 2)
 
   "anti_join"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "anti_join"
   rel2 <- duckdb$rel_set_alias(rel1, "lhs")
-  df2 <- data.frame(a = 2:5, b = rep(2, 4L))
+  df2 <- data.frame(a = 2:5, b = 2)
 
   "anti_join"
-  rel3 <- duckdb$rel_from_df(con, df2, experimental = experimental)
+  rel3 <- duckdb$rel_from_df(con, df2)
   "anti_join"
   rel4 <- duckdb$rel_set_alias(rel3, "rhs")
   "anti_join"
@@ -87,20 +86,19 @@ test_that("relational anti_join(join_by(a)) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(
     DBI::dbExecute(con, 'CREATE MACRO "___eq_na_matches_na"(x, y) AS (x IS NOT DISTINCT FROM y)')
   )
-  df1 <- data.frame(a = 1:4, b = rep(2, 4L))
+  df1 <- data.frame(a = 1:4, b = 2)
 
   "anti_join"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "anti_join"
   rel2 <- duckdb$rel_set_alias(rel1, "lhs")
-  df2 <- data.frame(a = 2:5, b = rep(2, 4L))
+  df2 <- data.frame(a = 2:5, b = 2)
 
   "anti_join"
-  rel3 <- duckdb$rel_from_df(con, df2, experimental = experimental)
+  rel3 <- duckdb$rel_from_df(con, df2)
   "anti_join"
   rel4 <- duckdb$rel_set_alias(rel3, "rhs")
   "anti_join"
@@ -130,16 +128,15 @@ test_that("relational arrange() order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "arrange"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   rel1
   out <- duckdb$rel_to_altrep(rel1)
   expect_identical(
     out,
-    data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -149,11 +146,10 @@ test_that("relational arrange(a) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "arrange"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "arrange"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -207,7 +203,7 @@ test_that("relational arrange(a) order-preserving", {
   out <- duckdb$rel_to_altrep(rel4)
   expect_identical(
     out,
-    data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -217,11 +213,10 @@ test_that("relational arrange(g) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "arrange"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "arrange"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -275,7 +270,7 @@ test_that("relational arrange(g) order-preserving", {
   out <- duckdb$rel_to_altrep(rel4)
   expect_identical(
     out,
-    data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -285,11 +280,10 @@ test_that("relational arrange(g, a) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "arrange"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "arrange"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -346,7 +340,7 @@ test_that("relational arrange(g, a) order-preserving", {
   out <- duckdb$rel_to_altrep(rel4)
   expect_identical(
     out,
-    data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -356,11 +350,10 @@ test_that("relational arrange(a, g) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "arrange"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "arrange"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -417,7 +410,7 @@ test_that("relational arrange(a, g) order-preserving", {
   out <- duckdb$rel_to_altrep(rel4)
   expect_identical(
     out,
-    data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -429,13 +422,12 @@ test_that("relational arrange() order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "arrange"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "arrange"
-  rel2 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel2 <- duckdb$rel_from_df(con, df1)
   "arrange"
   rel3 <- duckdb$rel_order(
     rel2,
@@ -445,7 +437,7 @@ test_that("relational arrange() order-enforcing", {
   out <- duckdb$rel_to_altrep(rel3)
   expect_identical(
     out,
-    data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -455,11 +447,10 @@ test_that("relational arrange(a) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "arrange"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "arrange"
   rel2 <- duckdb$rel_order(rel1, list(duckdb$expr_reference("a")))
   "arrange"
@@ -471,7 +462,7 @@ test_that("relational arrange(a) order-enforcing", {
   out <- duckdb$rel_to_altrep(rel3)
   expect_identical(
     out,
-    data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -481,11 +472,10 @@ test_that("relational arrange(g) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "arrange"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "arrange"
   rel2 <- duckdb$rel_order(rel1, list(duckdb$expr_reference("g")))
   "arrange"
@@ -497,7 +487,7 @@ test_that("relational arrange(g) order-enforcing", {
   out <- duckdb$rel_to_altrep(rel3)
   expect_identical(
     out,
-    data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -507,11 +497,10 @@ test_that("relational arrange(g, a) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "arrange"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "arrange"
   rel2 <- duckdb$rel_order(rel1, list(duckdb$expr_reference("g"), duckdb$expr_reference("a")))
   "arrange"
@@ -523,7 +512,7 @@ test_that("relational arrange(g, a) order-enforcing", {
   out <- duckdb$rel_to_altrep(rel3)
   expect_identical(
     out,
-    data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -533,11 +522,10 @@ test_that("relational arrange(a, g) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "arrange"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "arrange"
   rel2 <- duckdb$rel_order(rel1, list(duckdb$expr_reference("a"), duckdb$expr_reference("g")))
   "arrange"
@@ -549,7 +537,7 @@ test_that("relational arrange(a, g) order-enforcing", {
   out <- duckdb$rel_to_altrep(rel3)
   expect_identical(
     out,
-    data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -561,12 +549,11 @@ test_that("relational count() order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(DBI::dbExecute(con, 'CREATE MACRO "n"() AS CAST(COUNT(*) AS int32)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "count"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "count"
   rel2 <- duckdb$rel_aggregate(
     rel1,
@@ -593,12 +580,11 @@ test_that("relational count(a) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(DBI::dbExecute(con, 'CREATE MACRO "n"() AS CAST(COUNT(*) AS int32)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "count"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "count"
   rel2 <- duckdb$rel_aggregate(
     rel1,
@@ -632,7 +618,7 @@ test_that("relational count(a) order-preserving", {
   out <- duckdb$rel_to_altrep(rel3)
   expect_identical(
     out,
-    data.frame(a = seq(1, 6, by = 1), n = rep(1L, 6L))
+    data.frame(a = seq(1, 6, by = 1), n = 1L)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -642,12 +628,11 @@ test_that("relational count(b) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(DBI::dbExecute(con, 'CREATE MACRO "n"() AS CAST(COUNT(*) AS int32)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "count"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "count"
   rel2 <- duckdb$rel_aggregate(
     rel1,
@@ -691,12 +676,11 @@ test_that("relational count(g) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(DBI::dbExecute(con, 'CREATE MACRO "n"() AS CAST(COUNT(*) AS int32)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "count"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "count"
   rel2 <- duckdb$rel_aggregate(
     rel1,
@@ -740,12 +724,11 @@ test_that("relational count(g, a) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(DBI::dbExecute(con, 'CREATE MACRO "n"() AS CAST(COUNT(*) AS int32)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "count"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "count"
   rel2 <- duckdb$rel_aggregate(
     rel1,
@@ -789,7 +772,7 @@ test_that("relational count(g, a) order-preserving", {
   out <- duckdb$rel_to_altrep(rel3)
   expect_identical(
     out,
-    data.frame(g = c(1L, 2L, 2L, 3L, 3L, 3L), a = seq(1, 6, by = 1), n = rep(1L, 6L))
+    data.frame(g = c(1L, 2L, 2L, 3L, 3L, 3L), a = seq(1, 6, by = 1), n = 1L)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -799,12 +782,11 @@ test_that("relational count(b, g) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(DBI::dbExecute(con, 'CREATE MACRO "n"() AS CAST(COUNT(*) AS int32)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "count"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "count"
   rel2 <- duckdb$rel_aggregate(
     rel1,
@@ -848,7 +830,7 @@ test_that("relational count(b, g) order-preserving", {
   out <- duckdb$rel_to_altrep(rel3)
   expect_identical(
     out,
-    data.frame(b = rep(2, 3L), g = 1:3, n = 1:3)
+    data.frame(b = 2, g = 1:3, n = 1:3)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -860,12 +842,11 @@ test_that("relational count() order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(DBI::dbExecute(con, 'CREATE MACRO "n"() AS CAST(COUNT(*) AS int32)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "count"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "count"
   rel2 <- duckdb$rel_aggregate(
     rel1,
@@ -894,12 +875,11 @@ test_that("relational count(a) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(DBI::dbExecute(con, 'CREATE MACRO "n"() AS CAST(COUNT(*) AS int32)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "count"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "count"
   rel2 <- duckdb$rel_aggregate(
     rel1,
@@ -935,7 +915,7 @@ test_that("relational count(a) order-enforcing", {
   out <- duckdb$rel_to_altrep(rel4)
   expect_identical(
     out,
-    data.frame(a = seq(1, 6, by = 1), n = rep(1L, 6L))
+    data.frame(a = seq(1, 6, by = 1), n = 1L)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -945,12 +925,11 @@ test_that("relational count(b) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(DBI::dbExecute(con, 'CREATE MACRO "n"() AS CAST(COUNT(*) AS int32)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "count"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "count"
   rel2 <- duckdb$rel_aggregate(
     rel1,
@@ -996,12 +975,11 @@ test_that("relational count(g) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(DBI::dbExecute(con, 'CREATE MACRO "n"() AS CAST(COUNT(*) AS int32)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "count"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "count"
   rel2 <- duckdb$rel_aggregate(
     rel1,
@@ -1047,12 +1025,11 @@ test_that("relational count(g, a) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(DBI::dbExecute(con, 'CREATE MACRO "n"() AS CAST(COUNT(*) AS int32)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "count"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "count"
   rel2 <- duckdb$rel_aggregate(
     rel1,
@@ -1101,7 +1078,7 @@ test_that("relational count(g, a) order-enforcing", {
   out <- duckdb$rel_to_altrep(rel4)
   expect_identical(
     out,
-    data.frame(g = c(1L, 2L, 2L, 3L, 3L, 3L), a = seq(1, 6, by = 1), n = rep(1L, 6L))
+    data.frame(g = c(1L, 2L, 2L, 3L, 3L, 3L), a = seq(1, 6, by = 1), n = 1L)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -1111,12 +1088,11 @@ test_that("relational count(b, g) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(DBI::dbExecute(con, 'CREATE MACRO "n"() AS CAST(COUNT(*) AS int32)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "count"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "count"
   rel2 <- duckdb$rel_aggregate(
     rel1,
@@ -1165,7 +1141,7 @@ test_that("relational count(b, g) order-enforcing", {
   out <- duckdb$rel_to_altrep(rel4)
   expect_identical(
     out,
-    data.frame(b = rep(2, 3L), g = 1:3, n = 1:3)
+    data.frame(b = 2, g = 1:3, n = 1:3)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -1177,13 +1153,10 @@ test_that("relational distinct() order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  invisible(duckdb$rapi_load_rfuns(drv@database_ref))
-  invisible(DBI::dbExecute(con, 'CREATE MACRO "=="(x, y) AS "r_base::=="(x, y)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "distinct"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "distinct"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -1263,17 +1236,7 @@ test_that("relational distinct() order-preserving", {
   rel4 <- duckdb$rel_filter(
     rel3,
     list(
-      duckdb$expr_function(
-        "==",
-        list(
-          duckdb$expr_reference("___row_number_by"),
-          if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(1L, experimental = experimental)
-          } else {
-            duckdb$expr_constant(1L)
-          }
-        )
-      )
+      duckdb$expr_comparison("==", list(duckdb$expr_reference("___row_number_by"), duckdb$expr_constant(1L)))
     )
   )
   "distinct"
@@ -1303,7 +1266,7 @@ test_that("relational distinct() order-preserving", {
   out <- duckdb$rel_to_altrep(rel6)
   expect_identical(
     out,
-    data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -1313,13 +1276,10 @@ test_that("relational distinct(a) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  invisible(duckdb$rapi_load_rfuns(drv@database_ref))
-  invisible(DBI::dbExecute(con, 'CREATE MACRO "=="(x, y) AS "r_base::=="(x, y)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "distinct"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "distinct"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -1379,17 +1339,7 @@ test_that("relational distinct(a) order-preserving", {
   rel4 <- duckdb$rel_filter(
     rel3,
     list(
-      duckdb$expr_function(
-        "==",
-        list(
-          duckdb$expr_reference("___row_number_by"),
-          if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(1L, experimental = experimental)
-          } else {
-            duckdb$expr_constant(1L)
-          }
-        )
-      )
+      duckdb$expr_comparison("==", list(duckdb$expr_reference("___row_number_by"), duckdb$expr_constant(1L)))
     )
   )
   "distinct"
@@ -1419,13 +1369,10 @@ test_that("relational distinct(a, b) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  invisible(duckdb$rapi_load_rfuns(drv@database_ref))
-  invisible(DBI::dbExecute(con, 'CREATE MACRO "=="(x, y) AS "r_base::=="(x, y)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "distinct"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "distinct"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -1495,17 +1442,7 @@ test_that("relational distinct(a, b) order-preserving", {
   rel4 <- duckdb$rel_filter(
     rel3,
     list(
-      duckdb$expr_function(
-        "==",
-        list(
-          duckdb$expr_reference("___row_number_by"),
-          if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(1L, experimental = experimental)
-          } else {
-            duckdb$expr_constant(1L)
-          }
-        )
-      )
+      duckdb$expr_comparison("==", list(duckdb$expr_reference("___row_number_by"), duckdb$expr_constant(1L)))
     )
   )
   "distinct"
@@ -1530,7 +1467,7 @@ test_that("relational distinct(a, b) order-preserving", {
   out <- duckdb$rel_to_altrep(rel6)
   expect_identical(
     out,
-    data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L))
+    data.frame(a = seq(1, 6, by = 1), b = 2)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -1540,13 +1477,10 @@ test_that("relational distinct(b, b) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  invisible(duckdb$rapi_load_rfuns(drv@database_ref))
-  invisible(DBI::dbExecute(con, 'CREATE MACRO "=="(x, y) AS "r_base::=="(x, y)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "distinct"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "distinct"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -1606,17 +1540,7 @@ test_that("relational distinct(b, b) order-preserving", {
   rel4 <- duckdb$rel_filter(
     rel3,
     list(
-      duckdb$expr_function(
-        "==",
-        list(
-          duckdb$expr_reference("___row_number_by"),
-          if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(1L, experimental = experimental)
-          } else {
-            duckdb$expr_constant(1L)
-          }
-        )
-      )
+      duckdb$expr_comparison("==", list(duckdb$expr_reference("___row_number_by"), duckdb$expr_constant(1L)))
     )
   )
   "distinct"
@@ -1646,13 +1570,10 @@ test_that("relational distinct(g) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  invisible(duckdb$rapi_load_rfuns(drv@database_ref))
-  invisible(DBI::dbExecute(con, 'CREATE MACRO "=="(x, y) AS "r_base::=="(x, y)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "distinct"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "distinct"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -1712,17 +1633,7 @@ test_that("relational distinct(g) order-preserving", {
   rel4 <- duckdb$rel_filter(
     rel3,
     list(
-      duckdb$expr_function(
-        "==",
-        list(
-          duckdb$expr_reference("___row_number_by"),
-          if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(1L, experimental = experimental)
-          } else {
-            duckdb$expr_constant(1L)
-          }
-        )
-      )
+      duckdb$expr_comparison("==", list(duckdb$expr_reference("___row_number_by"), duckdb$expr_constant(1L)))
     )
   )
   "distinct"
@@ -1752,17 +1663,14 @@ test_that("relational union_all(data.frame(a = 1L, b = 3, g = 2L)) %>% distinct(
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  invisible(duckdb$rapi_load_rfuns(drv@database_ref))
-  invisible(DBI::dbExecute(con, 'CREATE MACRO "=="(x, y) AS "r_base::=="(x, y)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "union_all"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   df2 <- data.frame(a = 1L, b = 3, g = 2L)
 
   "union_all"
-  rel2 <- duckdb$rel_from_df(con, df2, experimental = experimental)
+  rel2 <- duckdb$rel_from_df(con, df2)
   "union_all"
   rel3 <- duckdb$rel_project(
     rel1,
@@ -1788,11 +1696,7 @@ test_that("relational union_all(data.frame(a = 1L, b = 3, g = 2L)) %>% distinct(
         tmp_expr
       },
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(NA_integer_, experimental = experimental)
-        } else {
-          duckdb$expr_constant(NA_integer_)
-        }
+        tmp_expr <- duckdb$expr_constant(NA_integer_)
         duckdb$expr_set_alias(tmp_expr, "___row_number_y")
         tmp_expr
       }
@@ -1818,11 +1722,7 @@ test_that("relational union_all(data.frame(a = 1L, b = 3, g = 2L)) %>% distinct(
         tmp_expr
       },
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(NA_integer_, experimental = experimental)
-        } else {
-          duckdb$expr_constant(NA_integer_)
-        }
+        tmp_expr <- duckdb$expr_constant(NA_integer_)
         duckdb$expr_set_alias(tmp_expr, "___row_number_x")
         tmp_expr
       },
@@ -1920,17 +1820,7 @@ test_that("relational union_all(data.frame(a = 1L, b = 3, g = 2L)) %>% distinct(
   rel10 <- duckdb$rel_filter(
     rel9,
     list(
-      duckdb$expr_function(
-        "==",
-        list(
-          duckdb$expr_reference("___row_number_by"),
-          if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(1L, experimental = experimental)
-          } else {
-            duckdb$expr_constant(1L)
-          }
-        )
-      )
+      duckdb$expr_comparison("==", list(duckdb$expr_reference("___row_number_by"), duckdb$expr_constant(1L)))
     )
   )
   "distinct"
@@ -1960,17 +1850,14 @@ test_that("relational union_all(data.frame(a = 1L, b = 4, g = 2L)) %>% distinct(
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  invisible(duckdb$rapi_load_rfuns(drv@database_ref))
-  invisible(DBI::dbExecute(con, 'CREATE MACRO "=="(x, y) AS "r_base::=="(x, y)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "union_all"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   df2 <- data.frame(a = 1L, b = 4, g = 2L)
 
   "union_all"
-  rel2 <- duckdb$rel_from_df(con, df2, experimental = experimental)
+  rel2 <- duckdb$rel_from_df(con, df2)
   "union_all"
   rel3 <- duckdb$rel_project(
     rel1,
@@ -1996,11 +1883,7 @@ test_that("relational union_all(data.frame(a = 1L, b = 4, g = 2L)) %>% distinct(
         tmp_expr
       },
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(NA_integer_, experimental = experimental)
-        } else {
-          duckdb$expr_constant(NA_integer_)
-        }
+        tmp_expr <- duckdb$expr_constant(NA_integer_)
         duckdb$expr_set_alias(tmp_expr, "___row_number_y")
         tmp_expr
       }
@@ -2026,11 +1909,7 @@ test_that("relational union_all(data.frame(a = 1L, b = 4, g = 2L)) %>% distinct(
         tmp_expr
       },
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(NA_integer_, experimental = experimental)
-        } else {
-          duckdb$expr_constant(NA_integer_)
-        }
+        tmp_expr <- duckdb$expr_constant(NA_integer_)
         duckdb$expr_set_alias(tmp_expr, "___row_number_x")
         tmp_expr
       },
@@ -2128,17 +2007,7 @@ test_that("relational union_all(data.frame(a = 1L, b = 4, g = 2L)) %>% distinct(
   rel10 <- duckdb$rel_filter(
     rel9,
     list(
-      duckdb$expr_function(
-        "==",
-        list(
-          duckdb$expr_reference("___row_number_by"),
-          if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(1L, experimental = experimental)
-          } else {
-            duckdb$expr_constant(1L)
-          }
-        )
-      )
+      duckdb$expr_comparison("==", list(duckdb$expr_reference("___row_number_by"), duckdb$expr_constant(1L)))
     )
   )
   "distinct"
@@ -2168,17 +2037,14 @@ test_that("relational union_all(data.frame(a = 1L, b = 5, g = 2L)) %>% distinct(
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  invisible(duckdb$rapi_load_rfuns(drv@database_ref))
-  invisible(DBI::dbExecute(con, 'CREATE MACRO "=="(x, y) AS "r_base::=="(x, y)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "union_all"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   df2 <- data.frame(a = 1L, b = 5, g = 2L)
 
   "union_all"
-  rel2 <- duckdb$rel_from_df(con, df2, experimental = experimental)
+  rel2 <- duckdb$rel_from_df(con, df2)
   "union_all"
   rel3 <- duckdb$rel_project(
     rel1,
@@ -2204,11 +2070,7 @@ test_that("relational union_all(data.frame(a = 1L, b = 5, g = 2L)) %>% distinct(
         tmp_expr
       },
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(NA_integer_, experimental = experimental)
-        } else {
-          duckdb$expr_constant(NA_integer_)
-        }
+        tmp_expr <- duckdb$expr_constant(NA_integer_)
         duckdb$expr_set_alias(tmp_expr, "___row_number_y")
         tmp_expr
       }
@@ -2234,11 +2096,7 @@ test_that("relational union_all(data.frame(a = 1L, b = 5, g = 2L)) %>% distinct(
         tmp_expr
       },
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(NA_integer_, experimental = experimental)
-        } else {
-          duckdb$expr_constant(NA_integer_)
-        }
+        tmp_expr <- duckdb$expr_constant(NA_integer_)
         duckdb$expr_set_alias(tmp_expr, "___row_number_x")
         tmp_expr
       },
@@ -2336,17 +2194,7 @@ test_that("relational union_all(data.frame(a = 1L, b = 5, g = 2L)) %>% distinct(
   rel10 <- duckdb$rel_filter(
     rel9,
     list(
-      duckdb$expr_function(
-        "==",
-        list(
-          duckdb$expr_reference("___row_number_by"),
-          if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(1L, experimental = experimental)
-          } else {
-            duckdb$expr_constant(1L)
-          }
-        )
-      )
+      duckdb$expr_comparison("==", list(duckdb$expr_reference("___row_number_by"), duckdb$expr_constant(1L)))
     )
   )
   "distinct"
@@ -2376,17 +2224,14 @@ test_that("relational union_all(data.frame(a = 1L, b = 6, g = 2L)) %>% distinct(
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  invisible(duckdb$rapi_load_rfuns(drv@database_ref))
-  invisible(DBI::dbExecute(con, 'CREATE MACRO "=="(x, y) AS "r_base::=="(x, y)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "union_all"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   df2 <- data.frame(a = 1L, b = 6, g = 2L)
 
   "union_all"
-  rel2 <- duckdb$rel_from_df(con, df2, experimental = experimental)
+  rel2 <- duckdb$rel_from_df(con, df2)
   "union_all"
   rel3 <- duckdb$rel_project(
     rel1,
@@ -2412,11 +2257,7 @@ test_that("relational union_all(data.frame(a = 1L, b = 6, g = 2L)) %>% distinct(
         tmp_expr
       },
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(NA_integer_, experimental = experimental)
-        } else {
-          duckdb$expr_constant(NA_integer_)
-        }
+        tmp_expr <- duckdb$expr_constant(NA_integer_)
         duckdb$expr_set_alias(tmp_expr, "___row_number_y")
         tmp_expr
       }
@@ -2442,11 +2283,7 @@ test_that("relational union_all(data.frame(a = 1L, b = 6, g = 2L)) %>% distinct(
         tmp_expr
       },
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(NA_integer_, experimental = experimental)
-        } else {
-          duckdb$expr_constant(NA_integer_)
-        }
+        tmp_expr <- duckdb$expr_constant(NA_integer_)
         duckdb$expr_set_alias(tmp_expr, "___row_number_x")
         tmp_expr
       },
@@ -2544,17 +2381,7 @@ test_that("relational union_all(data.frame(a = 1L, b = 6, g = 2L)) %>% distinct(
   rel10 <- duckdb$rel_filter(
     rel9,
     list(
-      duckdb$expr_function(
-        "==",
-        list(
-          duckdb$expr_reference("___row_number_by"),
-          if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(1L, experimental = experimental)
-          } else {
-            duckdb$expr_constant(1L)
-          }
-        )
-      )
+      duckdb$expr_comparison("==", list(duckdb$expr_reference("___row_number_by"), duckdb$expr_constant(1L)))
     )
   )
   "distinct"
@@ -2584,17 +2411,14 @@ test_that("relational union_all(data.frame(a = 1L, b = 7, g = 2L)) %>% distinct(
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  invisible(duckdb$rapi_load_rfuns(drv@database_ref))
-  invisible(DBI::dbExecute(con, 'CREATE MACRO "=="(x, y) AS "r_base::=="(x, y)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "union_all"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   df2 <- data.frame(a = 1L, b = 7, g = 2L)
 
   "union_all"
-  rel2 <- duckdb$rel_from_df(con, df2, experimental = experimental)
+  rel2 <- duckdb$rel_from_df(con, df2)
   "union_all"
   rel3 <- duckdb$rel_project(
     rel1,
@@ -2620,11 +2444,7 @@ test_that("relational union_all(data.frame(a = 1L, b = 7, g = 2L)) %>% distinct(
         tmp_expr
       },
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(NA_integer_, experimental = experimental)
-        } else {
-          duckdb$expr_constant(NA_integer_)
-        }
+        tmp_expr <- duckdb$expr_constant(NA_integer_)
         duckdb$expr_set_alias(tmp_expr, "___row_number_y")
         tmp_expr
       }
@@ -2650,11 +2470,7 @@ test_that("relational union_all(data.frame(a = 1L, b = 7, g = 2L)) %>% distinct(
         tmp_expr
       },
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(NA_integer_, experimental = experimental)
-        } else {
-          duckdb$expr_constant(NA_integer_)
-        }
+        tmp_expr <- duckdb$expr_constant(NA_integer_)
         duckdb$expr_set_alias(tmp_expr, "___row_number_x")
         tmp_expr
       },
@@ -2752,17 +2568,7 @@ test_that("relational union_all(data.frame(a = 1L, b = 7, g = 2L)) %>% distinct(
   rel10 <- duckdb$rel_filter(
     rel9,
     list(
-      duckdb$expr_function(
-        "==",
-        list(
-          duckdb$expr_reference("___row_number_by"),
-          if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(1L, experimental = experimental)
-          } else {
-            duckdb$expr_constant(1L)
-          }
-        )
-      )
+      duckdb$expr_comparison("==", list(duckdb$expr_reference("___row_number_by"), duckdb$expr_constant(1L)))
     )
   )
   "distinct"
@@ -2792,13 +2598,10 @@ test_that("relational distinct(g, .keep_all = TRUE) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  invisible(duckdb$rapi_load_rfuns(drv@database_ref))
-  invisible(DBI::dbExecute(con, 'CREATE MACRO "=="(x, y) AS "r_base::=="(x, y)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "distinct"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "distinct"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -2868,17 +2671,7 @@ test_that("relational distinct(g, .keep_all = TRUE) order-preserving", {
   rel4 <- duckdb$rel_filter(
     rel3,
     list(
-      duckdb$expr_function(
-        "==",
-        list(
-          duckdb$expr_reference("___row_number_by"),
-          if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(1L, experimental = experimental)
-          } else {
-            duckdb$expr_constant(1L)
-          }
-        )
-      )
+      duckdb$expr_comparison("==", list(duckdb$expr_reference("___row_number_by"), duckdb$expr_constant(1L)))
     )
   )
   "distinct"
@@ -2908,7 +2701,7 @@ test_that("relational distinct(g, .keep_all = TRUE) order-preserving", {
   out <- duckdb$rel_to_altrep(rel6)
   expect_identical(
     out,
-    data.frame(a = c(1, 2, 4), b = rep(2, 3L), g = 1:3)
+    data.frame(a = c(1, 2, 4), b = 2, g = 1:3)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -2920,11 +2713,10 @@ test_that("relational distinct() order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "distinct"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "distinct"
   rel2 <- duckdb$rel_distinct(rel1)
   "arrange"
@@ -2936,7 +2728,7 @@ test_that("relational distinct() order-enforcing", {
   out <- duckdb$rel_to_altrep(rel3)
   expect_identical(
     out,
-    data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -2946,11 +2738,10 @@ test_that("relational distinct(a) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "distinct"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "distinct"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -2980,11 +2771,10 @@ test_that("relational distinct(a, b) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "distinct"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "distinct"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -3009,7 +2799,7 @@ test_that("relational distinct(a, b) order-enforcing", {
   out <- duckdb$rel_to_altrep(rel4)
   expect_identical(
     out,
-    data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L))
+    data.frame(a = seq(1, 6, by = 1), b = 2)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -3019,11 +2809,10 @@ test_that("relational distinct(b, b) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "distinct"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "distinct"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -3053,11 +2842,10 @@ test_that("relational distinct(g) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "distinct"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "distinct"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -3087,15 +2875,14 @@ test_that("relational union_all(data.frame(a = 1L, b = 3, g = 2L)) %>% distinct(
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "union_all"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   df2 <- data.frame(a = 1L, b = 3, g = 2L)
 
   "union_all"
-  rel2 <- duckdb$rel_from_df(con, df2, experimental = experimental)
+  rel2 <- duckdb$rel_from_df(con, df2)
   "union_all"
   rel3 <- duckdb$rel_union_all(rel1, rel2)
   "distinct"
@@ -3127,15 +2914,14 @@ test_that("relational union_all(data.frame(a = 1L, b = 4, g = 2L)) %>% distinct(
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "union_all"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   df2 <- data.frame(a = 1L, b = 4, g = 2L)
 
   "union_all"
-  rel2 <- duckdb$rel_from_df(con, df2, experimental = experimental)
+  rel2 <- duckdb$rel_from_df(con, df2)
   "union_all"
   rel3 <- duckdb$rel_union_all(rel1, rel2)
   "distinct"
@@ -3167,15 +2953,14 @@ test_that("relational union_all(data.frame(a = 1L, b = 5, g = 2L)) %>% distinct(
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "union_all"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   df2 <- data.frame(a = 1L, b = 5, g = 2L)
 
   "union_all"
-  rel2 <- duckdb$rel_from_df(con, df2, experimental = experimental)
+  rel2 <- duckdb$rel_from_df(con, df2)
   "union_all"
   rel3 <- duckdb$rel_union_all(rel1, rel2)
   "distinct"
@@ -3207,15 +2992,14 @@ test_that("relational union_all(data.frame(a = 1L, b = 6, g = 2L)) %>% distinct(
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "union_all"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   df2 <- data.frame(a = 1L, b = 6, g = 2L)
 
   "union_all"
-  rel2 <- duckdb$rel_from_df(con, df2, experimental = experimental)
+  rel2 <- duckdb$rel_from_df(con, df2)
   "union_all"
   rel3 <- duckdb$rel_union_all(rel1, rel2)
   "distinct"
@@ -3247,15 +3031,14 @@ test_that("relational union_all(data.frame(a = 1L, b = 7, g = 2L)) %>% distinct(
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "union_all"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   df2 <- data.frame(a = 1L, b = 7, g = 2L)
 
   "union_all"
-  rel2 <- duckdb$rel_from_df(con, df2, experimental = experimental)
+  rel2 <- duckdb$rel_from_df(con, df2)
   "union_all"
   rel3 <- duckdb$rel_union_all(rel1, rel2)
   "distinct"
@@ -3287,13 +3070,10 @@ test_that("relational distinct(g, .keep_all = TRUE) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  invisible(duckdb$rapi_load_rfuns(drv@database_ref))
-  invisible(DBI::dbExecute(con, 'CREATE MACRO "=="(x, y) AS "r_base::=="(x, y)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "distinct"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "distinct"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -3363,17 +3143,7 @@ test_that("relational distinct(g, .keep_all = TRUE) order-enforcing", {
   rel4 <- duckdb$rel_filter(
     rel3,
     list(
-      duckdb$expr_function(
-        "==",
-        list(
-          duckdb$expr_reference("___row_number_by"),
-          if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(1L, experimental = experimental)
-          } else {
-            duckdb$expr_constant(1L)
-          }
-        )
-      )
+      duckdb$expr_comparison("==", list(duckdb$expr_reference("___row_number_by"), duckdb$expr_constant(1L)))
     )
   )
   "distinct"
@@ -3408,7 +3178,7 @@ test_that("relational distinct(g, .keep_all = TRUE) order-enforcing", {
   out <- duckdb$rel_to_altrep(rel7)
   expect_identical(
     out,
-    data.frame(a = c(1, 2, 4), b = rep(2, 3L), g = 1:3)
+    data.frame(a = c(1, 2, 4), b = 2, g = 1:3)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -3420,13 +3190,10 @@ test_that("relational filter(a == 1) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  invisible(duckdb$rapi_load_rfuns(drv@database_ref))
-  invisible(DBI::dbExecute(con, 'CREATE MACRO "=="(x, y) AS "r_base::=="(x, y)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "filter"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "filter"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -3457,17 +3224,7 @@ test_that("relational filter(a == 1) order-preserving", {
   rel3 <- duckdb$rel_filter(
     rel2,
     list(
-      duckdb$expr_function(
-        "==",
-        list(
-          duckdb$expr_reference("a"),
-          if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(1, experimental = experimental)
-          } else {
-            duckdb$expr_constant(1)
-          }
-        )
-      )
+      duckdb$expr_comparison("==", list(duckdb$expr_reference("a"), duckdb$expr_constant(1)))
     )
   )
   "filter"
@@ -3507,15 +3264,13 @@ test_that("relational filter(a %in% 2:3, g == 2) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(duckdb$rapi_load_rfuns(drv@database_ref))
   invisible(DBI::dbExecute(con, 'CREATE MACRO "___coalesce"(x, y) AS COALESCE(x, y)'))
   invisible(DBI::dbExecute(con, 'CREATE MACRO "|"(x, y) AS (x OR y)'))
-  invisible(DBI::dbExecute(con, 'CREATE MACRO "=="(x, y) AS "r_base::=="(x, y)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "filter"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "filter"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -3552,48 +3307,14 @@ test_that("relational filter(a %in% 2:3, g == 2) order-preserving", {
           duckdb$expr_function(
             "|",
             list(
-              duckdb$expr_function(
-                "r_base::==",
-                list(
-                  duckdb$expr_reference("a"),
-                  if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-                    duckdb$expr_constant(2L, experimental = experimental)
-                  } else {
-                    duckdb$expr_constant(2L)
-                  }
-                )
-              ),
-              duckdb$expr_function(
-                "r_base::==",
-                list(
-                  duckdb$expr_reference("a"),
-                  if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-                    duckdb$expr_constant(3L, experimental = experimental)
-                  } else {
-                    duckdb$expr_constant(3L)
-                  }
-                )
-              )
+              duckdb$expr_function("r_base::==", list(duckdb$expr_reference("a"), duckdb$expr_constant(2L))),
+              duckdb$expr_function("r_base::==", list(duckdb$expr_reference("a"), duckdb$expr_constant(3L)))
             )
           ),
-          if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(FALSE, experimental = experimental)
-          } else {
-            duckdb$expr_constant(FALSE)
-          }
+          duckdb$expr_constant(FALSE)
         )
       ),
-      duckdb$expr_function(
-        "==",
-        list(
-          duckdb$expr_reference("g"),
-          if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(2, experimental = experimental)
-          } else {
-            duckdb$expr_constant(2)
-          }
-        )
-      )
+      duckdb$expr_comparison("==", list(duckdb$expr_reference("g"), duckdb$expr_constant(2)))
     )
   )
   "filter"
@@ -3623,7 +3344,7 @@ test_that("relational filter(a %in% 2:3, g == 2) order-preserving", {
   out <- duckdb$rel_to_altrep(rel5)
   expect_identical(
     out,
-    data.frame(a = c(2, 3), b = c(2, 2), g = c(2L, 2L))
+    data.frame(a = c(2, 3), b = 2, g = 2L)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -3633,16 +3354,14 @@ test_that("relational filter(a %in% 2:3 & g == 2) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(duckdb$rapi_load_rfuns(drv@database_ref))
   invisible(DBI::dbExecute(con, 'CREATE MACRO "&"(x, y) AS (x AND y)'))
   invisible(DBI::dbExecute(con, 'CREATE MACRO "___coalesce"(x, y) AS COALESCE(x, y)'))
   invisible(DBI::dbExecute(con, 'CREATE MACRO "|"(x, y) AS (x OR y)'))
-  invisible(DBI::dbExecute(con, 'CREATE MACRO "=="(x, y) AS "r_base::=="(x, y)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "filter"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "filter"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -3682,48 +3401,14 @@ test_that("relational filter(a %in% 2:3 & g == 2) order-preserving", {
               duckdb$expr_function(
                 "|",
                 list(
-                  duckdb$expr_function(
-                    "r_base::==",
-                    list(
-                      duckdb$expr_reference("a"),
-                      if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-                        duckdb$expr_constant(2L, experimental = experimental)
-                      } else {
-                        duckdb$expr_constant(2L)
-                      }
-                    )
-                  ),
-                  duckdb$expr_function(
-                    "r_base::==",
-                    list(
-                      duckdb$expr_reference("a"),
-                      if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-                        duckdb$expr_constant(3L, experimental = experimental)
-                      } else {
-                        duckdb$expr_constant(3L)
-                      }
-                    )
-                  )
+                  duckdb$expr_function("r_base::==", list(duckdb$expr_reference("a"), duckdb$expr_constant(2L))),
+                  duckdb$expr_function("r_base::==", list(duckdb$expr_reference("a"), duckdb$expr_constant(3L)))
                 )
               ),
-              if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-                duckdb$expr_constant(FALSE, experimental = experimental)
-              } else {
-                duckdb$expr_constant(FALSE)
-              }
+              duckdb$expr_constant(FALSE)
             )
           ),
-          duckdb$expr_function(
-            "==",
-            list(
-              duckdb$expr_reference("g"),
-              if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-                duckdb$expr_constant(2, experimental = experimental)
-              } else {
-                duckdb$expr_constant(2)
-              }
-            )
-          )
+          duckdb$expr_comparison("==", list(duckdb$expr_reference("g"), duckdb$expr_constant(2)))
         )
       )
     )
@@ -3755,7 +3440,7 @@ test_that("relational filter(a %in% 2:3 & g == 2) order-preserving", {
   out <- duckdb$rel_to_altrep(rel5)
   expect_identical(
     out,
-    data.frame(a = c(2, 3), b = c(2, 2), g = c(2L, 2L))
+    data.frame(a = c(2, 3), b = 2, g = 2L)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -3765,14 +3450,12 @@ test_that("relational filter(a != 2 | g != 2) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  invisible(DBI::dbExecute(con, 'CREATE MACRO "|"(x, y) AS (x OR y)'))
   invisible(duckdb$rapi_load_rfuns(drv@database_ref))
-  invisible(DBI::dbExecute(con, 'CREATE MACRO "!="(x, y) AS "r_base::!="(x, y)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  invisible(DBI::dbExecute(con, 'CREATE MACRO "|"(x, y) AS (x OR y)'))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "filter"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "filter"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -3806,28 +3489,8 @@ test_that("relational filter(a != 2 | g != 2) order-preserving", {
       duckdb$expr_function(
         "|",
         list(
-          duckdb$expr_function(
-            "!=",
-            list(
-              duckdb$expr_reference("a"),
-              if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-                duckdb$expr_constant(2, experimental = experimental)
-              } else {
-                duckdb$expr_constant(2)
-              }
-            )
-          ),
-          duckdb$expr_function(
-            "!=",
-            list(
-              duckdb$expr_reference("g"),
-              if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-                duckdb$expr_constant(2, experimental = experimental)
-              } else {
-                duckdb$expr_constant(2)
-              }
-            )
-          )
+          duckdb$expr_function("r_base::!=", list(duckdb$expr_reference("a"), duckdb$expr_constant(2))),
+          duckdb$expr_function("r_base::!=", list(duckdb$expr_reference("g"), duckdb$expr_constant(2)))
         )
       )
     )
@@ -3859,7 +3522,7 @@ test_that("relational filter(a != 2 | g != 2) order-preserving", {
   out <- duckdb$rel_to_altrep(rel5)
   expect_identical(
     out,
-    data.frame(a = c(1, 3, 4, 5, 6), b = rep(2, 5L), g = c(1L, 2L, 3L, 3L, 3L))
+    data.frame(a = c(1, 3, 4, 5, 6), b = 2, g = c(1L, 2L, 3L, 3L, 3L))
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -3871,28 +3534,15 @@ test_that("relational filter(a == 1) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  invisible(duckdb$rapi_load_rfuns(drv@database_ref))
-  invisible(DBI::dbExecute(con, 'CREATE MACRO "=="(x, y) AS "r_base::=="(x, y)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "filter"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "filter"
   rel2 <- duckdb$rel_filter(
     rel1,
     list(
-      duckdb$expr_function(
-        "==",
-        list(
-          duckdb$expr_reference("a"),
-          if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(1, experimental = experimental)
-          } else {
-            duckdb$expr_constant(1)
-          }
-        )
-      )
+      duckdb$expr_comparison("==", list(duckdb$expr_reference("a"), duckdb$expr_constant(1)))
     )
   )
   "arrange"
@@ -3914,15 +3564,13 @@ test_that("relational filter(a %in% 2:3, g == 2) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(duckdb$rapi_load_rfuns(drv@database_ref))
   invisible(DBI::dbExecute(con, 'CREATE MACRO "___coalesce"(x, y) AS COALESCE(x, y)'))
   invisible(DBI::dbExecute(con, 'CREATE MACRO "|"(x, y) AS (x OR y)'))
-  invisible(DBI::dbExecute(con, 'CREATE MACRO "=="(x, y) AS "r_base::=="(x, y)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "filter"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "filter"
   rel2 <- duckdb$rel_filter(
     rel1,
@@ -3933,48 +3581,14 @@ test_that("relational filter(a %in% 2:3, g == 2) order-enforcing", {
           duckdb$expr_function(
             "|",
             list(
-              duckdb$expr_function(
-                "r_base::==",
-                list(
-                  duckdb$expr_reference("a"),
-                  if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-                    duckdb$expr_constant(2L, experimental = experimental)
-                  } else {
-                    duckdb$expr_constant(2L)
-                  }
-                )
-              ),
-              duckdb$expr_function(
-                "r_base::==",
-                list(
-                  duckdb$expr_reference("a"),
-                  if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-                    duckdb$expr_constant(3L, experimental = experimental)
-                  } else {
-                    duckdb$expr_constant(3L)
-                  }
-                )
-              )
+              duckdb$expr_function("r_base::==", list(duckdb$expr_reference("a"), duckdb$expr_constant(2L))),
+              duckdb$expr_function("r_base::==", list(duckdb$expr_reference("a"), duckdb$expr_constant(3L)))
             )
           ),
-          if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(FALSE, experimental = experimental)
-          } else {
-            duckdb$expr_constant(FALSE)
-          }
+          duckdb$expr_constant(FALSE)
         )
       ),
-      duckdb$expr_function(
-        "==",
-        list(
-          duckdb$expr_reference("g"),
-          if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(2, experimental = experimental)
-          } else {
-            duckdb$expr_constant(2)
-          }
-        )
-      )
+      duckdb$expr_comparison("==", list(duckdb$expr_reference("g"), duckdb$expr_constant(2)))
     )
   )
   "arrange"
@@ -3986,7 +3600,7 @@ test_that("relational filter(a %in% 2:3, g == 2) order-enforcing", {
   out <- duckdb$rel_to_altrep(rel3)
   expect_identical(
     out,
-    data.frame(a = c(2, 3), b = c(2, 2), g = c(2L, 2L))
+    data.frame(a = c(2, 3), b = 2, g = 2L)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -3996,16 +3610,14 @@ test_that("relational filter(a %in% 2:3 & g == 2) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(duckdb$rapi_load_rfuns(drv@database_ref))
   invisible(DBI::dbExecute(con, 'CREATE MACRO "&"(x, y) AS (x AND y)'))
   invisible(DBI::dbExecute(con, 'CREATE MACRO "___coalesce"(x, y) AS COALESCE(x, y)'))
   invisible(DBI::dbExecute(con, 'CREATE MACRO "|"(x, y) AS (x OR y)'))
-  invisible(DBI::dbExecute(con, 'CREATE MACRO "=="(x, y) AS "r_base::=="(x, y)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "filter"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "filter"
   rel2 <- duckdb$rel_filter(
     rel1,
@@ -4019,48 +3631,14 @@ test_that("relational filter(a %in% 2:3 & g == 2) order-enforcing", {
               duckdb$expr_function(
                 "|",
                 list(
-                  duckdb$expr_function(
-                    "r_base::==",
-                    list(
-                      duckdb$expr_reference("a"),
-                      if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-                        duckdb$expr_constant(2L, experimental = experimental)
-                      } else {
-                        duckdb$expr_constant(2L)
-                      }
-                    )
-                  ),
-                  duckdb$expr_function(
-                    "r_base::==",
-                    list(
-                      duckdb$expr_reference("a"),
-                      if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-                        duckdb$expr_constant(3L, experimental = experimental)
-                      } else {
-                        duckdb$expr_constant(3L)
-                      }
-                    )
-                  )
+                  duckdb$expr_function("r_base::==", list(duckdb$expr_reference("a"), duckdb$expr_constant(2L))),
+                  duckdb$expr_function("r_base::==", list(duckdb$expr_reference("a"), duckdb$expr_constant(3L)))
                 )
               ),
-              if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-                duckdb$expr_constant(FALSE, experimental = experimental)
-              } else {
-                duckdb$expr_constant(FALSE)
-              }
+              duckdb$expr_constant(FALSE)
             )
           ),
-          duckdb$expr_function(
-            "==",
-            list(
-              duckdb$expr_reference("g"),
-              if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-                duckdb$expr_constant(2, experimental = experimental)
-              } else {
-                duckdb$expr_constant(2)
-              }
-            )
-          )
+          duckdb$expr_comparison("==", list(duckdb$expr_reference("g"), duckdb$expr_constant(2)))
         )
       )
     )
@@ -4074,7 +3652,7 @@ test_that("relational filter(a %in% 2:3 & g == 2) order-enforcing", {
   out <- duckdb$rel_to_altrep(rel3)
   expect_identical(
     out,
-    data.frame(a = c(2, 3), b = c(2, 2), g = c(2L, 2L))
+    data.frame(a = c(2, 3), b = 2, g = 2L)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -4084,14 +3662,12 @@ test_that("relational filter(a != 2 | g != 2) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  invisible(DBI::dbExecute(con, 'CREATE MACRO "|"(x, y) AS (x OR y)'))
   invisible(duckdb$rapi_load_rfuns(drv@database_ref))
-  invisible(DBI::dbExecute(con, 'CREATE MACRO "!="(x, y) AS "r_base::!="(x, y)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  invisible(DBI::dbExecute(con, 'CREATE MACRO "|"(x, y) AS (x OR y)'))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "filter"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "filter"
   rel2 <- duckdb$rel_filter(
     rel1,
@@ -4099,28 +3675,8 @@ test_that("relational filter(a != 2 | g != 2) order-enforcing", {
       duckdb$expr_function(
         "|",
         list(
-          duckdb$expr_function(
-            "!=",
-            list(
-              duckdb$expr_reference("a"),
-              if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-                duckdb$expr_constant(2, experimental = experimental)
-              } else {
-                duckdb$expr_constant(2)
-              }
-            )
-          ),
-          duckdb$expr_function(
-            "!=",
-            list(
-              duckdb$expr_reference("g"),
-              if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-                duckdb$expr_constant(2, experimental = experimental)
-              } else {
-                duckdb$expr_constant(2)
-              }
-            )
-          )
+          duckdb$expr_function("r_base::!=", list(duckdb$expr_reference("a"), duckdb$expr_constant(2))),
+          duckdb$expr_function("r_base::!=", list(duckdb$expr_reference("g"), duckdb$expr_constant(2)))
         )
       )
     )
@@ -4134,7 +3690,7 @@ test_that("relational filter(a != 2 | g != 2) order-enforcing", {
   out <- duckdb$rel_to_altrep(rel3)
   expect_identical(
     out,
-    data.frame(a = c(1, 3, 4, 5, 6), b = rep(2, 5L), g = c(1L, 2L, 3L, 3L, 3L))
+    data.frame(a = c(1, 3, 4, 5, 6), b = 2, g = c(1L, 2L, 3L, 3L, 3L))
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -4146,21 +3702,20 @@ test_that("relational full_join(join_by(a)) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(
     DBI::dbExecute(con, 'CREATE MACRO "___eq_na_matches_na"(x, y) AS (x IS NOT DISTINCT FROM y)')
   )
   invisible(DBI::dbExecute(con, 'CREATE MACRO "___coalesce"(x, y) AS COALESCE(x, y)'))
-  df1 <- data.frame(a = 1:4, b = rep(2, 4L))
+  df1 <- data.frame(a = 1:4, b = 2)
 
   "full_join"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "full_join"
   rel2 <- duckdb$rel_set_alias(rel1, "lhs")
-  df2 <- data.frame(a = 2:5, b = rep(2, 4L))
+  df2 <- data.frame(a = 2:5, b = 2)
 
   "full_join"
-  rel3 <- duckdb$rel_from_df(con, df2, experimental = experimental)
+  rel3 <- duckdb$rel_from_df(con, df2)
   "full_join"
   rel4 <- duckdb$rel_set_alias(rel3, "rhs")
   "full_join"
@@ -4288,21 +3843,20 @@ test_that("relational full_join(join_by(a)) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(
     DBI::dbExecute(con, 'CREATE MACRO "___eq_na_matches_na"(x, y) AS (x IS NOT DISTINCT FROM y)')
   )
   invisible(DBI::dbExecute(con, 'CREATE MACRO "___coalesce"(x, y) AS COALESCE(x, y)'))
-  df1 <- data.frame(a = 1:4, b = rep(2, 4L))
+  df1 <- data.frame(a = 1:4, b = 2)
 
   "full_join"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "full_join"
   rel2 <- duckdb$rel_set_alias(rel1, "lhs")
-  df2 <- data.frame(a = 2:5, b = rep(2, 4L))
+  df2 <- data.frame(a = 2:5, b = 2)
 
   "full_join"
-  rel3 <- duckdb$rel_from_df(con, df2, experimental = experimental)
+  rel3 <- duckdb$rel_from_df(con, df2)
   "full_join"
   rel4 <- duckdb$rel_set_alias(rel3, "rhs")
   "full_join"
@@ -4388,21 +3942,20 @@ test_that("relational inner_join(join_by(a)) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(
     DBI::dbExecute(con, 'CREATE MACRO "___eq_na_matches_na"(x, y) AS (x IS NOT DISTINCT FROM y)')
   )
   invisible(DBI::dbExecute(con, 'CREATE MACRO "___coalesce"(x, y) AS COALESCE(x, y)'))
-  df1 <- data.frame(a = 1:4, b = rep(2, 4L))
+  df1 <- data.frame(a = 1:4, b = 2)
 
   "inner_join"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "inner_join"
   rel2 <- duckdb$rel_set_alias(rel1, "lhs")
-  df2 <- data.frame(a = 2:5, b = rep(2, 4L))
+  df2 <- data.frame(a = 2:5, b = 2)
 
   "inner_join"
-  rel3 <- duckdb$rel_from_df(con, df2, experimental = experimental)
+  rel3 <- duckdb$rel_from_df(con, df2)
   "inner_join"
   rel4 <- duckdb$rel_set_alias(rel3, "rhs")
   "inner_join"
@@ -4518,7 +4071,7 @@ test_that("relational inner_join(join_by(a)) order-preserving", {
   out <- duckdb$rel_to_altrep(rel11)
   expect_identical(
     out,
-    data.frame(a = 2:4, b.x = rep(2, 3L), b.y = rep(2, 3L))
+    data.frame(a = 2:4, b.x = 2, b.y = 2)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -4530,21 +4083,20 @@ test_that("relational inner_join(join_by(a)) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(
     DBI::dbExecute(con, 'CREATE MACRO "___eq_na_matches_na"(x, y) AS (x IS NOT DISTINCT FROM y)')
   )
   invisible(DBI::dbExecute(con, 'CREATE MACRO "___coalesce"(x, y) AS COALESCE(x, y)'))
-  df1 <- data.frame(a = 1:4, b = rep(2, 4L))
+  df1 <- data.frame(a = 1:4, b = 2)
 
   "inner_join"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "inner_join"
   rel2 <- duckdb$rel_set_alias(rel1, "lhs")
-  df2 <- data.frame(a = 2:5, b = rep(2, 4L))
+  df2 <- data.frame(a = 2:5, b = 2)
 
   "inner_join"
-  rel3 <- duckdb$rel_from_df(con, df2, experimental = experimental)
+  rel3 <- duckdb$rel_from_df(con, df2)
   "inner_join"
   rel4 <- duckdb$rel_set_alias(rel3, "rhs")
   "inner_join"
@@ -4618,7 +4170,7 @@ test_that("relational inner_join(join_by(a)) order-enforcing", {
   out <- duckdb$rel_to_altrep(rel9)
   expect_identical(
     out,
-    data.frame(a = 2:4, b.x = rep(2, 3L), b.y = rep(2, 3L))
+    data.frame(a = 2:4, b.x = 2, b.y = 2)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -4630,22 +4182,19 @@ test_that("relational intersect() order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(
     DBI::dbExecute(con, 'CREATE MACRO "___eq_na_matches_na"(x, y) AS (x IS NOT DISTINCT FROM y)')
   )
-  invisible(duckdb$rapi_load_rfuns(drv@database_ref))
-  invisible(DBI::dbExecute(con, 'CREATE MACRO "=="(x, y) AS "r_base::=="(x, y)'))
-  df1 <- data.frame(a = 1:4, b = rep(2, 4L))
+  df1 <- data.frame(a = 1:4, b = 2)
 
   "semi_join"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "semi_join"
   rel2 <- duckdb$rel_set_alias(rel1, "lhs")
-  df2 <- data.frame(a = 2:5, b = rep(2, 4L))
+  df2 <- data.frame(a = 2:5, b = 2)
 
   "semi_join"
-  rel3 <- duckdb$rel_from_df(con, df2, experimental = experimental)
+  rel3 <- duckdb$rel_from_df(con, df2)
   "semi_join"
   rel4 <- duckdb$rel_set_alias(rel3, "rhs")
   "semi_join"
@@ -4761,17 +4310,7 @@ test_that("relational intersect() order-preserving", {
   rel11 <- duckdb$rel_filter(
     rel10,
     list(
-      duckdb$expr_function(
-        "==",
-        list(
-          duckdb$expr_reference("___row_number_by"),
-          if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(1L, experimental = experimental)
-          } else {
-            duckdb$expr_constant(1L)
-          }
-        )
-      )
+      duckdb$expr_comparison("==", list(duckdb$expr_reference("___row_number_by"), duckdb$expr_constant(1L)))
     )
   )
   "distinct"
@@ -4796,7 +4335,7 @@ test_that("relational intersect() order-preserving", {
   out <- duckdb$rel_to_altrep(rel13)
   expect_identical(
     out,
-    data.frame(a = 2:4, b = rep(2, 3L))
+    data.frame(a = 2:4, b = 2)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -4808,15 +4347,14 @@ test_that("relational intersect() order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = 1:4, b = rep(2, 4L))
+  df1 <- data.frame(a = 1:4, b = 2)
 
   "intersect"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
-  df2 <- data.frame(a = 2:5, b = rep(2, 4L))
+  rel1 <- duckdb$rel_from_df(con, df1)
+  df2 <- data.frame(a = 2:5, b = 2)
 
   "intersect"
-  rel2 <- duckdb$rel_from_df(con, df2, experimental = experimental)
+  rel2 <- duckdb$rel_from_df(con, df2)
   "intersect"
   rel3 <- duckdb$rel_set_intersect(rel1, rel2)
   "arrange"
@@ -4825,7 +4363,7 @@ test_that("relational intersect() order-enforcing", {
   out <- duckdb$rel_to_altrep(rel4)
   expect_identical(
     out,
-    data.frame(a = 2:4, b = rep(2, 3L))
+    data.frame(a = 2:4, b = 2)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -4837,21 +4375,20 @@ test_that("relational left_join(join_by(a)) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(
     DBI::dbExecute(con, 'CREATE MACRO "___eq_na_matches_na"(x, y) AS (x IS NOT DISTINCT FROM y)')
   )
   invisible(DBI::dbExecute(con, 'CREATE MACRO "___coalesce"(x, y) AS COALESCE(x, y)'))
-  df1 <- data.frame(a = 1:4, b = rep(2, 4L))
+  df1 <- data.frame(a = 1:4, b = 2)
 
   "left_join"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "left_join"
   rel2 <- duckdb$rel_set_alias(rel1, "lhs")
-  df2 <- data.frame(a = 2:5, b = rep(2, 4L))
+  df2 <- data.frame(a = 2:5, b = 2)
 
   "left_join"
-  rel3 <- duckdb$rel_from_df(con, df2, experimental = experimental)
+  rel3 <- duckdb$rel_from_df(con, df2)
   "left_join"
   rel4 <- duckdb$rel_set_alias(rel3, "rhs")
   "left_join"
@@ -4967,7 +4504,7 @@ test_that("relational left_join(join_by(a)) order-preserving", {
   out <- duckdb$rel_to_altrep(rel11)
   expect_identical(
     out,
-    data.frame(a = 1:4, b.x = rep(2, 4L), b.y = c(NA, 2, 2, 2))
+    data.frame(a = 1:4, b.x = 2, b.y = c(NA, 2, 2, 2))
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -4979,21 +4516,20 @@ test_that("relational left_join(join_by(a)) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(
     DBI::dbExecute(con, 'CREATE MACRO "___eq_na_matches_na"(x, y) AS (x IS NOT DISTINCT FROM y)')
   )
   invisible(DBI::dbExecute(con, 'CREATE MACRO "___coalesce"(x, y) AS COALESCE(x, y)'))
-  df1 <- data.frame(a = 1:4, b = rep(2, 4L))
+  df1 <- data.frame(a = 1:4, b = 2)
 
   "left_join"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "left_join"
   rel2 <- duckdb$rel_set_alias(rel1, "lhs")
-  df2 <- data.frame(a = 2:5, b = rep(2, 4L))
+  df2 <- data.frame(a = 2:5, b = 2)
 
   "left_join"
-  rel3 <- duckdb$rel_from_df(con, df2, experimental = experimental)
+  rel3 <- duckdb$rel_from_df(con, df2)
   "left_join"
   rel4 <- duckdb$rel_set_alias(rel3, "rhs")
   "left_join"
@@ -5067,7 +4603,7 @@ test_that("relational left_join(join_by(a)) order-enforcing", {
   out <- duckdb$rel_to_altrep(rel9)
   expect_identical(
     out,
-    data.frame(a = 1:4, b.x = rep(2, 4L), b.y = c(NA, 2, 2, 2))
+    data.frame(a = 1:4, b.x = 2, b.y = c(NA, 2, 2, 2))
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -5079,16 +4615,15 @@ test_that("relational mutate() order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   rel1
   out <- duckdb$rel_to_altrep(rel1)
   expect_identical(
     out,
-    data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -5098,11 +4633,10 @@ test_that("relational mutate(a + 1) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -5123,17 +4657,7 @@ test_that("relational mutate(a + 1) order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_function(
-          "+",
-          list(
-            duckdb$expr_reference("a"),
-            if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-              duckdb$expr_constant(1, experimental = experimental)
-            } else {
-              duckdb$expr_constant(1)
-            }
-          )
-        )
+        tmp_expr <- duckdb$expr_function("+", list(duckdb$expr_reference("a"), duckdb$expr_constant(1)))
         duckdb$expr_set_alias(tmp_expr, "a + 1")
         tmp_expr
       }
@@ -5145,7 +4669,7 @@ test_that("relational mutate(a + 1) order-preserving", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       `a + 1` = seq(2, 7, by = 1),
       check.names = FALSE
@@ -5159,11 +4683,10 @@ test_that("relational mutate(a + 1, .by = g) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -5215,17 +4738,7 @@ test_that("relational mutate(a + 1, .by = g) order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_function(
-          "+",
-          list(
-            duckdb$expr_reference("a"),
-            if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-              duckdb$expr_constant(1, experimental = experimental)
-            } else {
-              duckdb$expr_constant(1)
-            }
-          )
-        )
+        tmp_expr <- duckdb$expr_function("+", list(duckdb$expr_reference("a"), duckdb$expr_constant(1)))
         duckdb$expr_set_alias(tmp_expr, "a + 1")
         tmp_expr
       }
@@ -5265,7 +4778,7 @@ test_that("relational mutate(a + 1, .by = g) order-preserving", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       `a + 1` = seq(2, 7, by = 1),
       check.names = FALSE
@@ -5279,11 +4792,10 @@ test_that("relational mutate(c = a + 1) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -5304,17 +4816,7 @@ test_that("relational mutate(c = a + 1) order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_function(
-          "+",
-          list(
-            duckdb$expr_reference("a"),
-            if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-              duckdb$expr_constant(1, experimental = experimental)
-            } else {
-              duckdb$expr_constant(1)
-            }
-          )
-        )
+        tmp_expr <- duckdb$expr_function("+", list(duckdb$expr_reference("a"), duckdb$expr_constant(1)))
         duckdb$expr_set_alias(tmp_expr, "c")
         tmp_expr
       }
@@ -5326,7 +4828,7 @@ test_that("relational mutate(c = a + 1) order-preserving", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       c = seq(2, 7, by = 1)
     )
@@ -5339,11 +4841,10 @@ test_that("relational mutate(`if` = a + 1) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -5364,17 +4865,7 @@ test_that("relational mutate(`if` = a + 1) order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_function(
-          "+",
-          list(
-            duckdb$expr_reference("a"),
-            if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-              duckdb$expr_constant(1, experimental = experimental)
-            } else {
-              duckdb$expr_constant(1)
-            }
-          )
-        )
+        tmp_expr <- duckdb$expr_function("+", list(duckdb$expr_reference("a"), duckdb$expr_constant(1)))
         duckdb$expr_set_alias(tmp_expr, "if")
         tmp_expr
       }
@@ -5386,7 +4877,7 @@ test_that("relational mutate(`if` = a + 1) order-preserving", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       `if` = seq(2, 7, by = 1),
       check.names = FALSE
@@ -5395,16 +4886,15 @@ test_that("relational mutate(`if` = a + 1) order-preserving", {
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
 
-test_that("relational mutate(sum(a)) order-preserving", {
+test_that("relational mutate(sum(a, na.rm = TRUE)) order-preserving", {
   # Autogenerated
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -5426,7 +4916,7 @@ test_that("relational mutate(sum(a)) order-preserving", {
       },
       {
         tmp_expr <- duckdb$expr_window(duckdb$expr_function("sum", list(duckdb$expr_reference("a"))), list(), list(), offset_expr = NULL, default_expr = NULL)
-        duckdb$expr_set_alias(tmp_expr, "sum(a)")
+        duckdb$expr_set_alias(tmp_expr, "sum(a, na.rm = TRUE)")
         tmp_expr
       }
     )
@@ -5437,25 +4927,24 @@ test_that("relational mutate(sum(a)) order-preserving", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      `sum(a)` = rep(21, 6L),
+      `sum(a, na.rm = TRUE)` = 21,
       check.names = FALSE
     )
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
 
-test_that("relational mutate(sum(a), .by = g) order-preserving", {
+test_that("relational mutate(sum(a, na.rm = TRUE), .by = g) order-preserving", {
   # Autogenerated
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -5508,7 +4997,7 @@ test_that("relational mutate(sum(a), .by = g) order-preserving", {
       },
       {
         tmp_expr <- duckdb$expr_window(duckdb$expr_function("sum", list(duckdb$expr_reference("a"))), list(duckdb$expr_reference("g")), list(), offset_expr = NULL, default_expr = NULL)
-        duckdb$expr_set_alias(tmp_expr, "sum(a)")
+        duckdb$expr_set_alias(tmp_expr, "sum(a, na.rm = TRUE)")
         tmp_expr
       }
     )
@@ -5535,8 +5024,8 @@ test_that("relational mutate(sum(a), .by = g) order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_reference("sum(a)")
-        duckdb$expr_set_alias(tmp_expr, "sum(a)")
+        tmp_expr <- duckdb$expr_reference("sum(a, na.rm = TRUE)")
+        duckdb$expr_set_alias(tmp_expr, "sum(a, na.rm = TRUE)")
         tmp_expr
       }
     )
@@ -5547,25 +5036,24 @@ test_that("relational mutate(sum(a), .by = g) order-preserving", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      `sum(a)` = c(1, 5, 5, 15, 15, 15),
+      `sum(a, na.rm = TRUE)` = c(1, 5, 5, 15, 15, 15),
       check.names = FALSE
     )
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
 
-test_that("relational mutate(mean(a)) order-preserving", {
+test_that("relational mutate(mean(a, na.rm = TRUE)) order-preserving", {
   # Autogenerated
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -5586,8 +5074,8 @@ test_that("relational mutate(mean(a)) order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(duckdb$expr_function("mean", list(duckdb$expr_reference("a"))), list(), list(), offset_expr = NULL, default_expr = NULL)
-        duckdb$expr_set_alias(tmp_expr, "mean(a)")
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("mean", list(x = duckdb$expr_reference("a"))), list(), list(), offset_expr = NULL, default_expr = NULL)
+        duckdb$expr_set_alias(tmp_expr, "mean(a, na.rm = TRUE)")
         tmp_expr
       }
     )
@@ -5598,25 +5086,24 @@ test_that("relational mutate(mean(a)) order-preserving", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      `mean(a)` = rep(3.5, 6L),
+      `mean(a, na.rm = TRUE)` = 3.5,
       check.names = FALSE
     )
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
 
-test_that("relational mutate(mean(a), .by = g) order-preserving", {
+test_that("relational mutate(mean(a, na.rm = TRUE), .by = g) order-preserving", {
   # Autogenerated
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -5668,8 +5155,8 @@ test_that("relational mutate(mean(a), .by = g) order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(duckdb$expr_function("mean", list(duckdb$expr_reference("a"))), list(duckdb$expr_reference("g")), list(), offset_expr = NULL, default_expr = NULL)
-        duckdb$expr_set_alias(tmp_expr, "mean(a)")
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("mean", list(x = duckdb$expr_reference("a"))), list(duckdb$expr_reference("g")), list(), offset_expr = NULL, default_expr = NULL)
+        duckdb$expr_set_alias(tmp_expr, "mean(a, na.rm = TRUE)")
         tmp_expr
       }
     )
@@ -5696,8 +5183,8 @@ test_that("relational mutate(mean(a), .by = g) order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_reference("mean(a)")
-        duckdb$expr_set_alias(tmp_expr, "mean(a)")
+        tmp_expr <- duckdb$expr_reference("mean(a, na.rm = TRUE)")
+        duckdb$expr_set_alias(tmp_expr, "mean(a, na.rm = TRUE)")
         tmp_expr
       }
     )
@@ -5708,25 +5195,24 @@ test_that("relational mutate(mean(a), .by = g) order-preserving", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      `mean(a)` = c(1, 2.5, 2.5, 5, 5, 5),
+      `mean(a, na.rm = TRUE)` = c(1, 2.5, 2.5, 5, 5, 5),
       check.names = FALSE
     )
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
 
-test_that("relational mutate(sd(a)) order-preserving", {
+test_that("relational mutate(round(sd(a, na.rm = TRUE), 2)) order-preserving", {
   # Autogenerated
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -5747,58 +5233,7 @@ test_that("relational mutate(sd(a)) order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(duckdb$expr_function("stddev", list(duckdb$expr_reference("a"))), list(), list(), offset_expr = NULL, default_expr = NULL)
-        duckdb$expr_set_alias(tmp_expr, "sd(a)")
-        tmp_expr
-      }
-    )
-  )
-  rel2
-  out <- duckdb$rel_to_altrep(rel2)
-  expect_identical(
-    out,
-    data.frame(
-      a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
-      g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      `sd(a)` = rep(0x1.deeea11683f49p+0, 6L),
-      check.names = FALSE
-    )
-  )
-  DBI::dbDisconnect(con, shutdown = TRUE)
-})
-
-test_that("relational mutate(sd(a), .by = g) order-preserving", {
-  # Autogenerated
-  duckdb <- asNamespace("duckdb")
-  drv <- duckdb::duckdb()
-  con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
-
-  "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
-  "mutate"
-  rel2 <- duckdb$rel_project(
-    rel1,
-    list(
-      {
-        tmp_expr <- duckdb$expr_reference("a")
-        duckdb$expr_set_alias(tmp_expr, "a")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("b")
-        duckdb$expr_set_alias(tmp_expr, "b")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("g")
-        duckdb$expr_set_alias(tmp_expr, "g")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_window(duckdb$expr_function("row_number", list()), list(), list(), offset_expr = NULL, default_expr = NULL)
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("row_number", list(), order_bys = list()), list(), list(), offset_expr = NULL, default_expr = NULL)
         duckdb$expr_set_alias(tmp_expr, "___row_number")
         tmp_expr
       }
@@ -5824,15 +5259,24 @@ test_that("relational mutate(sd(a), .by = g) order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_reference("___row_number")
-        duckdb$expr_set_alias(tmp_expr, "___row_number")
+        tmp_expr <- duckdb$expr_function(
+          "round_even",
+          list(
+            x = duckdb$expr_window(
+              duckdb$expr_function("stddev", list(x = duckdb$expr_reference("a")), order_bys = list()),
+              list(),
+              list(),
+              offset_expr = NULL,
+              default_expr = NULL
+            ),
+            digits = duckdb$expr_constant(2L)
+          ),
+          order_bys = list()
+        )
+        duckdb$expr_set_alias(tmp_expr, "round(sd(a, na.rm = TRUE), 2)")
         tmp_expr
       },
-      {
-        tmp_expr <- duckdb$expr_window(duckdb$expr_function("stddev", list(duckdb$expr_reference("a"))), list(duckdb$expr_reference("g")), list(), offset_expr = NULL, default_expr = NULL)
-        duckdb$expr_set_alias(tmp_expr, "sd(a)")
-        tmp_expr
-      }
+      duckdb$expr_reference("___row_number")
     )
   )
   "mutate"
@@ -5857,8 +5301,8 @@ test_that("relational mutate(sd(a), .by = g) order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_reference("sd(a)")
-        duckdb$expr_set_alias(tmp_expr, "sd(a)")
+        tmp_expr <- duckdb$expr_reference("round(sd(a, na.rm = TRUE), 2)")
+        duckdb$expr_set_alias(tmp_expr, "round(sd(a, na.rm = TRUE), 2)")
         tmp_expr
       }
     )
@@ -5869,9 +5313,127 @@ test_that("relational mutate(sd(a), .by = g) order-preserving", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      `sd(a)` = c(NA, 0.7071067811865476, 0.7071067811865476, 1, 1, 1),
+      `round(sd(a, na.rm = TRUE), 2)` = 1.87,
+      check.names = FALSE
+    )
+  )
+  DBI::dbDisconnect(con, shutdown = TRUE)
+})
+
+test_that("relational mutate(round(sd(a, na.rm = TRUE), 2), .by = g) order-preserving", {
+  # Autogenerated
+  duckdb <- asNamespace("duckdb")
+  drv <- duckdb::duckdb()
+  con <- DBI::dbConnect(drv)
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
+
+  "mutate"
+  rel1 <- duckdb$rel_from_df(con, df1)
+  "mutate"
+  rel2 <- duckdb$rel_project(
+    rel1,
+    list(
+      {
+        tmp_expr <- duckdb$expr_reference("a")
+        duckdb$expr_set_alias(tmp_expr, "a")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("b")
+        duckdb$expr_set_alias(tmp_expr, "b")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("g")
+        duckdb$expr_set_alias(tmp_expr, "g")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("row_number", list(), order_bys = list()), list(), list(), offset_expr = NULL, default_expr = NULL)
+        duckdb$expr_set_alias(tmp_expr, "___row_number")
+        tmp_expr
+      }
+    )
+  )
+  "mutate"
+  rel3 <- duckdb$rel_project(
+    rel2,
+    list(
+      {
+        tmp_expr <- duckdb$expr_reference("a")
+        duckdb$expr_set_alias(tmp_expr, "a")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("b")
+        duckdb$expr_set_alias(tmp_expr, "b")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("g")
+        duckdb$expr_set_alias(tmp_expr, "g")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_function(
+          "round_even",
+          list(
+            x = duckdb$expr_window(
+              duckdb$expr_function("stddev", list(x = duckdb$expr_reference("a")), order_bys = list()),
+              list(duckdb$expr_reference("g")),
+              list(),
+              offset_expr = NULL,
+              default_expr = NULL
+            ),
+            digits = duckdb$expr_constant(2L)
+          ),
+          order_bys = list()
+        )
+        duckdb$expr_set_alias(tmp_expr, "round(sd(a, na.rm = TRUE), 2)")
+        tmp_expr
+      },
+      duckdb$expr_reference("___row_number")
+    )
+  )
+  "mutate"
+  rel4 <- duckdb$rel_order(rel3, list(duckdb$expr_reference("___row_number")))
+  "mutate"
+  rel5 <- duckdb$rel_project(
+    rel4,
+    list(
+      {
+        tmp_expr <- duckdb$expr_reference("a")
+        duckdb$expr_set_alias(tmp_expr, "a")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("b")
+        duckdb$expr_set_alias(tmp_expr, "b")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("g")
+        duckdb$expr_set_alias(tmp_expr, "g")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("round(sd(a, na.rm = TRUE), 2)")
+        duckdb$expr_set_alias(tmp_expr, "round(sd(a, na.rm = TRUE), 2)")
+        tmp_expr
+      }
+    )
+  )
+  rel5
+  out <- duckdb$rel_to_altrep(rel5)
+  expect_identical(
+    out,
+    data.frame(
+      a = seq(1, 6, by = 1),
+      b = 2,
+      g = c(1L, 2L, 2L, 3L, 3L, 3L),
+      `round(sd(a, na.rm = TRUE), 2)` = c(NA, 0.71, 0.71, 1, 1, 1),
       check.names = FALSE
     )
   )
@@ -5883,11 +5445,10 @@ test_that("relational mutate(lag(a)) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -5908,17 +5469,7 @@ test_that("relational mutate(lag(a)) order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(
-          duckdb$expr_function("lag", list(x = duckdb$expr_reference("a"))),
-          list(),
-          list(),
-          offset_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(1L, experimental = experimental)
-          } else {
-            duckdb$expr_constant(1L)
-          },
-          default_expr = NULL
-        )
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("lag", list(x = duckdb$expr_reference("a"))), list(), list(), offset_expr = duckdb$expr_constant(1L), default_expr = NULL)
         duckdb$expr_set_alias(tmp_expr, "lag(a)")
         tmp_expr
       }
@@ -5930,7 +5481,7 @@ test_that("relational mutate(lag(a)) order-preserving", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       `lag(a)` = c(NA, 1, 2, 3, 4, 5),
       check.names = FALSE
@@ -5944,11 +5495,10 @@ test_that("relational mutate(lag(a), .by = g) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -6000,17 +5550,7 @@ test_that("relational mutate(lag(a), .by = g) order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(
-          duckdb$expr_function("lag", list(x = duckdb$expr_reference("a"))),
-          list(duckdb$expr_reference("g")),
-          list(),
-          offset_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(1L, experimental = experimental)
-          } else {
-            duckdb$expr_constant(1L)
-          },
-          default_expr = NULL
-        )
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("lag", list(x = duckdb$expr_reference("a"))), list(duckdb$expr_reference("g")), list(), offset_expr = duckdb$expr_constant(1L), default_expr = NULL)
         duckdb$expr_set_alias(tmp_expr, "lag(a)")
         tmp_expr
       }
@@ -6050,7 +5590,7 @@ test_that("relational mutate(lag(a), .by = g) order-preserving", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       `lag(a)` = c(NA, NA, 2, NA, 4, 5),
       check.names = FALSE
@@ -6064,11 +5604,10 @@ test_that("relational mutate(lead(a)) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -6089,17 +5628,7 @@ test_that("relational mutate(lead(a)) order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(
-          duckdb$expr_function("lead", list(x = duckdb$expr_reference("a"))),
-          list(),
-          list(),
-          offset_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(1L, experimental = experimental)
-          } else {
-            duckdb$expr_constant(1L)
-          },
-          default_expr = NULL
-        )
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("lead", list(x = duckdb$expr_reference("a"))), list(), list(), offset_expr = duckdb$expr_constant(1L), default_expr = NULL)
         duckdb$expr_set_alias(tmp_expr, "lead(a)")
         tmp_expr
       }
@@ -6111,7 +5640,7 @@ test_that("relational mutate(lead(a)) order-preserving", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       `lead(a)` = c(2, 3, 4, 5, 6, NA),
       check.names = FALSE
@@ -6125,11 +5654,10 @@ test_that("relational mutate(lead(a), .by = g) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -6181,17 +5709,7 @@ test_that("relational mutate(lead(a), .by = g) order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(
-          duckdb$expr_function("lead", list(x = duckdb$expr_reference("a"))),
-          list(duckdb$expr_reference("g")),
-          list(),
-          offset_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(1L, experimental = experimental)
-          } else {
-            duckdb$expr_constant(1L)
-          },
-          default_expr = NULL
-        )
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("lead", list(x = duckdb$expr_reference("a"))), list(duckdb$expr_reference("g")), list(), offset_expr = duckdb$expr_constant(1L), default_expr = NULL)
         duckdb$expr_set_alias(tmp_expr, "lead(a)")
         tmp_expr
       }
@@ -6231,7 +5749,7 @@ test_that("relational mutate(lead(a), .by = g) order-preserving", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       `lead(a)` = c(NA, 3, NA, 5, 6, NA),
       check.names = FALSE
@@ -6245,11 +5763,10 @@ test_that("relational mutate(lag(a, 2)) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -6270,17 +5787,7 @@ test_that("relational mutate(lag(a, 2)) order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(
-          duckdb$expr_function("lag", list(x = duckdb$expr_reference("a"))),
-          list(),
-          list(),
-          offset_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(2, experimental = experimental)
-          } else {
-            duckdb$expr_constant(2)
-          },
-          default_expr = NULL
-        )
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("lag", list(x = duckdb$expr_reference("a"))), list(), list(), offset_expr = duckdb$expr_constant(2), default_expr = NULL)
         duckdb$expr_set_alias(tmp_expr, "lag(a, 2)")
         tmp_expr
       }
@@ -6292,7 +5799,7 @@ test_that("relational mutate(lag(a, 2)) order-preserving", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       `lag(a, 2)` = c(NA, NA, 1, 2, 3, 4),
       check.names = FALSE
@@ -6306,11 +5813,10 @@ test_that("relational mutate(lag(a, 2), .by = g) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -6362,17 +5868,7 @@ test_that("relational mutate(lag(a, 2), .by = g) order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(
-          duckdb$expr_function("lag", list(x = duckdb$expr_reference("a"))),
-          list(duckdb$expr_reference("g")),
-          list(),
-          offset_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(2, experimental = experimental)
-          } else {
-            duckdb$expr_constant(2)
-          },
-          default_expr = NULL
-        )
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("lag", list(x = duckdb$expr_reference("a"))), list(duckdb$expr_reference("g")), list(), offset_expr = duckdb$expr_constant(2), default_expr = NULL)
         duckdb$expr_set_alias(tmp_expr, "lag(a, 2)")
         tmp_expr
       }
@@ -6412,7 +5908,7 @@ test_that("relational mutate(lag(a, 2), .by = g) order-preserving", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       `lag(a, 2)` = rep(c(NA, 4), c(5L, 1L)),
       check.names = FALSE
@@ -6426,11 +5922,10 @@ test_that("relational mutate(lead(a, 2)) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -6451,17 +5946,7 @@ test_that("relational mutate(lead(a, 2)) order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(
-          duckdb$expr_function("lead", list(x = duckdb$expr_reference("a"))),
-          list(),
-          list(),
-          offset_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(2, experimental = experimental)
-          } else {
-            duckdb$expr_constant(2)
-          },
-          default_expr = NULL
-        )
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("lead", list(x = duckdb$expr_reference("a"))), list(), list(), offset_expr = duckdb$expr_constant(2), default_expr = NULL)
         duckdb$expr_set_alias(tmp_expr, "lead(a, 2)")
         tmp_expr
       }
@@ -6473,7 +5958,7 @@ test_that("relational mutate(lead(a, 2)) order-preserving", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       `lead(a, 2)` = c(3, 4, 5, 6, NA, NA),
       check.names = FALSE
@@ -6487,11 +5972,10 @@ test_that("relational mutate(lead(a, 2), .by = g) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -6543,17 +6027,7 @@ test_that("relational mutate(lead(a, 2), .by = g) order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(
-          duckdb$expr_function("lead", list(x = duckdb$expr_reference("a"))),
-          list(duckdb$expr_reference("g")),
-          list(),
-          offset_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(2, experimental = experimental)
-          } else {
-            duckdb$expr_constant(2)
-          },
-          default_expr = NULL
-        )
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("lead", list(x = duckdb$expr_reference("a"))), list(duckdb$expr_reference("g")), list(), offset_expr = duckdb$expr_constant(2), default_expr = NULL)
         duckdb$expr_set_alias(tmp_expr, "lead(a, 2)")
         tmp_expr
       }
@@ -6593,7 +6067,7 @@ test_that("relational mutate(lead(a, 2), .by = g) order-preserving", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       `lead(a, 2)` = c(NA, NA, NA, 6, NA, NA),
       check.names = FALSE
@@ -6607,11 +6081,10 @@ test_that("relational mutate(lag(a, 4)) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -6632,17 +6105,7 @@ test_that("relational mutate(lag(a, 4)) order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(
-          duckdb$expr_function("lag", list(x = duckdb$expr_reference("a"))),
-          list(),
-          list(),
-          offset_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(4, experimental = experimental)
-          } else {
-            duckdb$expr_constant(4)
-          },
-          default_expr = NULL
-        )
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("lag", list(x = duckdb$expr_reference("a"))), list(), list(), offset_expr = duckdb$expr_constant(4), default_expr = NULL)
         duckdb$expr_set_alias(tmp_expr, "lag(a, 4)")
         tmp_expr
       }
@@ -6654,7 +6117,7 @@ test_that("relational mutate(lag(a, 4)) order-preserving", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       `lag(a, 4)` = c(NA, NA, NA, NA, 1, 2),
       check.names = FALSE
@@ -6668,11 +6131,10 @@ test_that("relational mutate(lag(a, 4), .by = g) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -6724,17 +6186,7 @@ test_that("relational mutate(lag(a, 4), .by = g) order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(
-          duckdb$expr_function("lag", list(x = duckdb$expr_reference("a"))),
-          list(duckdb$expr_reference("g")),
-          list(),
-          offset_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(4, experimental = experimental)
-          } else {
-            duckdb$expr_constant(4)
-          },
-          default_expr = NULL
-        )
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("lag", list(x = duckdb$expr_reference("a"))), list(duckdb$expr_reference("g")), list(), offset_expr = duckdb$expr_constant(4), default_expr = NULL)
         duckdb$expr_set_alias(tmp_expr, "lag(a, 4)")
         tmp_expr
       }
@@ -6774,9 +6226,9 @@ test_that("relational mutate(lag(a, 4), .by = g) order-preserving", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      `lag(a, 4)` = rep(NA_real_, 6L),
+      `lag(a, 4)` = NA_real_,
       check.names = FALSE
     )
   )
@@ -6788,11 +6240,10 @@ test_that("relational mutate(lead(a, 4)) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -6813,17 +6264,7 @@ test_that("relational mutate(lead(a, 4)) order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(
-          duckdb$expr_function("lead", list(x = duckdb$expr_reference("a"))),
-          list(),
-          list(),
-          offset_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(4, experimental = experimental)
-          } else {
-            duckdb$expr_constant(4)
-          },
-          default_expr = NULL
-        )
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("lead", list(x = duckdb$expr_reference("a"))), list(), list(), offset_expr = duckdb$expr_constant(4), default_expr = NULL)
         duckdb$expr_set_alias(tmp_expr, "lead(a, 4)")
         tmp_expr
       }
@@ -6835,7 +6276,7 @@ test_that("relational mutate(lead(a, 4)) order-preserving", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       `lead(a, 4)` = c(5, 6, NA, NA, NA, NA),
       check.names = FALSE
@@ -6849,11 +6290,10 @@ test_that("relational mutate(lead(a, 4), .by = g) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -6905,17 +6345,7 @@ test_that("relational mutate(lead(a, 4), .by = g) order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(
-          duckdb$expr_function("lead", list(x = duckdb$expr_reference("a"))),
-          list(duckdb$expr_reference("g")),
-          list(),
-          offset_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(4, experimental = experimental)
-          } else {
-            duckdb$expr_constant(4)
-          },
-          default_expr = NULL
-        )
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("lead", list(x = duckdb$expr_reference("a"))), list(duckdb$expr_reference("g")), list(), offset_expr = duckdb$expr_constant(4), default_expr = NULL)
         duckdb$expr_set_alias(tmp_expr, "lead(a, 4)")
         tmp_expr
       }
@@ -6955,9 +6385,9 @@ test_that("relational mutate(lead(a, 4), .by = g) order-preserving", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      `lead(a, 4)` = rep(NA_real_, 6L),
+      `lead(a, 4)` = NA_real_,
       check.names = FALSE
     )
   )
@@ -6969,11 +6399,10 @@ test_that("relational mutate(lag(a, default = 0)) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -6994,21 +6423,7 @@ test_that("relational mutate(lag(a, default = 0)) order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(
-          duckdb$expr_function("lag", list(x = duckdb$expr_reference("a"))),
-          list(),
-          list(),
-          offset_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(1L, experimental = experimental)
-          } else {
-            duckdb$expr_constant(1L)
-          },
-          default_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(0, experimental = experimental)
-          } else {
-            duckdb$expr_constant(0)
-          }
-        )
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("lag", list(x = duckdb$expr_reference("a"))), list(), list(), offset_expr = duckdb$expr_constant(1L), default_expr = duckdb$expr_constant(0))
         duckdb$expr_set_alias(tmp_expr, "lag(a, default = 0)")
         tmp_expr
       }
@@ -7020,7 +6435,7 @@ test_that("relational mutate(lag(a, default = 0)) order-preserving", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       `lag(a, default = 0)` = seq(0, 5, by = 1),
       check.names = FALSE
@@ -7034,11 +6449,10 @@ test_that("relational mutate(lag(a, default = 0), .by = g) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -7090,21 +6504,7 @@ test_that("relational mutate(lag(a, default = 0), .by = g) order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(
-          duckdb$expr_function("lag", list(x = duckdb$expr_reference("a"))),
-          list(duckdb$expr_reference("g")),
-          list(),
-          offset_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(1L, experimental = experimental)
-          } else {
-            duckdb$expr_constant(1L)
-          },
-          default_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(0, experimental = experimental)
-          } else {
-            duckdb$expr_constant(0)
-          }
-        )
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("lag", list(x = duckdb$expr_reference("a"))), list(duckdb$expr_reference("g")), list(), offset_expr = duckdb$expr_constant(1L), default_expr = duckdb$expr_constant(0))
         duckdb$expr_set_alias(tmp_expr, "lag(a, default = 0)")
         tmp_expr
       }
@@ -7144,7 +6544,7 @@ test_that("relational mutate(lag(a, default = 0), .by = g) order-preserving", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       `lag(a, default = 0)` = c(0, 0, 2, 0, 4, 5),
       check.names = FALSE
@@ -7158,11 +6558,10 @@ test_that("relational mutate(lead(a, default = 1000)) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -7183,21 +6582,7 @@ test_that("relational mutate(lead(a, default = 1000)) order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(
-          duckdb$expr_function("lead", list(x = duckdb$expr_reference("a"))),
-          list(),
-          list(),
-          offset_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(1L, experimental = experimental)
-          } else {
-            duckdb$expr_constant(1L)
-          },
-          default_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(1000, experimental = experimental)
-          } else {
-            duckdb$expr_constant(1000)
-          }
-        )
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("lead", list(x = duckdb$expr_reference("a"))), list(), list(), offset_expr = duckdb$expr_constant(1L), default_expr = duckdb$expr_constant(1000))
         duckdb$expr_set_alias(tmp_expr, "lead(a, default = 1000)")
         tmp_expr
       }
@@ -7209,7 +6594,7 @@ test_that("relational mutate(lead(a, default = 1000)) order-preserving", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       `lead(a, default = 1000)` = c(2, 3, 4, 5, 6, 1000),
       check.names = FALSE
@@ -7223,11 +6608,10 @@ test_that("relational mutate(lead(a, default = 1000), .by = g) order-preserving"
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -7279,21 +6663,7 @@ test_that("relational mutate(lead(a, default = 1000), .by = g) order-preserving"
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(
-          duckdb$expr_function("lead", list(x = duckdb$expr_reference("a"))),
-          list(duckdb$expr_reference("g")),
-          list(),
-          offset_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(1L, experimental = experimental)
-          } else {
-            duckdb$expr_constant(1L)
-          },
-          default_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(1000, experimental = experimental)
-          } else {
-            duckdb$expr_constant(1000)
-          }
-        )
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("lead", list(x = duckdb$expr_reference("a"))), list(duckdb$expr_reference("g")), list(), offset_expr = duckdb$expr_constant(1L), default_expr = duckdb$expr_constant(1000))
         duckdb$expr_set_alias(tmp_expr, "lead(a, default = 1000)")
         tmp_expr
       }
@@ -7333,7 +6703,7 @@ test_that("relational mutate(lead(a, default = 1000), .by = g) order-preserving"
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       `lead(a, default = 1000)` = c(1000, 3, 1000, 5, 6, 1000),
       check.names = FALSE
@@ -7342,16 +6712,15 @@ test_that("relational mutate(lead(a, default = 1000), .by = g) order-preserving"
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
 
-test_that("relational mutate(min(a)) order-preserving", {
+test_that("relational mutate(min(a, na.rm = TRUE)) order-preserving", {
   # Autogenerated
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -7373,7 +6742,7 @@ test_that("relational mutate(min(a)) order-preserving", {
       },
       {
         tmp_expr <- duckdb$expr_window(duckdb$expr_function("min", list(duckdb$expr_reference("a"))), list(), list(), offset_expr = NULL, default_expr = NULL)
-        duckdb$expr_set_alias(tmp_expr, "min(a)")
+        duckdb$expr_set_alias(tmp_expr, "min(a, na.rm = TRUE)")
         tmp_expr
       }
     )
@@ -7384,25 +6753,24 @@ test_that("relational mutate(min(a)) order-preserving", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      `min(a)` = rep(1, 6L),
+      `min(a, na.rm = TRUE)` = 1,
       check.names = FALSE
     )
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
 
-test_that("relational mutate(min(a), .by = g) order-preserving", {
+test_that("relational mutate(min(a, na.rm = TRUE), .by = g) order-preserving", {
   # Autogenerated
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -7455,7 +6823,7 @@ test_that("relational mutate(min(a), .by = g) order-preserving", {
       },
       {
         tmp_expr <- duckdb$expr_window(duckdb$expr_function("min", list(duckdb$expr_reference("a"))), list(duckdb$expr_reference("g")), list(), offset_expr = NULL, default_expr = NULL)
-        duckdb$expr_set_alias(tmp_expr, "min(a)")
+        duckdb$expr_set_alias(tmp_expr, "min(a, na.rm = TRUE)")
         tmp_expr
       }
     )
@@ -7482,8 +6850,8 @@ test_that("relational mutate(min(a), .by = g) order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_reference("min(a)")
-        duckdb$expr_set_alias(tmp_expr, "min(a)")
+        tmp_expr <- duckdb$expr_reference("min(a, na.rm = TRUE)")
+        duckdb$expr_set_alias(tmp_expr, "min(a, na.rm = TRUE)")
         tmp_expr
       }
     )
@@ -7494,25 +6862,24 @@ test_that("relational mutate(min(a), .by = g) order-preserving", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      `min(a)` = c(1, 2, 2, 4, 4, 4),
+      `min(a, na.rm = TRUE)` = c(1, 2, 2, 4, 4, 4),
       check.names = FALSE
     )
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
 
-test_that("relational mutate(max(a)) order-preserving", {
+test_that("relational mutate(max(a, na.rm = TRUE)) order-preserving", {
   # Autogenerated
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -7534,7 +6901,7 @@ test_that("relational mutate(max(a)) order-preserving", {
       },
       {
         tmp_expr <- duckdb$expr_window(duckdb$expr_function("max", list(duckdb$expr_reference("a"))), list(), list(), offset_expr = NULL, default_expr = NULL)
-        duckdb$expr_set_alias(tmp_expr, "max(a)")
+        duckdb$expr_set_alias(tmp_expr, "max(a, na.rm = TRUE)")
         tmp_expr
       }
     )
@@ -7545,25 +6912,24 @@ test_that("relational mutate(max(a)) order-preserving", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      `max(a)` = rep(6, 6L),
+      `max(a, na.rm = TRUE)` = 6,
       check.names = FALSE
     )
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
 
-test_that("relational mutate(max(a), .by = g) order-preserving", {
+test_that("relational mutate(max(a, na.rm = TRUE), .by = g) order-preserving", {
   # Autogenerated
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -7616,7 +6982,7 @@ test_that("relational mutate(max(a), .by = g) order-preserving", {
       },
       {
         tmp_expr <- duckdb$expr_window(duckdb$expr_function("max", list(duckdb$expr_reference("a"))), list(duckdb$expr_reference("g")), list(), offset_expr = NULL, default_expr = NULL)
-        duckdb$expr_set_alias(tmp_expr, "max(a)")
+        duckdb$expr_set_alias(tmp_expr, "max(a, na.rm = TRUE)")
         tmp_expr
       }
     )
@@ -7643,8 +7009,8 @@ test_that("relational mutate(max(a), .by = g) order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_reference("max(a)")
-        duckdb$expr_set_alias(tmp_expr, "max(a)")
+        tmp_expr <- duckdb$expr_reference("max(a, na.rm = TRUE)")
+        duckdb$expr_set_alias(tmp_expr, "max(a, na.rm = TRUE)")
         tmp_expr
       }
     )
@@ -7655,524 +7021,9 @@ test_that("relational mutate(max(a), .by = g) order-preserving", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      `max(a)` = c(1, 3, 3, 6, 6, 6),
-      check.names = FALSE
-    )
-  )
-  DBI::dbDisconnect(con, shutdown = TRUE)
-})
-
-test_that("relational mutate(first(a)) order-preserving", {
-  # Autogenerated
-  duckdb <- asNamespace("duckdb")
-  drv <- duckdb::duckdb()
-  con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
-
-  "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
-  "mutate"
-  rel2 <- duckdb$rel_project(
-    rel1,
-    list(
-      {
-        tmp_expr <- duckdb$expr_reference("a")
-        duckdb$expr_set_alias(tmp_expr, "a")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("b")
-        duckdb$expr_set_alias(tmp_expr, "b")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("g")
-        duckdb$expr_set_alias(tmp_expr, "g")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_window(duckdb$expr_function("first_value", list(duckdb$expr_reference("a"))), list(), list(), offset_expr = NULL, default_expr = NULL)
-        duckdb$expr_set_alias(tmp_expr, "first(a)")
-        tmp_expr
-      }
-    )
-  )
-  rel2
-  out <- duckdb$rel_to_altrep(rel2)
-  expect_identical(
-    out,
-    data.frame(
-      a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
-      g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      `first(a)` = rep(1, 6L),
-      check.names = FALSE
-    )
-  )
-  DBI::dbDisconnect(con, shutdown = TRUE)
-})
-
-test_that("relational mutate(first(a), .by = g) order-preserving", {
-  # Autogenerated
-  duckdb <- asNamespace("duckdb")
-  drv <- duckdb::duckdb()
-  con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
-
-  "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
-  "mutate"
-  rel2 <- duckdb$rel_project(
-    rel1,
-    list(
-      {
-        tmp_expr <- duckdb$expr_reference("a")
-        duckdb$expr_set_alias(tmp_expr, "a")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("b")
-        duckdb$expr_set_alias(tmp_expr, "b")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("g")
-        duckdb$expr_set_alias(tmp_expr, "g")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_window(duckdb$expr_function("row_number", list()), list(), list(), offset_expr = NULL, default_expr = NULL)
-        duckdb$expr_set_alias(tmp_expr, "___row_number")
-        tmp_expr
-      }
-    )
-  )
-  "mutate"
-  rel3 <- duckdb$rel_project(
-    rel2,
-    list(
-      {
-        tmp_expr <- duckdb$expr_reference("a")
-        duckdb$expr_set_alias(tmp_expr, "a")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("b")
-        duckdb$expr_set_alias(tmp_expr, "b")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("g")
-        duckdb$expr_set_alias(tmp_expr, "g")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("___row_number")
-        duckdb$expr_set_alias(tmp_expr, "___row_number")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_window(duckdb$expr_function("first_value", list(duckdb$expr_reference("a"))), list(duckdb$expr_reference("g")), list(), offset_expr = NULL, default_expr = NULL)
-        duckdb$expr_set_alias(tmp_expr, "first(a)")
-        tmp_expr
-      }
-    )
-  )
-  "mutate"
-  rel4 <- duckdb$rel_order(rel3, list(duckdb$expr_reference("___row_number")))
-  "mutate"
-  rel5 <- duckdb$rel_project(
-    rel4,
-    list(
-      {
-        tmp_expr <- duckdb$expr_reference("a")
-        duckdb$expr_set_alias(tmp_expr, "a")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("b")
-        duckdb$expr_set_alias(tmp_expr, "b")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("g")
-        duckdb$expr_set_alias(tmp_expr, "g")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("first(a)")
-        duckdb$expr_set_alias(tmp_expr, "first(a)")
-        tmp_expr
-      }
-    )
-  )
-  rel5
-  out <- duckdb$rel_to_altrep(rel5)
-  expect_identical(
-    out,
-    data.frame(
-      a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
-      g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      `first(a)` = c(1, 2, 2, 4, 4, 4),
-      check.names = FALSE
-    )
-  )
-  DBI::dbDisconnect(con, shutdown = TRUE)
-})
-
-test_that("relational mutate(last(a)) order-preserving", {
-  # Autogenerated
-  duckdb <- asNamespace("duckdb")
-  drv <- duckdb::duckdb()
-  con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
-
-  "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
-  "mutate"
-  rel2 <- duckdb$rel_project(
-    rel1,
-    list(
-      {
-        tmp_expr <- duckdb$expr_reference("a")
-        duckdb$expr_set_alias(tmp_expr, "a")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("b")
-        duckdb$expr_set_alias(tmp_expr, "b")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("g")
-        duckdb$expr_set_alias(tmp_expr, "g")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_window(duckdb$expr_function("last_value", list(duckdb$expr_reference("a"))), list(), list(), offset_expr = NULL, default_expr = NULL)
-        duckdb$expr_set_alias(tmp_expr, "last(a)")
-        tmp_expr
-      }
-    )
-  )
-  rel2
-  out <- duckdb$rel_to_altrep(rel2)
-  expect_identical(
-    out,
-    data.frame(
-      a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
-      g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      `last(a)` = rep(6, 6L),
-      check.names = FALSE
-    )
-  )
-  DBI::dbDisconnect(con, shutdown = TRUE)
-})
-
-test_that("relational mutate(last(a), .by = g) order-preserving", {
-  # Autogenerated
-  duckdb <- asNamespace("duckdb")
-  drv <- duckdb::duckdb()
-  con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
-
-  "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
-  "mutate"
-  rel2 <- duckdb$rel_project(
-    rel1,
-    list(
-      {
-        tmp_expr <- duckdb$expr_reference("a")
-        duckdb$expr_set_alias(tmp_expr, "a")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("b")
-        duckdb$expr_set_alias(tmp_expr, "b")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("g")
-        duckdb$expr_set_alias(tmp_expr, "g")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_window(duckdb$expr_function("row_number", list()), list(), list(), offset_expr = NULL, default_expr = NULL)
-        duckdb$expr_set_alias(tmp_expr, "___row_number")
-        tmp_expr
-      }
-    )
-  )
-  "mutate"
-  rel3 <- duckdb$rel_project(
-    rel2,
-    list(
-      {
-        tmp_expr <- duckdb$expr_reference("a")
-        duckdb$expr_set_alias(tmp_expr, "a")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("b")
-        duckdb$expr_set_alias(tmp_expr, "b")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("g")
-        duckdb$expr_set_alias(tmp_expr, "g")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("___row_number")
-        duckdb$expr_set_alias(tmp_expr, "___row_number")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_window(duckdb$expr_function("last_value", list(duckdb$expr_reference("a"))), list(duckdb$expr_reference("g")), list(), offset_expr = NULL, default_expr = NULL)
-        duckdb$expr_set_alias(tmp_expr, "last(a)")
-        tmp_expr
-      }
-    )
-  )
-  "mutate"
-  rel4 <- duckdb$rel_order(rel3, list(duckdb$expr_reference("___row_number")))
-  "mutate"
-  rel5 <- duckdb$rel_project(
-    rel4,
-    list(
-      {
-        tmp_expr <- duckdb$expr_reference("a")
-        duckdb$expr_set_alias(tmp_expr, "a")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("b")
-        duckdb$expr_set_alias(tmp_expr, "b")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("g")
-        duckdb$expr_set_alias(tmp_expr, "g")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("last(a)")
-        duckdb$expr_set_alias(tmp_expr, "last(a)")
-        tmp_expr
-      }
-    )
-  )
-  rel5
-  out <- duckdb$rel_to_altrep(rel5)
-  expect_identical(
-    out,
-    data.frame(
-      a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
-      g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      `last(a)` = c(1, 3, 3, 6, 6, 6),
-      check.names = FALSE
-    )
-  )
-  DBI::dbDisconnect(con, shutdown = TRUE)
-})
-
-test_that("relational mutate(nth(a, 2)) order-preserving", {
-  # Autogenerated
-  duckdb <- asNamespace("duckdb")
-  drv <- duckdb::duckdb()
-  con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
-
-  "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
-  "mutate"
-  rel2 <- duckdb$rel_project(
-    rel1,
-    list(
-      {
-        tmp_expr <- duckdb$expr_reference("a")
-        duckdb$expr_set_alias(tmp_expr, "a")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("b")
-        duckdb$expr_set_alias(tmp_expr, "b")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("g")
-        duckdb$expr_set_alias(tmp_expr, "g")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_window(
-          duckdb$expr_function(
-            "nth_value",
-            list(
-              duckdb$expr_reference("a"),
-              if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-                duckdb$expr_constant(2, experimental = experimental)
-              } else {
-                duckdb$expr_constant(2)
-              }
-            )
-          ),
-          list(),
-          list(),
-          offset_expr = NULL,
-          default_expr = NULL
-        )
-        duckdb$expr_set_alias(tmp_expr, "nth(a, 2)")
-        tmp_expr
-      }
-    )
-  )
-  rel2
-  out <- duckdb$rel_to_altrep(rel2)
-  expect_identical(
-    out,
-    data.frame(
-      a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
-      g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      `nth(a, 2)` = rep(2, 6L),
-      check.names = FALSE
-    )
-  )
-  DBI::dbDisconnect(con, shutdown = TRUE)
-})
-
-test_that("relational mutate(nth(a, 2), .by = g) order-preserving", {
-  # Autogenerated
-  duckdb <- asNamespace("duckdb")
-  drv <- duckdb::duckdb()
-  con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
-
-  "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
-  "mutate"
-  rel2 <- duckdb$rel_project(
-    rel1,
-    list(
-      {
-        tmp_expr <- duckdb$expr_reference("a")
-        duckdb$expr_set_alias(tmp_expr, "a")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("b")
-        duckdb$expr_set_alias(tmp_expr, "b")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("g")
-        duckdb$expr_set_alias(tmp_expr, "g")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_window(duckdb$expr_function("row_number", list()), list(), list(), offset_expr = NULL, default_expr = NULL)
-        duckdb$expr_set_alias(tmp_expr, "___row_number")
-        tmp_expr
-      }
-    )
-  )
-  "mutate"
-  rel3 <- duckdb$rel_project(
-    rel2,
-    list(
-      {
-        tmp_expr <- duckdb$expr_reference("a")
-        duckdb$expr_set_alias(tmp_expr, "a")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("b")
-        duckdb$expr_set_alias(tmp_expr, "b")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("g")
-        duckdb$expr_set_alias(tmp_expr, "g")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("___row_number")
-        duckdb$expr_set_alias(tmp_expr, "___row_number")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_window(
-          duckdb$expr_function(
-            "nth_value",
-            list(
-              duckdb$expr_reference("a"),
-              if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-                duckdb$expr_constant(2, experimental = experimental)
-              } else {
-                duckdb$expr_constant(2)
-              }
-            )
-          ),
-          list(duckdb$expr_reference("g")),
-          list(),
-          offset_expr = NULL,
-          default_expr = NULL
-        )
-        duckdb$expr_set_alias(tmp_expr, "nth(a, 2)")
-        tmp_expr
-      }
-    )
-  )
-  "mutate"
-  rel4 <- duckdb$rel_order(rel3, list(duckdb$expr_reference("___row_number")))
-  "mutate"
-  rel5 <- duckdb$rel_project(
-    rel4,
-    list(
-      {
-        tmp_expr <- duckdb$expr_reference("a")
-        duckdb$expr_set_alias(tmp_expr, "a")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("b")
-        duckdb$expr_set_alias(tmp_expr, "b")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("g")
-        duckdb$expr_set_alias(tmp_expr, "g")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("nth(a, 2)")
-        duckdb$expr_set_alias(tmp_expr, "nth(a, 2)")
-        tmp_expr
-      }
-    )
-  )
-  rel5
-  out <- duckdb$rel_to_altrep(rel5)
-  expect_identical(
-    out,
-    data.frame(
-      a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
-      g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      `nth(a, 2)` = c(NA, 3, 3, 5, 5, 5),
+      `max(a, na.rm = TRUE)` = c(1, 3, 3, 6, 6, 6),
       check.names = FALSE
     )
   )
@@ -8184,17 +7035,16 @@ test_that("relational mutate(a / b) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(
     DBI::dbExecute(
       con,
       r"[CREATE MACRO "___divide"(x, y) AS CASE WHEN y = 0 THEN CASE WHEN x = 0 THEN CAST('NaN' AS double) WHEN x > 0 THEN CAST('+Infinity' AS double) ELSE CAST('-Infinity' AS double) END ELSE CAST(x AS double) / y END]"
     )
   )
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -8227,7 +7077,7 @@ test_that("relational mutate(a / b) order-preserving", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       `a/b` = seq(0.5, 3, by = 0.5),
       check.names = FALSE
@@ -8241,17 +7091,16 @@ test_that("relational mutate(d = 0, e = 1 / d, f = 0 / d, g = -1 / d) order-pres
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(
     DBI::dbExecute(
       con,
       r"[CREATE MACRO "___divide"(x, y) AS CASE WHEN y = 0 THEN CASE WHEN x = 0 THEN CAST('NaN' AS double) WHEN x > 0 THEN CAST('+Infinity' AS double) ELSE CAST('-Infinity' AS double) END ELSE CAST(x AS double) / y END]"
     )
   )
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -8272,11 +7121,7 @@ test_that("relational mutate(d = 0, e = 1 / d, f = 0 / d, g = -1 / d) order-pres
         tmp_expr
       },
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(0, experimental = experimental)
-        } else {
-          duckdb$expr_constant(0)
-        }
+        tmp_expr <- duckdb$expr_constant(0)
         duckdb$expr_set_alias(tmp_expr, "d")
         tmp_expr
       }
@@ -8307,17 +7152,7 @@ test_that("relational mutate(d = 0, e = 1 / d, f = 0 / d, g = -1 / d) order-pres
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_function(
-          "___divide",
-          list(
-            if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-              duckdb$expr_constant(1, experimental = experimental)
-            } else {
-              duckdb$expr_constant(1)
-            },
-            duckdb$expr_reference("d")
-          )
-        )
+        tmp_expr <- duckdb$expr_function("___divide", list(duckdb$expr_constant(1), duckdb$expr_reference("d")))
         duckdb$expr_set_alias(tmp_expr, "e")
         tmp_expr
       }
@@ -8353,17 +7188,7 @@ test_that("relational mutate(d = 0, e = 1 / d, f = 0 / d, g = -1 / d) order-pres
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_function(
-          "___divide",
-          list(
-            if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-              duckdb$expr_constant(0, experimental = experimental)
-            } else {
-              duckdb$expr_constant(0)
-            },
-            duckdb$expr_reference("d")
-          )
-        )
+        tmp_expr <- duckdb$expr_function("___divide", list(duckdb$expr_constant(0), duckdb$expr_reference("d")))
         duckdb$expr_set_alias(tmp_expr, "f")
         tmp_expr
       }
@@ -8386,19 +7211,7 @@ test_that("relational mutate(d = 0, e = 1 / d, f = 0 / d, g = -1 / d) order-pres
       {
         tmp_expr <- duckdb$expr_function(
           "___divide",
-          list(
-            duckdb$expr_function(
-              "-",
-              list(
-                if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-                  duckdb$expr_constant(1, experimental = experimental)
-                } else {
-                  duckdb$expr_constant(1)
-                }
-              )
-            ),
-            duckdb$expr_reference("d")
-          )
+          list(duckdb$expr_function("-", list(duckdb$expr_constant(1))), duckdb$expr_reference("d"))
         )
         duckdb$expr_set_alias(tmp_expr, "g")
         tmp_expr
@@ -8424,14 +7237,7 @@ test_that("relational mutate(d = 0, e = 1 / d, f = 0 / d, g = -1 / d) order-pres
   out <- duckdb$rel_to_altrep(rel5)
   expect_identical(
     out,
-    data.frame(
-      a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
-      g = rep(-Inf, 6L),
-      d = numeric(6),
-      e = rep(Inf, 6L),
-      f = rep(NaN, 6L)
-    )
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = -Inf, d = 0, e = Inf, f = NaN)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -8441,7 +7247,6 @@ test_that("relational mutate(c = 0, d = -1, e = log(c), f = suppressWarnings(log
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(
     DBI::dbExecute(
       con,
@@ -8449,10 +7254,10 @@ test_that("relational mutate(c = 0, d = -1, e = log(c), f = suppressWarnings(log
     )
   )
   invisible(DBI::dbExecute(con, 'CREATE MACRO "suppressWarnings"(x) AS (x)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -8473,11 +7278,7 @@ test_that("relational mutate(c = 0, d = -1, e = log(c), f = suppressWarnings(log
         tmp_expr
       },
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(0, experimental = experimental)
-        } else {
-          duckdb$expr_constant(0)
-        }
+        tmp_expr <- duckdb$expr_constant(0)
         duckdb$expr_set_alias(tmp_expr, "c")
         tmp_expr
       }
@@ -8508,16 +7309,7 @@ test_that("relational mutate(c = 0, d = -1, e = log(c), f = suppressWarnings(log
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_function(
-          "-",
-          list(
-            if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-              duckdb$expr_constant(1, experimental = experimental)
-            } else {
-              duckdb$expr_constant(1)
-            }
-          )
-        )
+        tmp_expr <- duckdb$expr_function("-", list(duckdb$expr_constant(1)))
         duckdb$expr_set_alias(tmp_expr, "d")
         tmp_expr
       }
@@ -8594,7 +7386,7 @@ test_that("relational mutate(c = 0, d = -1, e = log(c), f = suppressWarnings(log
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_function("suppressWarnings", list(duckdb$expr_function("___log", list(duckdb$expr_reference("d")))))
+        tmp_expr <- duckdb$expr_function("suppressWarnings", list(expr = duckdb$expr_function("___log", list(duckdb$expr_reference("d")))))
         duckdb$expr_set_alias(tmp_expr, "f")
         tmp_expr
       }
@@ -8606,12 +7398,12 @@ test_that("relational mutate(c = 0, d = -1, e = log(c), f = suppressWarnings(log
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      c = numeric(6),
-      d = rep(-1, 6L),
-      e = rep(-Inf, 6L),
-      f = rep(NaN, 6L)
+      c = 0,
+      d = -1,
+      e = -Inf,
+      f = NaN
     )
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
@@ -8622,7 +7414,6 @@ test_that("relational mutate(c = 0, d = -1, e = log10(c), f = suppressWarnings(l
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(
     DBI::dbExecute(
       con,
@@ -8630,10 +7421,10 @@ test_that("relational mutate(c = 0, d = -1, e = log10(c), f = suppressWarnings(l
     )
   )
   invisible(DBI::dbExecute(con, 'CREATE MACRO "suppressWarnings"(x) AS (x)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -8654,11 +7445,7 @@ test_that("relational mutate(c = 0, d = -1, e = log10(c), f = suppressWarnings(l
         tmp_expr
       },
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(0, experimental = experimental)
-        } else {
-          duckdb$expr_constant(0)
-        }
+        tmp_expr <- duckdb$expr_constant(0)
         duckdb$expr_set_alias(tmp_expr, "c")
         tmp_expr
       }
@@ -8689,16 +7476,7 @@ test_that("relational mutate(c = 0, d = -1, e = log10(c), f = suppressWarnings(l
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_function(
-          "-",
-          list(
-            if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-              duckdb$expr_constant(1, experimental = experimental)
-            } else {
-              duckdb$expr_constant(1)
-            }
-          )
-        )
+        tmp_expr <- duckdb$expr_function("-", list(duckdb$expr_constant(1)))
         duckdb$expr_set_alias(tmp_expr, "d")
         tmp_expr
       }
@@ -8775,7 +7553,7 @@ test_that("relational mutate(c = 0, d = -1, e = log10(c), f = suppressWarnings(l
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_function("suppressWarnings", list(duckdb$expr_function("___log10", list(duckdb$expr_reference("d")))))
+        tmp_expr <- duckdb$expr_function("suppressWarnings", list(expr = duckdb$expr_function("___log10", list(duckdb$expr_reference("d")))))
         duckdb$expr_set_alias(tmp_expr, "f")
         tmp_expr
       }
@@ -8787,12 +7565,12 @@ test_that("relational mutate(c = 0, d = -1, e = log10(c), f = suppressWarnings(l
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      c = numeric(6),
-      d = rep(-1, 6L),
-      e = rep(-Inf, 6L),
-      f = rep(NaN, 6L)
+      c = 0,
+      d = -1,
+      e = -Inf,
+      f = NaN
     )
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
@@ -8803,17 +7581,16 @@ test_that("relational mutate(c = 10, d = log(c)) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(
     DBI::dbExecute(
       con,
       r"[CREATE MACRO "___log"(x) AS CASE WHEN x < 0 THEN CAST('NaN' AS double) WHEN x = 0 THEN CAST('-Inf' AS double) ELSE ln(x) END]"
     )
   )
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -8834,11 +7611,7 @@ test_that("relational mutate(c = 10, d = log(c)) order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(10, experimental = experimental)
-        } else {
-          duckdb$expr_constant(10)
-        }
+        tmp_expr <- duckdb$expr_constant(10)
         duckdb$expr_set_alias(tmp_expr, "c")
         tmp_expr
       }
@@ -8881,10 +7654,10 @@ test_that("relational mutate(c = 10, d = log(c)) order-preserving", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      c = rep(10, 6L),
-      d = rep(2.302585092994046, 6L)
+      c = 10,
+      d = 2.302585092994046
     )
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
@@ -8895,17 +7668,16 @@ test_that("relational mutate(c = 10, d = log10(c)) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(
     DBI::dbExecute(
       con,
       r"[CREATE MACRO "___log10"(x) AS CASE WHEN x < 0 THEN CAST('NaN' AS double) WHEN x = 0 THEN CAST('-Inf' AS double) ELSE log10(x) END]"
     )
   )
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -8926,11 +7698,7 @@ test_that("relational mutate(c = 10, d = log10(c)) order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(10, experimental = experimental)
-        } else {
-          duckdb$expr_constant(10)
-        }
+        tmp_expr <- duckdb$expr_constant(10)
         duckdb$expr_set_alias(tmp_expr, "c")
         tmp_expr
       }
@@ -8971,33 +7739,27 @@ test_that("relational mutate(c = 10, d = log10(c)) order-preserving", {
   out <- duckdb$rel_to_altrep(rel3)
   expect_identical(
     out,
-    data.frame(
-      a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
-      g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      c = rep(10, 6L),
-      d = rep(1, 6L)
-    )
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L), c = 10, d = 1)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
 
 test_that("relational mutate(c = NA_character_, d = grepl('.', c)) order-preserving", {
+  # skip_if_not(TEST_RE2)
   # Autogenerated
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(
     DBI::dbExecute(
       con,
       'CREATE MACRO "grepl"(pattern, x) AS (CASE WHEN x IS NULL THEN FALSE ELSE regexp_matches(x, pattern) END)'
     )
   )
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -9018,11 +7780,95 @@ test_that("relational mutate(c = NA_character_, d = grepl('.', c)) order-preserv
         tmp_expr
       },
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(NA_character_, experimental = experimental)
-        } else {
-          duckdb$expr_constant(NA_character_)
-        }
+        tmp_expr <- duckdb$expr_constant(NA_character_)
+        duckdb$expr_set_alias(tmp_expr, "c")
+        tmp_expr
+      }
+    )
+  )
+  "mutate"
+  rel3 <- duckdb$rel_project(
+    rel2,
+    list(
+      {
+        tmp_expr <- duckdb$expr_reference("a")
+        duckdb$expr_set_alias(tmp_expr, "a")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("b")
+        duckdb$expr_set_alias(tmp_expr, "b")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("g")
+        duckdb$expr_set_alias(tmp_expr, "g")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("c")
+        duckdb$expr_set_alias(tmp_expr, "c")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_function("grepl", list(pattern = duckdb$expr_constant("."), x = duckdb$expr_reference("c")))
+        duckdb$expr_set_alias(tmp_expr, "d")
+        tmp_expr
+      }
+    )
+  )
+  rel3
+  out <- duckdb$rel_to_altrep(rel3)
+  expect_identical(
+    out,
+    data.frame(
+      a = seq(1, 6, by = 1),
+      b = 2,
+      g = c(1L, 2L, 2L, 3L, 3L, 3L),
+      c = NA_character_,
+      d = FALSE
+    )
+  )
+  DBI::dbDisconnect(con, shutdown = TRUE)
+})
+
+test_that("relational mutate(c = 'abbc', d = gsub('(b|c)', 'z' , c)) order-preserving", {
+  # skip_if_not(TEST_RE2)
+  # Autogenerated
+  duckdb <- asNamespace("duckdb")
+  drv <- duckdb::duckdb()
+  con <- DBI::dbConnect(drv)
+  invisible(
+    DBI::dbExecute(
+      con,
+      r"[CREATE MACRO "gsub"(pattern, replacement, x) AS (regexp_replace(x, pattern, replacement, 'g'))]"
+    )
+  )
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
+
+  "mutate"
+  rel1 <- duckdb$rel_from_df(con, df1)
+  "mutate"
+  rel2 <- duckdb$rel_project(
+    rel1,
+    list(
+      {
+        tmp_expr <- duckdb$expr_reference("a")
+        duckdb$expr_set_alias(tmp_expr, "a")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("b")
+        duckdb$expr_set_alias(tmp_expr, "b")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("g")
+        duckdb$expr_set_alias(tmp_expr, "g")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_constant("abbc")
         duckdb$expr_set_alias(tmp_expr, "c")
         tmp_expr
       }
@@ -9054,15 +7900,8 @@ test_that("relational mutate(c = NA_character_, d = grepl('.', c)) order-preserv
       },
       {
         tmp_expr <- duckdb$expr_function(
-          "grepl",
-          list(
-            if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-              duckdb$expr_constant(".", experimental = experimental)
-            } else {
-              duckdb$expr_constant(".")
-            },
-            duckdb$expr_reference("c")
-          )
+          "gsub",
+          list(pattern = duckdb$expr_constant("(b|c)"), replacement = duckdb$expr_constant("z"), x = duckdb$expr_reference("c"))
         )
         duckdb$expr_set_alias(tmp_expr, "d")
         tmp_expr
@@ -9075,10 +7914,283 @@ test_that("relational mutate(c = NA_character_, d = grepl('.', c)) order-preserv
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      c = rep(NA_character_, 6L),
-      d = logical(6)
+      c = "abbc",
+      d = "azzz"
+    )
+  )
+  DBI::dbDisconnect(con, shutdown = TRUE)
+})
+
+test_that("relational mutate(c = 'abbc', d = sub('(b|c)', 'z' , c)) order-preserving", {
+  # skip_if_not(TEST_RE2)
+  # Autogenerated
+  duckdb <- asNamespace("duckdb")
+  drv <- duckdb::duckdb()
+  con <- DBI::dbConnect(drv)
+  invisible(
+    DBI::dbExecute(
+      con,
+      'CREATE MACRO "sub"(pattern, replacement, x) AS (regexp_replace(x, pattern, replacement))'
+    )
+  )
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
+
+  "mutate"
+  rel1 <- duckdb$rel_from_df(con, df1)
+  "mutate"
+  rel2 <- duckdb$rel_project(
+    rel1,
+    list(
+      {
+        tmp_expr <- duckdb$expr_reference("a")
+        duckdb$expr_set_alias(tmp_expr, "a")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("b")
+        duckdb$expr_set_alias(tmp_expr, "b")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("g")
+        duckdb$expr_set_alias(tmp_expr, "g")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_constant("abbc")
+        duckdb$expr_set_alias(tmp_expr, "c")
+        tmp_expr
+      }
+    )
+  )
+  "mutate"
+  rel3 <- duckdb$rel_project(
+    rel2,
+    list(
+      {
+        tmp_expr <- duckdb$expr_reference("a")
+        duckdb$expr_set_alias(tmp_expr, "a")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("b")
+        duckdb$expr_set_alias(tmp_expr, "b")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("g")
+        duckdb$expr_set_alias(tmp_expr, "g")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("c")
+        duckdb$expr_set_alias(tmp_expr, "c")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_function(
+          "sub",
+          list(pattern = duckdb$expr_constant("(b|c)"), replacement = duckdb$expr_constant("z"), x = duckdb$expr_reference("c"))
+        )
+        duckdb$expr_set_alias(tmp_expr, "d")
+        tmp_expr
+      }
+    )
+  )
+  rel3
+  out <- duckdb$rel_to_altrep(rel3)
+  expect_identical(
+    out,
+    data.frame(
+      a = seq(1, 6, by = 1),
+      b = 2,
+      g = c(1L, 2L, 2L, 3L, 3L, 3L),
+      c = "abbc",
+      d = "azbc"
+    )
+  )
+  DBI::dbDisconnect(con, shutdown = TRUE)
+})
+
+test_that("relational mutate(c = NA_character_, d = gsub('.', '-' , c)) order-preserving", {
+  # skip_if_not(TEST_RE2)
+  # Autogenerated
+  duckdb <- asNamespace("duckdb")
+  drv <- duckdb::duckdb()
+  con <- DBI::dbConnect(drv)
+  invisible(
+    DBI::dbExecute(
+      con,
+      r"[CREATE MACRO "gsub"(pattern, replacement, x) AS (regexp_replace(x, pattern, replacement, 'g'))]"
+    )
+  )
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
+
+  "mutate"
+  rel1 <- duckdb$rel_from_df(con, df1)
+  "mutate"
+  rel2 <- duckdb$rel_project(
+    rel1,
+    list(
+      {
+        tmp_expr <- duckdb$expr_reference("a")
+        duckdb$expr_set_alias(tmp_expr, "a")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("b")
+        duckdb$expr_set_alias(tmp_expr, "b")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("g")
+        duckdb$expr_set_alias(tmp_expr, "g")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_constant(NA_character_)
+        duckdb$expr_set_alias(tmp_expr, "c")
+        tmp_expr
+      }
+    )
+  )
+  "mutate"
+  rel3 <- duckdb$rel_project(
+    rel2,
+    list(
+      {
+        tmp_expr <- duckdb$expr_reference("a")
+        duckdb$expr_set_alias(tmp_expr, "a")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("b")
+        duckdb$expr_set_alias(tmp_expr, "b")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("g")
+        duckdb$expr_set_alias(tmp_expr, "g")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("c")
+        duckdb$expr_set_alias(tmp_expr, "c")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_function(
+          "gsub",
+          list(pattern = duckdb$expr_constant("."), replacement = duckdb$expr_constant("-"), x = duckdb$expr_reference("c"))
+        )
+        duckdb$expr_set_alias(tmp_expr, "d")
+        tmp_expr
+      }
+    )
+  )
+  rel3
+  out <- duckdb$rel_to_altrep(rel3)
+  expect_identical(
+    out,
+    data.frame(
+      a = seq(1, 6, by = 1),
+      b = 2,
+      g = c(1L, 2L, 2L, 3L, 3L, 3L),
+      c = NA_character_,
+      d = NA_character_
+    )
+  )
+  DBI::dbDisconnect(con, shutdown = TRUE)
+})
+
+test_that("relational mutate(c = NA_character_, d = sub('.', '-' , c)) order-preserving", {
+  # skip_if_not(TEST_RE2)
+  # Autogenerated
+  duckdb <- asNamespace("duckdb")
+  drv <- duckdb::duckdb()
+  con <- DBI::dbConnect(drv)
+  invisible(
+    DBI::dbExecute(
+      con,
+      'CREATE MACRO "sub"(pattern, replacement, x) AS (regexp_replace(x, pattern, replacement))'
+    )
+  )
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
+
+  "mutate"
+  rel1 <- duckdb$rel_from_df(con, df1)
+  "mutate"
+  rel2 <- duckdb$rel_project(
+    rel1,
+    list(
+      {
+        tmp_expr <- duckdb$expr_reference("a")
+        duckdb$expr_set_alias(tmp_expr, "a")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("b")
+        duckdb$expr_set_alias(tmp_expr, "b")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("g")
+        duckdb$expr_set_alias(tmp_expr, "g")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_constant(NA_character_)
+        duckdb$expr_set_alias(tmp_expr, "c")
+        tmp_expr
+      }
+    )
+  )
+  "mutate"
+  rel3 <- duckdb$rel_project(
+    rel2,
+    list(
+      {
+        tmp_expr <- duckdb$expr_reference("a")
+        duckdb$expr_set_alias(tmp_expr, "a")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("b")
+        duckdb$expr_set_alias(tmp_expr, "b")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("g")
+        duckdb$expr_set_alias(tmp_expr, "g")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("c")
+        duckdb$expr_set_alias(tmp_expr, "c")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_function(
+          "sub",
+          list(pattern = duckdb$expr_constant("."), replacement = duckdb$expr_constant("-"), x = duckdb$expr_reference("c"))
+        )
+        duckdb$expr_set_alias(tmp_expr, "d")
+        tmp_expr
+      }
+    )
+  )
+  rel3
+  out <- duckdb$rel_to_altrep(rel3)
+  expect_identical(
+    out,
+    data.frame(
+      a = seq(1, 6, by = 1),
+      b = 2,
+      g = c(1L, 2L, 2L, 3L, 3L, 3L),
+      c = NA_character_,
+      d = NA_character_
     )
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
@@ -9089,12 +8201,11 @@ test_that("relational mutate(d = a %in% NA_real_) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  invisible(DBI::dbExecute(con, 'CREATE MACRO "is.na"(x) AS (x IS NULL OR isnan(x))'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  invisible(DBI::dbExecute(con, 'CREATE MACRO "is.na"(x) AS (x IS NULL)'))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -9125,12 +8236,7 @@ test_that("relational mutate(d = a %in% NA_real_) order-preserving", {
   out <- duckdb$rel_to_altrep(rel2)
   expect_identical(
     out,
-    data.frame(
-      a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
-      g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      d = logical(6)
-    )
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L), d = FALSE)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -9140,11 +8246,10 @@ test_that("relational mutate(d = a %in% NULL) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -9165,11 +8270,7 @@ test_that("relational mutate(d = a %in% NULL) order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(FALSE, experimental = experimental)
-        } else {
-          duckdb$expr_constant(FALSE)
-        }
+        tmp_expr <- duckdb$expr_constant(FALSE)
         duckdb$expr_set_alias(tmp_expr, "d")
         tmp_expr
       }
@@ -9179,12 +8280,7 @@ test_that("relational mutate(d = a %in% NULL) order-preserving", {
   out <- duckdb$rel_to_altrep(rel2)
   expect_identical(
     out,
-    data.frame(
-      a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
-      g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      d = logical(6)
-    )
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L), d = FALSE)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -9194,11 +8290,10 @@ test_that("relational mutate(d = a %in% integer()) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -9219,11 +8314,7 @@ test_that("relational mutate(d = a %in% integer()) order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(FALSE, experimental = experimental)
-        } else {
-          duckdb$expr_constant(FALSE)
-        }
+        tmp_expr <- duckdb$expr_constant(FALSE)
         duckdb$expr_set_alias(tmp_expr, "d")
         tmp_expr
       }
@@ -9233,12 +8324,7 @@ test_that("relational mutate(d = a %in% integer()) order-preserving", {
   out <- duckdb$rel_to_altrep(rel2)
   expect_identical(
     out,
-    data.frame(
-      a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
-      g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      d = logical(6)
-    )
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L), d = FALSE)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -9248,12 +8334,11 @@ test_that("relational mutate(d = NA_real_, e = is.na(d)) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  invisible(DBI::dbExecute(con, 'CREATE MACRO "is.na"(x) AS (x IS NULL OR isnan(x))'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  invisible(DBI::dbExecute(con, 'CREATE MACRO "is.na"(x) AS (x IS NULL)'))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -9274,11 +8359,7 @@ test_that("relational mutate(d = NA_real_, e = is.na(d)) order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(NA_real_, experimental = experimental)
-        } else {
-          duckdb$expr_constant(NA_real_)
-        }
+        tmp_expr <- duckdb$expr_constant(NA_real_)
         duckdb$expr_set_alias(tmp_expr, "d")
         tmp_expr
       }
@@ -9321,97 +8402,10 @@ test_that("relational mutate(d = NA_real_, e = is.na(d)) order-preserving", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      d = rep(NA_real_, 6L),
-      e = rep(TRUE, 6L)
-    )
-  )
-  DBI::dbDisconnect(con, shutdown = TRUE)
-})
-
-test_that("relational mutate(d = NaN, e = is.na(d)) order-preserving", {
-  # Autogenerated
-  duckdb <- asNamespace("duckdb")
-  drv <- duckdb::duckdb()
-  con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  invisible(DBI::dbExecute(con, 'CREATE MACRO "is.na"(x) AS (x IS NULL OR isnan(x))'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
-
-  "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
-  "mutate"
-  rel2 <- duckdb$rel_project(
-    rel1,
-    list(
-      {
-        tmp_expr <- duckdb$expr_reference("a")
-        duckdb$expr_set_alias(tmp_expr, "a")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("b")
-        duckdb$expr_set_alias(tmp_expr, "b")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("g")
-        duckdb$expr_set_alias(tmp_expr, "g")
-        tmp_expr
-      },
-      {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(NaN, experimental = experimental)
-        } else {
-          duckdb$expr_constant(NaN)
-        }
-        duckdb$expr_set_alias(tmp_expr, "d")
-        tmp_expr
-      }
-    )
-  )
-  "mutate"
-  rel3 <- duckdb$rel_project(
-    rel2,
-    list(
-      {
-        tmp_expr <- duckdb$expr_reference("a")
-        duckdb$expr_set_alias(tmp_expr, "a")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("b")
-        duckdb$expr_set_alias(tmp_expr, "b")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("g")
-        duckdb$expr_set_alias(tmp_expr, "g")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("d")
-        duckdb$expr_set_alias(tmp_expr, "d")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_function("is.na", list(duckdb$expr_reference("d")))
-        duckdb$expr_set_alias(tmp_expr, "e")
-        tmp_expr
-      }
-    )
-  )
-  rel3
-  out <- duckdb$rel_to_altrep(rel3)
-  expect_identical(
-    out,
-    data.frame(
-      a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
-      g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      d = rep(NaN, 6L),
-      e = rep(TRUE, 6L)
+      d = NA_real_,
+      e = TRUE
     )
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
@@ -9422,12 +8416,11 @@ test_that("relational mutate(d = row_number()) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(duckdb$rapi_load_rfuns(drv@database_ref))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -9463,7 +8456,7 @@ test_that("relational mutate(d = row_number()) order-preserving", {
   out <- duckdb$rel_to_altrep(rel2)
   expect_identical(
     out,
-    data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L), d = 1:6)
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L), d = 1:6)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -9473,12 +8466,11 @@ test_that("relational mutate(d = row_number(), .by = g) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(duckdb$rapi_load_rfuns(drv@database_ref))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -9575,9 +8567,173 @@ test_that("relational mutate(d = row_number(), .by = g) order-preserving", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       d = c(1L, 1L, 2L, 1L, 2L, 3L)
+    )
+  )
+  DBI::dbDisconnect(con, shutdown = TRUE)
+})
+
+test_that("relational mutate(d = n()) order-preserving", {
+  # Autogenerated
+  duckdb <- asNamespace("duckdb")
+  drv <- duckdb::duckdb()
+  con <- DBI::dbConnect(drv)
+  invisible(duckdb$rapi_load_rfuns(drv@database_ref))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
+
+  "mutate"
+  rel1 <- duckdb$rel_from_df(con, df1)
+  "mutate"
+  rel2 <- duckdb$rel_project(
+    rel1,
+    list(
+      {
+        tmp_expr <- duckdb$expr_reference("a")
+        duckdb$expr_set_alias(tmp_expr, "a")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("b")
+        duckdb$expr_set_alias(tmp_expr, "b")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("g")
+        duckdb$expr_set_alias(tmp_expr, "g")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_function(
+          "r_base::as.integer",
+          list(
+            duckdb$expr_window(duckdb$expr_function("count_star", list()), list(), list(), offset_expr = NULL, default_expr = NULL)
+          )
+        )
+        duckdb$expr_set_alias(tmp_expr, "d")
+        tmp_expr
+      }
+    )
+  )
+  rel2
+  out <- duckdb$rel_to_altrep(rel2)
+  expect_identical(
+    out,
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L), d = 6L)
+  )
+  DBI::dbDisconnect(con, shutdown = TRUE)
+})
+
+test_that("relational mutate(d = n(), .by = g) order-preserving", {
+  # Autogenerated
+  duckdb <- asNamespace("duckdb")
+  drv <- duckdb::duckdb()
+  con <- DBI::dbConnect(drv)
+  invisible(duckdb$rapi_load_rfuns(drv@database_ref))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
+
+  "mutate"
+  rel1 <- duckdb$rel_from_df(con, df1)
+  "mutate"
+  rel2 <- duckdb$rel_project(
+    rel1,
+    list(
+      {
+        tmp_expr <- duckdb$expr_reference("a")
+        duckdb$expr_set_alias(tmp_expr, "a")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("b")
+        duckdb$expr_set_alias(tmp_expr, "b")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("g")
+        duckdb$expr_set_alias(tmp_expr, "g")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("row_number", list()), list(), list(), offset_expr = NULL, default_expr = NULL)
+        duckdb$expr_set_alias(tmp_expr, "___row_number")
+        tmp_expr
+      }
+    )
+  )
+  "mutate"
+  rel3 <- duckdb$rel_project(
+    rel2,
+    list(
+      {
+        tmp_expr <- duckdb$expr_reference("a")
+        duckdb$expr_set_alias(tmp_expr, "a")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("b")
+        duckdb$expr_set_alias(tmp_expr, "b")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("g")
+        duckdb$expr_set_alias(tmp_expr, "g")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("___row_number")
+        duckdb$expr_set_alias(tmp_expr, "___row_number")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_function(
+          "r_base::as.integer",
+          list(
+            duckdb$expr_window(duckdb$expr_function("count_star", list()), list(duckdb$expr_reference("g")), list(), offset_expr = NULL, default_expr = NULL)
+          )
+        )
+        duckdb$expr_set_alias(tmp_expr, "d")
+        tmp_expr
+      }
+    )
+  )
+  "mutate"
+  rel4 <- duckdb$rel_order(rel3, list(duckdb$expr_reference("___row_number")))
+  "mutate"
+  rel5 <- duckdb$rel_project(
+    rel4,
+    list(
+      {
+        tmp_expr <- duckdb$expr_reference("a")
+        duckdb$expr_set_alias(tmp_expr, "a")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("b")
+        duckdb$expr_set_alias(tmp_expr, "b")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("g")
+        duckdb$expr_set_alias(tmp_expr, "g")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("d")
+        duckdb$expr_set_alias(tmp_expr, "d")
+        tmp_expr
+      }
+    )
+  )
+  rel5
+  out <- duckdb$rel_to_altrep(rel5)
+  expect_identical(
+    out,
+    data.frame(
+      a = seq(1, 6, by = 1),
+      b = 2,
+      g = c(1L, 2L, 2L, 3L, 3L, 3L),
+      d = c(1L, 2L, 2L, 3L, 3L, 3L)
     )
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
@@ -9588,11 +8744,10 @@ test_that("relational mutate(c = .data$b) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -9623,12 +8778,7 @@ test_that("relational mutate(c = .data$b) order-preserving", {
   out <- duckdb$rel_to_altrep(rel2)
   expect_identical(
     out,
-    data.frame(
-      a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
-      g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      c = rep(2, 6L)
-    )
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L), c = 2)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -9638,12 +8788,11 @@ test_that("relational mutate(d = NA) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(DBI::dbExecute(con, 'CREATE MACRO "___null"() AS CAST(NULL AS BOOLEAN)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -9674,12 +8823,7 @@ test_that("relational mutate(d = NA) order-preserving", {
   out <- duckdb$rel_to_altrep(rel2)
   expect_identical(
     out,
-    data.frame(
-      a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
-      g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      d = rep(NA, 6L)
-    )
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L), d = NA)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -9689,11 +8833,10 @@ test_that("relational mutate(d = NA_integer_) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -9714,11 +8857,7 @@ test_that("relational mutate(d = NA_integer_) order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(NA_integer_, experimental = experimental)
-        } else {
-          duckdb$expr_constant(NA_integer_)
-        }
+        tmp_expr <- duckdb$expr_constant(NA_integer_)
         duckdb$expr_set_alias(tmp_expr, "d")
         tmp_expr
       }
@@ -9728,12 +8867,7 @@ test_that("relational mutate(d = NA_integer_) order-preserving", {
   out <- duckdb$rel_to_altrep(rel2)
   expect_identical(
     out,
-    data.frame(
-      a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
-      g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      d = rep(NA_integer_, 6L)
-    )
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L), d = NA_integer_)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -9743,11 +8877,10 @@ test_that("relational mutate(d = NA_real_) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -9768,11 +8901,7 @@ test_that("relational mutate(d = NA_real_) order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(NA_real_, experimental = experimental)
-        } else {
-          duckdb$expr_constant(NA_real_)
-        }
+        tmp_expr <- duckdb$expr_constant(NA_real_)
         duckdb$expr_set_alias(tmp_expr, "d")
         tmp_expr
       }
@@ -9782,12 +8911,7 @@ test_that("relational mutate(d = NA_real_) order-preserving", {
   out <- duckdb$rel_to_altrep(rel2)
   expect_identical(
     out,
-    data.frame(
-      a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
-      g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      d = rep(NA_real_, 6L)
-    )
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L), d = NA_real_)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -9797,11 +8921,10 @@ test_that("relational mutate(d = NA_character_) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -9822,11 +8945,7 @@ test_that("relational mutate(d = NA_character_) order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(NA_character_, experimental = experimental)
-        } else {
-          duckdb$expr_constant(NA_character_)
-        }
+        tmp_expr <- duckdb$expr_constant(NA_character_)
         duckdb$expr_set_alias(tmp_expr, "d")
         tmp_expr
       }
@@ -9836,12 +8955,7 @@ test_that("relational mutate(d = NA_character_) order-preserving", {
   out <- duckdb$rel_to_altrep(rel2)
   expect_identical(
     out,
-    data.frame(
-      a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
-      g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      d = rep(NA_character_, 6L)
-    )
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L), d = NA_character_)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -9851,19 +8965,16 @@ test_that("relational mutate(d = if_else(a > 1, \"ok\", NA)) order-preserving", 
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(
     DBI::dbExecute(
       con,
-      'CREATE MACRO "if_else"(test, yes, no) AS (CASE WHEN test THEN yes ELSE no END)'
+      'CREATE MACRO "if_else"(test, yes, no) AS (CASE WHEN test IS NULL THEN NULL ELSE CASE WHEN test THEN yes ELSE no END END)'
     )
   )
-  invisible(duckdb$rapi_load_rfuns(drv@database_ref))
-  invisible(DBI::dbExecute(con, 'CREATE MACRO ">"(x, y) AS "r_base::>"(x, y)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -9887,27 +8998,9 @@ test_that("relational mutate(d = if_else(a > 1, \"ok\", NA)) order-preserving", 
         tmp_expr <- duckdb$expr_function(
           "if_else",
           list(
-            duckdb$expr_function(
-              ">",
-              list(
-                duckdb$expr_reference("a"),
-                if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-                  duckdb$expr_constant(1, experimental = experimental)
-                } else {
-                  duckdb$expr_constant(1)
-                }
-              )
-            ),
-            if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-              duckdb$expr_constant("ok", experimental = experimental)
-            } else {
-              duckdb$expr_constant("ok")
-            },
-            if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-              duckdb$expr_constant(NA, experimental = experimental)
-            } else {
-              duckdb$expr_constant(NA)
-            }
+            condition = duckdb$expr_comparison(">", list(duckdb$expr_reference("a"), duckdb$expr_constant(1))),
+            true = duckdb$expr_constant("ok"),
+            false = duckdb$expr_constant(NA)
           )
         )
         duckdb$expr_set_alias(tmp_expr, "d")
@@ -9921,7 +9014,7 @@ test_that("relational mutate(d = if_else(a > 1, \"ok\", NA)) order-preserving", 
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       d = rep(c(NA, "ok"), c(1L, 5L))
     )
@@ -9936,11 +9029,10 @@ test_that("relational mutate() order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "arrange"
   rel2 <- duckdb$rel_order(
     rel1,
@@ -9950,7 +9042,7 @@ test_that("relational mutate() order-enforcing", {
   out <- duckdb$rel_to_altrep(rel2)
   expect_identical(
     out,
-    data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -9960,11 +9052,10 @@ test_that("relational mutate(a + 1) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -9985,17 +9076,7 @@ test_that("relational mutate(a + 1) order-enforcing", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_function(
-          "+",
-          list(
-            duckdb$expr_reference("a"),
-            if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-              duckdb$expr_constant(1, experimental = experimental)
-            } else {
-              duckdb$expr_constant(1)
-            }
-          )
-        )
+        tmp_expr <- duckdb$expr_function("+", list(duckdb$expr_reference("a"), duckdb$expr_constant(1)))
         duckdb$expr_set_alias(tmp_expr, "a + 1")
         tmp_expr
       }
@@ -10012,7 +9093,7 @@ test_that("relational mutate(a + 1) order-enforcing", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       `a + 1` = seq(2, 7, by = 1),
       check.names = FALSE
@@ -10026,11 +9107,10 @@ test_that("relational mutate(a + 1, .by = g) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -10051,17 +9131,7 @@ test_that("relational mutate(a + 1, .by = g) order-enforcing", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_function(
-          "+",
-          list(
-            duckdb$expr_reference("a"),
-            if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-              duckdb$expr_constant(1, experimental = experimental)
-            } else {
-              duckdb$expr_constant(1)
-            }
-          )
-        )
+        tmp_expr <- duckdb$expr_function("+", list(duckdb$expr_reference("a"), duckdb$expr_constant(1)))
         duckdb$expr_set_alias(tmp_expr, "a + 1")
         tmp_expr
       }
@@ -10078,7 +9148,7 @@ test_that("relational mutate(a + 1, .by = g) order-enforcing", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       `a + 1` = seq(2, 7, by = 1),
       check.names = FALSE
@@ -10092,11 +9162,10 @@ test_that("relational mutate(c = a + 1) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -10117,17 +9186,7 @@ test_that("relational mutate(c = a + 1) order-enforcing", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_function(
-          "+",
-          list(
-            duckdb$expr_reference("a"),
-            if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-              duckdb$expr_constant(1, experimental = experimental)
-            } else {
-              duckdb$expr_constant(1)
-            }
-          )
-        )
+        tmp_expr <- duckdb$expr_function("+", list(duckdb$expr_reference("a"), duckdb$expr_constant(1)))
         duckdb$expr_set_alias(tmp_expr, "c")
         tmp_expr
       }
@@ -10144,7 +9203,7 @@ test_that("relational mutate(c = a + 1) order-enforcing", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       c = seq(2, 7, by = 1)
     )
@@ -10157,11 +9216,10 @@ test_that("relational mutate(`if` = a + 1) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -10182,17 +9240,7 @@ test_that("relational mutate(`if` = a + 1) order-enforcing", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_function(
-          "+",
-          list(
-            duckdb$expr_reference("a"),
-            if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-              duckdb$expr_constant(1, experimental = experimental)
-            } else {
-              duckdb$expr_constant(1)
-            }
-          )
-        )
+        tmp_expr <- duckdb$expr_function("+", list(duckdb$expr_reference("a"), duckdb$expr_constant(1)))
         duckdb$expr_set_alias(tmp_expr, "if")
         tmp_expr
       }
@@ -10209,7 +9257,7 @@ test_that("relational mutate(`if` = a + 1) order-enforcing", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       `if` = seq(2, 7, by = 1),
       check.names = FALSE
@@ -10218,16 +9266,15 @@ test_that("relational mutate(`if` = a + 1) order-enforcing", {
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
 
-test_that("relational mutate(sum(a)) order-enforcing", {
+test_that("relational mutate(sum(a, na.rm = TRUE)) order-enforcing", {
   # Autogenerated
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -10249,7 +9296,7 @@ test_that("relational mutate(sum(a)) order-enforcing", {
       },
       {
         tmp_expr <- duckdb$expr_window(duckdb$expr_function("sum", list(duckdb$expr_reference("a"))), list(), list(), offset_expr = NULL, default_expr = NULL)
-        duckdb$expr_set_alias(tmp_expr, "sum(a)")
+        duckdb$expr_set_alias(tmp_expr, "sum(a, na.rm = TRUE)")
         tmp_expr
       }
     )
@@ -10257,7 +9304,7 @@ test_that("relational mutate(sum(a)) order-enforcing", {
   "arrange"
   rel3 <- duckdb$rel_order(
     rel2,
-    list(duckdb$expr_reference("a"), duckdb$expr_reference("b"), duckdb$expr_reference("g"), duckdb$expr_reference("sum(a)"))
+    list(duckdb$expr_reference("a"), duckdb$expr_reference("b"), duckdb$expr_reference("g"), duckdb$expr_reference("sum(a, na.rm = TRUE)"))
   )
   rel3
   out <- duckdb$rel_to_altrep(rel3)
@@ -10265,25 +9312,24 @@ test_that("relational mutate(sum(a)) order-enforcing", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      `sum(a)` = rep(21, 6L),
+      `sum(a, na.rm = TRUE)` = 21,
       check.names = FALSE
     )
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
 
-test_that("relational mutate(sum(a), .by = g) order-enforcing", {
+test_that("relational mutate(sum(a, na.rm = TRUE), .by = g) order-enforcing", {
   # Autogenerated
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -10305,7 +9351,7 @@ test_that("relational mutate(sum(a), .by = g) order-enforcing", {
       },
       {
         tmp_expr <- duckdb$expr_window(duckdb$expr_function("sum", list(duckdb$expr_reference("a"))), list(duckdb$expr_reference("g")), list(), offset_expr = NULL, default_expr = NULL)
-        duckdb$expr_set_alias(tmp_expr, "sum(a)")
+        duckdb$expr_set_alias(tmp_expr, "sum(a, na.rm = TRUE)")
         tmp_expr
       }
     )
@@ -10313,7 +9359,7 @@ test_that("relational mutate(sum(a), .by = g) order-enforcing", {
   "arrange"
   rel3 <- duckdb$rel_order(
     rel2,
-    list(duckdb$expr_reference("a"), duckdb$expr_reference("b"), duckdb$expr_reference("g"), duckdb$expr_reference("sum(a)"))
+    list(duckdb$expr_reference("a"), duckdb$expr_reference("b"), duckdb$expr_reference("g"), duckdb$expr_reference("sum(a, na.rm = TRUE)"))
   )
   rel3
   out <- duckdb$rel_to_altrep(rel3)
@@ -10321,25 +9367,24 @@ test_that("relational mutate(sum(a), .by = g) order-enforcing", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      `sum(a)` = c(1, 5, 5, 15, 15, 15),
+      `sum(a, na.rm = TRUE)` = c(1, 5, 5, 15, 15, 15),
       check.names = FALSE
     )
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
 
-test_that("relational mutate(mean(a)) order-enforcing", {
+test_that("relational mutate(mean(a, na.rm = TRUE)) order-enforcing", {
   # Autogenerated
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -10360,8 +9405,8 @@ test_that("relational mutate(mean(a)) order-enforcing", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(duckdb$expr_function("mean", list(duckdb$expr_reference("a"))), list(), list(), offset_expr = NULL, default_expr = NULL)
-        duckdb$expr_set_alias(tmp_expr, "mean(a)")
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("mean", list(x = duckdb$expr_reference("a"))), list(), list(), offset_expr = NULL, default_expr = NULL)
+        duckdb$expr_set_alias(tmp_expr, "mean(a, na.rm = TRUE)")
         tmp_expr
       }
     )
@@ -10369,7 +9414,7 @@ test_that("relational mutate(mean(a)) order-enforcing", {
   "arrange"
   rel3 <- duckdb$rel_order(
     rel2,
-    list(duckdb$expr_reference("a"), duckdb$expr_reference("b"), duckdb$expr_reference("g"), duckdb$expr_reference("mean(a)"))
+    list(duckdb$expr_reference("a"), duckdb$expr_reference("b"), duckdb$expr_reference("g"), duckdb$expr_reference("mean(a, na.rm = TRUE)"))
   )
   rel3
   out <- duckdb$rel_to_altrep(rel3)
@@ -10377,25 +9422,24 @@ test_that("relational mutate(mean(a)) order-enforcing", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      `mean(a)` = rep(3.5, 6L),
+      `mean(a, na.rm = TRUE)` = 3.5,
       check.names = FALSE
     )
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
 
-test_that("relational mutate(mean(a), .by = g) order-enforcing", {
+test_that("relational mutate(mean(a, na.rm = TRUE), .by = g) order-enforcing", {
   # Autogenerated
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -10416,8 +9460,8 @@ test_that("relational mutate(mean(a), .by = g) order-enforcing", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(duckdb$expr_function("mean", list(duckdb$expr_reference("a"))), list(duckdb$expr_reference("g")), list(), offset_expr = NULL, default_expr = NULL)
-        duckdb$expr_set_alias(tmp_expr, "mean(a)")
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("mean", list(x = duckdb$expr_reference("a"))), list(duckdb$expr_reference("g")), list(), offset_expr = NULL, default_expr = NULL)
+        duckdb$expr_set_alias(tmp_expr, "mean(a, na.rm = TRUE)")
         tmp_expr
       }
     )
@@ -10425,7 +9469,7 @@ test_that("relational mutate(mean(a), .by = g) order-enforcing", {
   "arrange"
   rel3 <- duckdb$rel_order(
     rel2,
-    list(duckdb$expr_reference("a"), duckdb$expr_reference("b"), duckdb$expr_reference("g"), duckdb$expr_reference("mean(a)"))
+    list(duckdb$expr_reference("a"), duckdb$expr_reference("b"), duckdb$expr_reference("g"), duckdb$expr_reference("mean(a, na.rm = TRUE)"))
   )
   rel3
   out <- duckdb$rel_to_altrep(rel3)
@@ -10433,25 +9477,24 @@ test_that("relational mutate(mean(a), .by = g) order-enforcing", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      `mean(a)` = c(1, 2.5, 2.5, 5, 5, 5),
+      `mean(a, na.rm = TRUE)` = c(1, 2.5, 2.5, 5, 5, 5),
       check.names = FALSE
     )
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
 
-test_that("relational mutate(sd(a)) order-enforcing", {
+test_that("relational mutate(round(sd(a, na.rm = TRUE), 2)) order-enforcing", {
   # Autogenerated
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -10472,42 +9515,109 @@ test_that("relational mutate(sd(a)) order-enforcing", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(duckdb$expr_function("stddev", list(duckdb$expr_reference("a"))), list(), list(), offset_expr = NULL, default_expr = NULL)
-        duckdb$expr_set_alias(tmp_expr, "sd(a)")
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("row_number", list(), order_bys = list()), list(), list(), offset_expr = NULL, default_expr = NULL)
+        duckdb$expr_set_alias(tmp_expr, "___row_number")
+        tmp_expr
+      }
+    )
+  )
+  "mutate"
+  rel3 <- duckdb$rel_project(
+    rel2,
+    list(
+      {
+        tmp_expr <- duckdb$expr_reference("a")
+        duckdb$expr_set_alias(tmp_expr, "a")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("b")
+        duckdb$expr_set_alias(tmp_expr, "b")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("g")
+        duckdb$expr_set_alias(tmp_expr, "g")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_function(
+          "round_even",
+          list(
+            x = duckdb$expr_window(
+              duckdb$expr_function("stddev", list(x = duckdb$expr_reference("a")), order_bys = list()),
+              list(),
+              list(),
+              offset_expr = NULL,
+              default_expr = NULL
+            ),
+            digits = duckdb$expr_constant(2L)
+          ),
+          order_bys = list()
+        )
+        duckdb$expr_set_alias(tmp_expr, "round(sd(a, na.rm = TRUE), 2)")
+        tmp_expr
+      },
+      duckdb$expr_reference("___row_number")
+    )
+  )
+  "mutate"
+  rel4 <- duckdb$rel_order(rel3, list(duckdb$expr_reference("___row_number")))
+  "mutate"
+  rel5 <- duckdb$rel_project(
+    rel4,
+    list(
+      {
+        tmp_expr <- duckdb$expr_reference("a")
+        duckdb$expr_set_alias(tmp_expr, "a")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("b")
+        duckdb$expr_set_alias(tmp_expr, "b")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("g")
+        duckdb$expr_set_alias(tmp_expr, "g")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("round(sd(a, na.rm = TRUE), 2)")
+        duckdb$expr_set_alias(tmp_expr, "round(sd(a, na.rm = TRUE), 2)")
         tmp_expr
       }
     )
   )
   "arrange"
-  rel3 <- duckdb$rel_order(
-    rel2,
-    list(duckdb$expr_reference("a"), duckdb$expr_reference("b"), duckdb$expr_reference("g"), duckdb$expr_reference("sd(a)"))
+  rel6 <- duckdb$rel_order(
+    rel5,
+    list(duckdb$expr_reference("a"), duckdb$expr_reference("b"), duckdb$expr_reference("g"), duckdb$expr_reference("round(sd(a, na.rm = TRUE), 2)"))
   )
-  rel3
-  out <- duckdb$rel_to_altrep(rel3)
+  rel6
+  out <- duckdb$rel_to_altrep(rel6)
   expect_identical(
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      `sd(a)` = rep(0x1.deeea11683f49p+0, 6L),
+      `round(sd(a, na.rm = TRUE), 2)` = 1.87,
       check.names = FALSE
     )
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
 
-test_that("relational mutate(sd(a), .by = g) order-enforcing", {
+test_that("relational mutate(round(sd(a, na.rm = TRUE), 2), .by = g) order-enforcing", {
   # Autogenerated
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -10528,26 +9638,94 @@ test_that("relational mutate(sd(a), .by = g) order-enforcing", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(duckdb$expr_function("stddev", list(duckdb$expr_reference("a"))), list(duckdb$expr_reference("g")), list(), offset_expr = NULL, default_expr = NULL)
-        duckdb$expr_set_alias(tmp_expr, "sd(a)")
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("row_number", list(), order_bys = list()), list(), list(), offset_expr = NULL, default_expr = NULL)
+        duckdb$expr_set_alias(tmp_expr, "___row_number")
+        tmp_expr
+      }
+    )
+  )
+  "mutate"
+  rel3 <- duckdb$rel_project(
+    rel2,
+    list(
+      {
+        tmp_expr <- duckdb$expr_reference("a")
+        duckdb$expr_set_alias(tmp_expr, "a")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("b")
+        duckdb$expr_set_alias(tmp_expr, "b")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("g")
+        duckdb$expr_set_alias(tmp_expr, "g")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_function(
+          "round_even",
+          list(
+            x = duckdb$expr_window(
+              duckdb$expr_function("stddev", list(x = duckdb$expr_reference("a")), order_bys = list()),
+              list(duckdb$expr_reference("g")),
+              list(),
+              offset_expr = NULL,
+              default_expr = NULL
+            ),
+            digits = duckdb$expr_constant(2L)
+          ),
+          order_bys = list()
+        )
+        duckdb$expr_set_alias(tmp_expr, "round(sd(a, na.rm = TRUE), 2)")
+        tmp_expr
+      },
+      duckdb$expr_reference("___row_number")
+    )
+  )
+  "mutate"
+  rel4 <- duckdb$rel_order(rel3, list(duckdb$expr_reference("___row_number")))
+  "mutate"
+  rel5 <- duckdb$rel_project(
+    rel4,
+    list(
+      {
+        tmp_expr <- duckdb$expr_reference("a")
+        duckdb$expr_set_alias(tmp_expr, "a")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("b")
+        duckdb$expr_set_alias(tmp_expr, "b")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("g")
+        duckdb$expr_set_alias(tmp_expr, "g")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("round(sd(a, na.rm = TRUE), 2)")
+        duckdb$expr_set_alias(tmp_expr, "round(sd(a, na.rm = TRUE), 2)")
         tmp_expr
       }
     )
   )
   "arrange"
-  rel3 <- duckdb$rel_order(
-    rel2,
-    list(duckdb$expr_reference("a"), duckdb$expr_reference("b"), duckdb$expr_reference("g"), duckdb$expr_reference("sd(a)"))
+  rel6 <- duckdb$rel_order(
+    rel5,
+    list(duckdb$expr_reference("a"), duckdb$expr_reference("b"), duckdb$expr_reference("g"), duckdb$expr_reference("round(sd(a, na.rm = TRUE), 2)"))
   )
-  rel3
-  out <- duckdb$rel_to_altrep(rel3)
+  rel6
+  out <- duckdb$rel_to_altrep(rel6)
   expect_identical(
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      `sd(a)` = c(NA, 0.7071067811865476, 0.7071067811865476, 1, 1, 1),
+      `round(sd(a, na.rm = TRUE), 2)` = c(NA, 0.71, 0.71, 1, 1, 1),
       check.names = FALSE
     )
   )
@@ -10559,11 +9737,10 @@ test_that("relational mutate(lag(a)) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -10584,17 +9761,7 @@ test_that("relational mutate(lag(a)) order-enforcing", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(
-          duckdb$expr_function("lag", list(x = duckdb$expr_reference("a"))),
-          list(),
-          list(),
-          offset_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(1L, experimental = experimental)
-          } else {
-            duckdb$expr_constant(1L)
-          },
-          default_expr = NULL
-        )
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("lag", list(x = duckdb$expr_reference("a"))), list(), list(), offset_expr = duckdb$expr_constant(1L), default_expr = NULL)
         duckdb$expr_set_alias(tmp_expr, "lag(a)")
         tmp_expr
       }
@@ -10611,7 +9778,7 @@ test_that("relational mutate(lag(a)) order-enforcing", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       `lag(a)` = c(NA, 1, 2, 3, 4, 5),
       check.names = FALSE
@@ -10625,11 +9792,10 @@ test_that("relational mutate(lag(a), .by = g) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -10650,17 +9816,7 @@ test_that("relational mutate(lag(a), .by = g) order-enforcing", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(
-          duckdb$expr_function("lag", list(x = duckdb$expr_reference("a"))),
-          list(duckdb$expr_reference("g")),
-          list(),
-          offset_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(1L, experimental = experimental)
-          } else {
-            duckdb$expr_constant(1L)
-          },
-          default_expr = NULL
-        )
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("lag", list(x = duckdb$expr_reference("a"))), list(duckdb$expr_reference("g")), list(), offset_expr = duckdb$expr_constant(1L), default_expr = NULL)
         duckdb$expr_set_alias(tmp_expr, "lag(a)")
         tmp_expr
       }
@@ -10677,7 +9833,7 @@ test_that("relational mutate(lag(a), .by = g) order-enforcing", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       `lag(a)` = c(NA, NA, 2, NA, 4, 5),
       check.names = FALSE
@@ -10691,11 +9847,10 @@ test_that("relational mutate(lead(a)) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -10716,17 +9871,7 @@ test_that("relational mutate(lead(a)) order-enforcing", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(
-          duckdb$expr_function("lead", list(x = duckdb$expr_reference("a"))),
-          list(),
-          list(),
-          offset_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(1L, experimental = experimental)
-          } else {
-            duckdb$expr_constant(1L)
-          },
-          default_expr = NULL
-        )
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("lead", list(x = duckdb$expr_reference("a"))), list(), list(), offset_expr = duckdb$expr_constant(1L), default_expr = NULL)
         duckdb$expr_set_alias(tmp_expr, "lead(a)")
         tmp_expr
       }
@@ -10743,7 +9888,7 @@ test_that("relational mutate(lead(a)) order-enforcing", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       `lead(a)` = c(2, 3, 4, 5, 6, NA),
       check.names = FALSE
@@ -10757,11 +9902,10 @@ test_that("relational mutate(lead(a), .by = g) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -10782,17 +9926,7 @@ test_that("relational mutate(lead(a), .by = g) order-enforcing", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(
-          duckdb$expr_function("lead", list(x = duckdb$expr_reference("a"))),
-          list(duckdb$expr_reference("g")),
-          list(),
-          offset_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(1L, experimental = experimental)
-          } else {
-            duckdb$expr_constant(1L)
-          },
-          default_expr = NULL
-        )
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("lead", list(x = duckdb$expr_reference("a"))), list(duckdb$expr_reference("g")), list(), offset_expr = duckdb$expr_constant(1L), default_expr = NULL)
         duckdb$expr_set_alias(tmp_expr, "lead(a)")
         tmp_expr
       }
@@ -10809,7 +9943,7 @@ test_that("relational mutate(lead(a), .by = g) order-enforcing", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       `lead(a)` = c(NA, 3, NA, 5, 6, NA),
       check.names = FALSE
@@ -10823,11 +9957,10 @@ test_that("relational mutate(lag(a, 2)) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -10848,17 +9981,7 @@ test_that("relational mutate(lag(a, 2)) order-enforcing", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(
-          duckdb$expr_function("lag", list(x = duckdb$expr_reference("a"))),
-          list(),
-          list(),
-          offset_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(2, experimental = experimental)
-          } else {
-            duckdb$expr_constant(2)
-          },
-          default_expr = NULL
-        )
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("lag", list(x = duckdb$expr_reference("a"))), list(), list(), offset_expr = duckdb$expr_constant(2), default_expr = NULL)
         duckdb$expr_set_alias(tmp_expr, "lag(a, 2)")
         tmp_expr
       }
@@ -10875,7 +9998,7 @@ test_that("relational mutate(lag(a, 2)) order-enforcing", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       `lag(a, 2)` = c(NA, NA, 1, 2, 3, 4),
       check.names = FALSE
@@ -10889,11 +10012,10 @@ test_that("relational mutate(lag(a, 2), .by = g) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -10914,17 +10036,7 @@ test_that("relational mutate(lag(a, 2), .by = g) order-enforcing", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(
-          duckdb$expr_function("lag", list(x = duckdb$expr_reference("a"))),
-          list(duckdb$expr_reference("g")),
-          list(),
-          offset_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(2, experimental = experimental)
-          } else {
-            duckdb$expr_constant(2)
-          },
-          default_expr = NULL
-        )
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("lag", list(x = duckdb$expr_reference("a"))), list(duckdb$expr_reference("g")), list(), offset_expr = duckdb$expr_constant(2), default_expr = NULL)
         duckdb$expr_set_alias(tmp_expr, "lag(a, 2)")
         tmp_expr
       }
@@ -10941,7 +10053,7 @@ test_that("relational mutate(lag(a, 2), .by = g) order-enforcing", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       `lag(a, 2)` = rep(c(NA, 4), c(5L, 1L)),
       check.names = FALSE
@@ -10955,11 +10067,10 @@ test_that("relational mutate(lead(a, 2)) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -10980,17 +10091,7 @@ test_that("relational mutate(lead(a, 2)) order-enforcing", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(
-          duckdb$expr_function("lead", list(x = duckdb$expr_reference("a"))),
-          list(),
-          list(),
-          offset_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(2, experimental = experimental)
-          } else {
-            duckdb$expr_constant(2)
-          },
-          default_expr = NULL
-        )
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("lead", list(x = duckdb$expr_reference("a"))), list(), list(), offset_expr = duckdb$expr_constant(2), default_expr = NULL)
         duckdb$expr_set_alias(tmp_expr, "lead(a, 2)")
         tmp_expr
       }
@@ -11007,7 +10108,7 @@ test_that("relational mutate(lead(a, 2)) order-enforcing", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       `lead(a, 2)` = c(3, 4, 5, 6, NA, NA),
       check.names = FALSE
@@ -11021,11 +10122,10 @@ test_that("relational mutate(lead(a, 2), .by = g) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -11046,17 +10146,7 @@ test_that("relational mutate(lead(a, 2), .by = g) order-enforcing", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(
-          duckdb$expr_function("lead", list(x = duckdb$expr_reference("a"))),
-          list(duckdb$expr_reference("g")),
-          list(),
-          offset_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(2, experimental = experimental)
-          } else {
-            duckdb$expr_constant(2)
-          },
-          default_expr = NULL
-        )
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("lead", list(x = duckdb$expr_reference("a"))), list(duckdb$expr_reference("g")), list(), offset_expr = duckdb$expr_constant(2), default_expr = NULL)
         duckdb$expr_set_alias(tmp_expr, "lead(a, 2)")
         tmp_expr
       }
@@ -11073,7 +10163,7 @@ test_that("relational mutate(lead(a, 2), .by = g) order-enforcing", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       `lead(a, 2)` = c(NA, NA, NA, 6, NA, NA),
       check.names = FALSE
@@ -11087,11 +10177,10 @@ test_that("relational mutate(lag(a, 4)) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -11112,17 +10201,7 @@ test_that("relational mutate(lag(a, 4)) order-enforcing", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(
-          duckdb$expr_function("lag", list(x = duckdb$expr_reference("a"))),
-          list(),
-          list(),
-          offset_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(4, experimental = experimental)
-          } else {
-            duckdb$expr_constant(4)
-          },
-          default_expr = NULL
-        )
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("lag", list(x = duckdb$expr_reference("a"))), list(), list(), offset_expr = duckdb$expr_constant(4), default_expr = NULL)
         duckdb$expr_set_alias(tmp_expr, "lag(a, 4)")
         tmp_expr
       }
@@ -11139,7 +10218,7 @@ test_that("relational mutate(lag(a, 4)) order-enforcing", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       `lag(a, 4)` = c(NA, NA, NA, NA, 1, 2),
       check.names = FALSE
@@ -11153,11 +10232,10 @@ test_that("relational mutate(lag(a, 4), .by = g) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -11178,17 +10256,7 @@ test_that("relational mutate(lag(a, 4), .by = g) order-enforcing", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(
-          duckdb$expr_function("lag", list(x = duckdb$expr_reference("a"))),
-          list(duckdb$expr_reference("g")),
-          list(),
-          offset_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(4, experimental = experimental)
-          } else {
-            duckdb$expr_constant(4)
-          },
-          default_expr = NULL
-        )
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("lag", list(x = duckdb$expr_reference("a"))), list(duckdb$expr_reference("g")), list(), offset_expr = duckdb$expr_constant(4), default_expr = NULL)
         duckdb$expr_set_alias(tmp_expr, "lag(a, 4)")
         tmp_expr
       }
@@ -11205,9 +10273,9 @@ test_that("relational mutate(lag(a, 4), .by = g) order-enforcing", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      `lag(a, 4)` = rep(NA_real_, 6L),
+      `lag(a, 4)` = NA_real_,
       check.names = FALSE
     )
   )
@@ -11219,11 +10287,10 @@ test_that("relational mutate(lead(a, 4)) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -11244,17 +10311,7 @@ test_that("relational mutate(lead(a, 4)) order-enforcing", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(
-          duckdb$expr_function("lead", list(x = duckdb$expr_reference("a"))),
-          list(),
-          list(),
-          offset_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(4, experimental = experimental)
-          } else {
-            duckdb$expr_constant(4)
-          },
-          default_expr = NULL
-        )
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("lead", list(x = duckdb$expr_reference("a"))), list(), list(), offset_expr = duckdb$expr_constant(4), default_expr = NULL)
         duckdb$expr_set_alias(tmp_expr, "lead(a, 4)")
         tmp_expr
       }
@@ -11271,7 +10328,7 @@ test_that("relational mutate(lead(a, 4)) order-enforcing", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       `lead(a, 4)` = c(5, 6, NA, NA, NA, NA),
       check.names = FALSE
@@ -11285,11 +10342,10 @@ test_that("relational mutate(lead(a, 4), .by = g) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -11310,17 +10366,7 @@ test_that("relational mutate(lead(a, 4), .by = g) order-enforcing", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(
-          duckdb$expr_function("lead", list(x = duckdb$expr_reference("a"))),
-          list(duckdb$expr_reference("g")),
-          list(),
-          offset_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(4, experimental = experimental)
-          } else {
-            duckdb$expr_constant(4)
-          },
-          default_expr = NULL
-        )
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("lead", list(x = duckdb$expr_reference("a"))), list(duckdb$expr_reference("g")), list(), offset_expr = duckdb$expr_constant(4), default_expr = NULL)
         duckdb$expr_set_alias(tmp_expr, "lead(a, 4)")
         tmp_expr
       }
@@ -11337,9 +10383,9 @@ test_that("relational mutate(lead(a, 4), .by = g) order-enforcing", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      `lead(a, 4)` = rep(NA_real_, 6L),
+      `lead(a, 4)` = NA_real_,
       check.names = FALSE
     )
   )
@@ -11351,11 +10397,10 @@ test_that("relational mutate(lag(a, default = 0)) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -11376,21 +10421,7 @@ test_that("relational mutate(lag(a, default = 0)) order-enforcing", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(
-          duckdb$expr_function("lag", list(x = duckdb$expr_reference("a"))),
-          list(),
-          list(),
-          offset_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(1L, experimental = experimental)
-          } else {
-            duckdb$expr_constant(1L)
-          },
-          default_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(0, experimental = experimental)
-          } else {
-            duckdb$expr_constant(0)
-          }
-        )
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("lag", list(x = duckdb$expr_reference("a"))), list(), list(), offset_expr = duckdb$expr_constant(1L), default_expr = duckdb$expr_constant(0))
         duckdb$expr_set_alias(tmp_expr, "lag(a, default = 0)")
         tmp_expr
       }
@@ -11407,7 +10438,7 @@ test_that("relational mutate(lag(a, default = 0)) order-enforcing", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       `lag(a, default = 0)` = seq(0, 5, by = 1),
       check.names = FALSE
@@ -11421,11 +10452,10 @@ test_that("relational mutate(lag(a, default = 0), .by = g) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -11446,21 +10476,7 @@ test_that("relational mutate(lag(a, default = 0), .by = g) order-enforcing", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(
-          duckdb$expr_function("lag", list(x = duckdb$expr_reference("a"))),
-          list(duckdb$expr_reference("g")),
-          list(),
-          offset_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(1L, experimental = experimental)
-          } else {
-            duckdb$expr_constant(1L)
-          },
-          default_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(0, experimental = experimental)
-          } else {
-            duckdb$expr_constant(0)
-          }
-        )
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("lag", list(x = duckdb$expr_reference("a"))), list(duckdb$expr_reference("g")), list(), offset_expr = duckdb$expr_constant(1L), default_expr = duckdb$expr_constant(0))
         duckdb$expr_set_alias(tmp_expr, "lag(a, default = 0)")
         tmp_expr
       }
@@ -11477,7 +10493,7 @@ test_that("relational mutate(lag(a, default = 0), .by = g) order-enforcing", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       `lag(a, default = 0)` = c(0, 0, 2, 0, 4, 5),
       check.names = FALSE
@@ -11491,11 +10507,10 @@ test_that("relational mutate(lead(a, default = 1000)) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -11516,21 +10531,7 @@ test_that("relational mutate(lead(a, default = 1000)) order-enforcing", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(
-          duckdb$expr_function("lead", list(x = duckdb$expr_reference("a"))),
-          list(),
-          list(),
-          offset_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(1L, experimental = experimental)
-          } else {
-            duckdb$expr_constant(1L)
-          },
-          default_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(1000, experimental = experimental)
-          } else {
-            duckdb$expr_constant(1000)
-          }
-        )
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("lead", list(x = duckdb$expr_reference("a"))), list(), list(), offset_expr = duckdb$expr_constant(1L), default_expr = duckdb$expr_constant(1000))
         duckdb$expr_set_alias(tmp_expr, "lead(a, default = 1000)")
         tmp_expr
       }
@@ -11547,7 +10548,7 @@ test_that("relational mutate(lead(a, default = 1000)) order-enforcing", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       `lead(a, default = 1000)` = c(2, 3, 4, 5, 6, 1000),
       check.names = FALSE
@@ -11561,11 +10562,10 @@ test_that("relational mutate(lead(a, default = 1000), .by = g) order-enforcing",
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -11586,21 +10586,7 @@ test_that("relational mutate(lead(a, default = 1000), .by = g) order-enforcing",
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(
-          duckdb$expr_function("lead", list(x = duckdb$expr_reference("a"))),
-          list(duckdb$expr_reference("g")),
-          list(),
-          offset_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(1L, experimental = experimental)
-          } else {
-            duckdb$expr_constant(1L)
-          },
-          default_expr = if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(1000, experimental = experimental)
-          } else {
-            duckdb$expr_constant(1000)
-          }
-        )
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("lead", list(x = duckdb$expr_reference("a"))), list(duckdb$expr_reference("g")), list(), offset_expr = duckdb$expr_constant(1L), default_expr = duckdb$expr_constant(1000))
         duckdb$expr_set_alias(tmp_expr, "lead(a, default = 1000)")
         tmp_expr
       }
@@ -11617,7 +10603,7 @@ test_that("relational mutate(lead(a, default = 1000), .by = g) order-enforcing",
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       `lead(a, default = 1000)` = c(1000, 3, 1000, 5, 6, 1000),
       check.names = FALSE
@@ -11626,16 +10612,15 @@ test_that("relational mutate(lead(a, default = 1000), .by = g) order-enforcing",
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
 
-test_that("relational mutate(min(a)) order-enforcing", {
+test_that("relational mutate(min(a, na.rm = TRUE)) order-enforcing", {
   # Autogenerated
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -11657,7 +10642,7 @@ test_that("relational mutate(min(a)) order-enforcing", {
       },
       {
         tmp_expr <- duckdb$expr_window(duckdb$expr_function("min", list(duckdb$expr_reference("a"))), list(), list(), offset_expr = NULL, default_expr = NULL)
-        duckdb$expr_set_alias(tmp_expr, "min(a)")
+        duckdb$expr_set_alias(tmp_expr, "min(a, na.rm = TRUE)")
         tmp_expr
       }
     )
@@ -11665,7 +10650,7 @@ test_that("relational mutate(min(a)) order-enforcing", {
   "arrange"
   rel3 <- duckdb$rel_order(
     rel2,
-    list(duckdb$expr_reference("a"), duckdb$expr_reference("b"), duckdb$expr_reference("g"), duckdb$expr_reference("min(a)"))
+    list(duckdb$expr_reference("a"), duckdb$expr_reference("b"), duckdb$expr_reference("g"), duckdb$expr_reference("min(a, na.rm = TRUE)"))
   )
   rel3
   out <- duckdb$rel_to_altrep(rel3)
@@ -11673,25 +10658,24 @@ test_that("relational mutate(min(a)) order-enforcing", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      `min(a)` = rep(1, 6L),
+      `min(a, na.rm = TRUE)` = 1,
       check.names = FALSE
     )
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
 
-test_that("relational mutate(min(a), .by = g) order-enforcing", {
+test_that("relational mutate(min(a, na.rm = TRUE), .by = g) order-enforcing", {
   # Autogenerated
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -11713,7 +10697,7 @@ test_that("relational mutate(min(a), .by = g) order-enforcing", {
       },
       {
         tmp_expr <- duckdb$expr_window(duckdb$expr_function("min", list(duckdb$expr_reference("a"))), list(duckdb$expr_reference("g")), list(), offset_expr = NULL, default_expr = NULL)
-        duckdb$expr_set_alias(tmp_expr, "min(a)")
+        duckdb$expr_set_alias(tmp_expr, "min(a, na.rm = TRUE)")
         tmp_expr
       }
     )
@@ -11721,7 +10705,7 @@ test_that("relational mutate(min(a), .by = g) order-enforcing", {
   "arrange"
   rel3 <- duckdb$rel_order(
     rel2,
-    list(duckdb$expr_reference("a"), duckdb$expr_reference("b"), duckdb$expr_reference("g"), duckdb$expr_reference("min(a)"))
+    list(duckdb$expr_reference("a"), duckdb$expr_reference("b"), duckdb$expr_reference("g"), duckdb$expr_reference("min(a, na.rm = TRUE)"))
   )
   rel3
   out <- duckdb$rel_to_altrep(rel3)
@@ -11729,25 +10713,24 @@ test_that("relational mutate(min(a), .by = g) order-enforcing", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      `min(a)` = c(1, 2, 2, 4, 4, 4),
+      `min(a, na.rm = TRUE)` = c(1, 2, 2, 4, 4, 4),
       check.names = FALSE
     )
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
 
-test_that("relational mutate(max(a)) order-enforcing", {
+test_that("relational mutate(max(a, na.rm = TRUE)) order-enforcing", {
   # Autogenerated
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -11769,7 +10752,7 @@ test_that("relational mutate(max(a)) order-enforcing", {
       },
       {
         tmp_expr <- duckdb$expr_window(duckdb$expr_function("max", list(duckdb$expr_reference("a"))), list(), list(), offset_expr = NULL, default_expr = NULL)
-        duckdb$expr_set_alias(tmp_expr, "max(a)")
+        duckdb$expr_set_alias(tmp_expr, "max(a, na.rm = TRUE)")
         tmp_expr
       }
     )
@@ -11777,7 +10760,7 @@ test_that("relational mutate(max(a)) order-enforcing", {
   "arrange"
   rel3 <- duckdb$rel_order(
     rel2,
-    list(duckdb$expr_reference("a"), duckdb$expr_reference("b"), duckdb$expr_reference("g"), duckdb$expr_reference("max(a)"))
+    list(duckdb$expr_reference("a"), duckdb$expr_reference("b"), duckdb$expr_reference("g"), duckdb$expr_reference("max(a, na.rm = TRUE)"))
   )
   rel3
   out <- duckdb$rel_to_altrep(rel3)
@@ -11785,25 +10768,24 @@ test_that("relational mutate(max(a)) order-enforcing", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      `max(a)` = rep(6, 6L),
+      `max(a, na.rm = TRUE)` = 6,
       check.names = FALSE
     )
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
 
-test_that("relational mutate(max(a), .by = g) order-enforcing", {
+test_that("relational mutate(max(a, na.rm = TRUE), .by = g) order-enforcing", {
   # Autogenerated
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -11825,7 +10807,7 @@ test_that("relational mutate(max(a), .by = g) order-enforcing", {
       },
       {
         tmp_expr <- duckdb$expr_window(duckdb$expr_function("max", list(duckdb$expr_reference("a"))), list(duckdb$expr_reference("g")), list(), offset_expr = NULL, default_expr = NULL)
-        duckdb$expr_set_alias(tmp_expr, "max(a)")
+        duckdb$expr_set_alias(tmp_expr, "max(a, na.rm = TRUE)")
         tmp_expr
       }
     )
@@ -11833,7 +10815,7 @@ test_that("relational mutate(max(a), .by = g) order-enforcing", {
   "arrange"
   rel3 <- duckdb$rel_order(
     rel2,
-    list(duckdb$expr_reference("a"), duckdb$expr_reference("b"), duckdb$expr_reference("g"), duckdb$expr_reference("max(a)"))
+    list(duckdb$expr_reference("a"), duckdb$expr_reference("b"), duckdb$expr_reference("g"), duckdb$expr_reference("max(a, na.rm = TRUE)"))
   )
   rel3
   out <- duckdb$rel_to_altrep(rel3)
@@ -11841,377 +10823,9 @@ test_that("relational mutate(max(a), .by = g) order-enforcing", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      `max(a)` = c(1, 3, 3, 6, 6, 6),
-      check.names = FALSE
-    )
-  )
-  DBI::dbDisconnect(con, shutdown = TRUE)
-})
-
-test_that("relational mutate(first(a)) order-enforcing", {
-  # Autogenerated
-  duckdb <- asNamespace("duckdb")
-  drv <- duckdb::duckdb()
-  con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
-
-  "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
-  "mutate"
-  rel2 <- duckdb$rel_project(
-    rel1,
-    list(
-      {
-        tmp_expr <- duckdb$expr_reference("a")
-        duckdb$expr_set_alias(tmp_expr, "a")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("b")
-        duckdb$expr_set_alias(tmp_expr, "b")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("g")
-        duckdb$expr_set_alias(tmp_expr, "g")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_window(duckdb$expr_function("first_value", list(duckdb$expr_reference("a"))), list(), list(), offset_expr = NULL, default_expr = NULL)
-        duckdb$expr_set_alias(tmp_expr, "first(a)")
-        tmp_expr
-      }
-    )
-  )
-  "arrange"
-  rel3 <- duckdb$rel_order(
-    rel2,
-    list(duckdb$expr_reference("a"), duckdb$expr_reference("b"), duckdb$expr_reference("g"), duckdb$expr_reference("first(a)"))
-  )
-  rel3
-  out <- duckdb$rel_to_altrep(rel3)
-  expect_identical(
-    out,
-    data.frame(
-      a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
-      g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      `first(a)` = rep(1, 6L),
-      check.names = FALSE
-    )
-  )
-  DBI::dbDisconnect(con, shutdown = TRUE)
-})
-
-test_that("relational mutate(first(a), .by = g) order-enforcing", {
-  # Autogenerated
-  duckdb <- asNamespace("duckdb")
-  drv <- duckdb::duckdb()
-  con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
-
-  "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
-  "mutate"
-  rel2 <- duckdb$rel_project(
-    rel1,
-    list(
-      {
-        tmp_expr <- duckdb$expr_reference("a")
-        duckdb$expr_set_alias(tmp_expr, "a")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("b")
-        duckdb$expr_set_alias(tmp_expr, "b")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("g")
-        duckdb$expr_set_alias(tmp_expr, "g")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_window(duckdb$expr_function("first_value", list(duckdb$expr_reference("a"))), list(duckdb$expr_reference("g")), list(), offset_expr = NULL, default_expr = NULL)
-        duckdb$expr_set_alias(tmp_expr, "first(a)")
-        tmp_expr
-      }
-    )
-  )
-  "arrange"
-  rel3 <- duckdb$rel_order(
-    rel2,
-    list(duckdb$expr_reference("a"), duckdb$expr_reference("b"), duckdb$expr_reference("g"), duckdb$expr_reference("first(a)"))
-  )
-  rel3
-  out <- duckdb$rel_to_altrep(rel3)
-  expect_identical(
-    out,
-    data.frame(
-      a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
-      g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      `first(a)` = c(1, 2, 2, 4, 4, 4),
-      check.names = FALSE
-    )
-  )
-  DBI::dbDisconnect(con, shutdown = TRUE)
-})
-
-test_that("relational mutate(last(a)) order-enforcing", {
-  # Autogenerated
-  duckdb <- asNamespace("duckdb")
-  drv <- duckdb::duckdb()
-  con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
-
-  "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
-  "mutate"
-  rel2 <- duckdb$rel_project(
-    rel1,
-    list(
-      {
-        tmp_expr <- duckdb$expr_reference("a")
-        duckdb$expr_set_alias(tmp_expr, "a")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("b")
-        duckdb$expr_set_alias(tmp_expr, "b")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("g")
-        duckdb$expr_set_alias(tmp_expr, "g")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_window(duckdb$expr_function("last_value", list(duckdb$expr_reference("a"))), list(), list(), offset_expr = NULL, default_expr = NULL)
-        duckdb$expr_set_alias(tmp_expr, "last(a)")
-        tmp_expr
-      }
-    )
-  )
-  "arrange"
-  rel3 <- duckdb$rel_order(
-    rel2,
-    list(duckdb$expr_reference("a"), duckdb$expr_reference("b"), duckdb$expr_reference("g"), duckdb$expr_reference("last(a)"))
-  )
-  rel3
-  out <- duckdb$rel_to_altrep(rel3)
-  expect_identical(
-    out,
-    data.frame(
-      a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
-      g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      `last(a)` = rep(6, 6L),
-      check.names = FALSE
-    )
-  )
-  DBI::dbDisconnect(con, shutdown = TRUE)
-})
-
-test_that("relational mutate(last(a), .by = g) order-enforcing", {
-  # Autogenerated
-  duckdb <- asNamespace("duckdb")
-  drv <- duckdb::duckdb()
-  con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
-
-  "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
-  "mutate"
-  rel2 <- duckdb$rel_project(
-    rel1,
-    list(
-      {
-        tmp_expr <- duckdb$expr_reference("a")
-        duckdb$expr_set_alias(tmp_expr, "a")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("b")
-        duckdb$expr_set_alias(tmp_expr, "b")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("g")
-        duckdb$expr_set_alias(tmp_expr, "g")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_window(duckdb$expr_function("last_value", list(duckdb$expr_reference("a"))), list(duckdb$expr_reference("g")), list(), offset_expr = NULL, default_expr = NULL)
-        duckdb$expr_set_alias(tmp_expr, "last(a)")
-        tmp_expr
-      }
-    )
-  )
-  "arrange"
-  rel3 <- duckdb$rel_order(
-    rel2,
-    list(duckdb$expr_reference("a"), duckdb$expr_reference("b"), duckdb$expr_reference("g"), duckdb$expr_reference("last(a)"))
-  )
-  rel3
-  out <- duckdb$rel_to_altrep(rel3)
-  expect_identical(
-    out,
-    data.frame(
-      a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
-      g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      `last(a)` = c(1, 3, 3, 6, 6, 6),
-      check.names = FALSE
-    )
-  )
-  DBI::dbDisconnect(con, shutdown = TRUE)
-})
-
-test_that("relational mutate(nth(a, 2)) order-enforcing", {
-  # Autogenerated
-  duckdb <- asNamespace("duckdb")
-  drv <- duckdb::duckdb()
-  con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
-
-  "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
-  "mutate"
-  rel2 <- duckdb$rel_project(
-    rel1,
-    list(
-      {
-        tmp_expr <- duckdb$expr_reference("a")
-        duckdb$expr_set_alias(tmp_expr, "a")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("b")
-        duckdb$expr_set_alias(tmp_expr, "b")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("g")
-        duckdb$expr_set_alias(tmp_expr, "g")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_window(
-          duckdb$expr_function(
-            "nth_value",
-            list(
-              duckdb$expr_reference("a"),
-              if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-                duckdb$expr_constant(2, experimental = experimental)
-              } else {
-                duckdb$expr_constant(2)
-              }
-            )
-          ),
-          list(),
-          list(),
-          offset_expr = NULL,
-          default_expr = NULL
-        )
-        duckdb$expr_set_alias(tmp_expr, "nth(a, 2)")
-        tmp_expr
-      }
-    )
-  )
-  "arrange"
-  rel3 <- duckdb$rel_order(
-    rel2,
-    list(duckdb$expr_reference("a"), duckdb$expr_reference("b"), duckdb$expr_reference("g"), duckdb$expr_reference("nth(a, 2)"))
-  )
-  rel3
-  out <- duckdb$rel_to_altrep(rel3)
-  expect_identical(
-    out,
-    data.frame(
-      a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
-      g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      `nth(a, 2)` = rep(2, 6L),
-      check.names = FALSE
-    )
-  )
-  DBI::dbDisconnect(con, shutdown = TRUE)
-})
-
-test_that("relational mutate(nth(a, 2), .by = g) order-enforcing", {
-  # Autogenerated
-  duckdb <- asNamespace("duckdb")
-  drv <- duckdb::duckdb()
-  con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
-
-  "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
-  "mutate"
-  rel2 <- duckdb$rel_project(
-    rel1,
-    list(
-      {
-        tmp_expr <- duckdb$expr_reference("a")
-        duckdb$expr_set_alias(tmp_expr, "a")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("b")
-        duckdb$expr_set_alias(tmp_expr, "b")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("g")
-        duckdb$expr_set_alias(tmp_expr, "g")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_window(
-          duckdb$expr_function(
-            "nth_value",
-            list(
-              duckdb$expr_reference("a"),
-              if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-                duckdb$expr_constant(2, experimental = experimental)
-              } else {
-                duckdb$expr_constant(2)
-              }
-            )
-          ),
-          list(duckdb$expr_reference("g")),
-          list(),
-          offset_expr = NULL,
-          default_expr = NULL
-        )
-        duckdb$expr_set_alias(tmp_expr, "nth(a, 2)")
-        tmp_expr
-      }
-    )
-  )
-  "arrange"
-  rel3 <- duckdb$rel_order(
-    rel2,
-    list(duckdb$expr_reference("a"), duckdb$expr_reference("b"), duckdb$expr_reference("g"), duckdb$expr_reference("nth(a, 2)"))
-  )
-  rel3
-  out <- duckdb$rel_to_altrep(rel3)
-  expect_identical(
-    out,
-    data.frame(
-      a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
-      g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      `nth(a, 2)` = c(NA, 3, 3, 5, 5, 5),
+      `max(a, na.rm = TRUE)` = c(1, 3, 3, 6, 6, 6),
       check.names = FALSE
     )
   )
@@ -12223,17 +10837,16 @@ test_that("relational mutate(a / b) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(
     DBI::dbExecute(
       con,
       r"[CREATE MACRO "___divide"(x, y) AS CASE WHEN y = 0 THEN CASE WHEN x = 0 THEN CAST('NaN' AS double) WHEN x > 0 THEN CAST('+Infinity' AS double) ELSE CAST('-Infinity' AS double) END ELSE CAST(x AS double) / y END]"
     )
   )
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -12271,7 +10884,7 @@ test_that("relational mutate(a / b) order-enforcing", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       `a/b` = seq(0.5, 3, by = 0.5),
       check.names = FALSE
@@ -12285,17 +10898,16 @@ test_that("relational mutate(d = 0, e = 1 / d, f = 0 / d, g = -1 / d) order-enfo
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(
     DBI::dbExecute(
       con,
       r"[CREATE MACRO "___divide"(x, y) AS CASE WHEN y = 0 THEN CASE WHEN x = 0 THEN CAST('NaN' AS double) WHEN x > 0 THEN CAST('+Infinity' AS double) ELSE CAST('-Infinity' AS double) END ELSE CAST(x AS double) / y END]"
     )
   )
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -12316,11 +10928,7 @@ test_that("relational mutate(d = 0, e = 1 / d, f = 0 / d, g = -1 / d) order-enfo
         tmp_expr
       },
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(0, experimental = experimental)
-        } else {
-          duckdb$expr_constant(0)
-        }
+        tmp_expr <- duckdb$expr_constant(0)
         duckdb$expr_set_alias(tmp_expr, "d")
         tmp_expr
       }
@@ -12351,17 +10959,7 @@ test_that("relational mutate(d = 0, e = 1 / d, f = 0 / d, g = -1 / d) order-enfo
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_function(
-          "___divide",
-          list(
-            if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-              duckdb$expr_constant(1, experimental = experimental)
-            } else {
-              duckdb$expr_constant(1)
-            },
-            duckdb$expr_reference("d")
-          )
-        )
+        tmp_expr <- duckdb$expr_function("___divide", list(duckdb$expr_constant(1), duckdb$expr_reference("d")))
         duckdb$expr_set_alias(tmp_expr, "e")
         tmp_expr
       }
@@ -12397,17 +10995,7 @@ test_that("relational mutate(d = 0, e = 1 / d, f = 0 / d, g = -1 / d) order-enfo
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_function(
-          "___divide",
-          list(
-            if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-              duckdb$expr_constant(0, experimental = experimental)
-            } else {
-              duckdb$expr_constant(0)
-            },
-            duckdb$expr_reference("d")
-          )
-        )
+        tmp_expr <- duckdb$expr_function("___divide", list(duckdb$expr_constant(0), duckdb$expr_reference("d")))
         duckdb$expr_set_alias(tmp_expr, "f")
         tmp_expr
       }
@@ -12430,19 +11018,7 @@ test_that("relational mutate(d = 0, e = 1 / d, f = 0 / d, g = -1 / d) order-enfo
       {
         tmp_expr <- duckdb$expr_function(
           "___divide",
-          list(
-            duckdb$expr_function(
-              "-",
-              list(
-                if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-                  duckdb$expr_constant(1, experimental = experimental)
-                } else {
-                  duckdb$expr_constant(1)
-                }
-              )
-            ),
-            duckdb$expr_reference("d")
-          )
+          list(duckdb$expr_function("-", list(duckdb$expr_constant(1))), duckdb$expr_reference("d"))
         )
         duckdb$expr_set_alias(tmp_expr, "g")
         tmp_expr
@@ -12473,14 +11049,7 @@ test_that("relational mutate(d = 0, e = 1 / d, f = 0 / d, g = -1 / d) order-enfo
   out <- duckdb$rel_to_altrep(rel6)
   expect_identical(
     out,
-    data.frame(
-      a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
-      g = rep(-Inf, 6L),
-      d = numeric(6),
-      e = rep(Inf, 6L),
-      f = rep(NaN, 6L)
-    )
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = -Inf, d = 0, e = Inf, f = NaN)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -12490,7 +11059,6 @@ test_that("relational mutate(c = 0, d = -1, e = log(c), f = suppressWarnings(log
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(
     DBI::dbExecute(
       con,
@@ -12498,10 +11066,10 @@ test_that("relational mutate(c = 0, d = -1, e = log(c), f = suppressWarnings(log
     )
   )
   invisible(DBI::dbExecute(con, 'CREATE MACRO "suppressWarnings"(x) AS (x)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -12522,11 +11090,7 @@ test_that("relational mutate(c = 0, d = -1, e = log(c), f = suppressWarnings(log
         tmp_expr
       },
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(0, experimental = experimental)
-        } else {
-          duckdb$expr_constant(0)
-        }
+        tmp_expr <- duckdb$expr_constant(0)
         duckdb$expr_set_alias(tmp_expr, "c")
         tmp_expr
       }
@@ -12557,16 +11121,7 @@ test_that("relational mutate(c = 0, d = -1, e = log(c), f = suppressWarnings(log
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_function(
-          "-",
-          list(
-            if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-              duckdb$expr_constant(1, experimental = experimental)
-            } else {
-              duckdb$expr_constant(1)
-            }
-          )
-        )
+        tmp_expr <- duckdb$expr_function("-", list(duckdb$expr_constant(1)))
         duckdb$expr_set_alias(tmp_expr, "d")
         tmp_expr
       }
@@ -12643,7 +11198,7 @@ test_that("relational mutate(c = 0, d = -1, e = log(c), f = suppressWarnings(log
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_function("suppressWarnings", list(duckdb$expr_function("___log", list(duckdb$expr_reference("d")))))
+        tmp_expr <- duckdb$expr_function("suppressWarnings", list(expr = duckdb$expr_function("___log", list(duckdb$expr_reference("d")))))
         duckdb$expr_set_alias(tmp_expr, "f")
         tmp_expr
       }
@@ -12660,12 +11215,12 @@ test_that("relational mutate(c = 0, d = -1, e = log(c), f = suppressWarnings(log
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      c = numeric(6),
-      d = rep(-1, 6L),
-      e = rep(-Inf, 6L),
-      f = rep(NaN, 6L)
+      c = 0,
+      d = -1,
+      e = -Inf,
+      f = NaN
     )
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
@@ -12676,7 +11231,6 @@ test_that("relational mutate(c = 0, d = -1, e = log10(c), f = suppressWarnings(l
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(
     DBI::dbExecute(
       con,
@@ -12684,10 +11238,10 @@ test_that("relational mutate(c = 0, d = -1, e = log10(c), f = suppressWarnings(l
     )
   )
   invisible(DBI::dbExecute(con, 'CREATE MACRO "suppressWarnings"(x) AS (x)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -12708,11 +11262,7 @@ test_that("relational mutate(c = 0, d = -1, e = log10(c), f = suppressWarnings(l
         tmp_expr
       },
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(0, experimental = experimental)
-        } else {
-          duckdb$expr_constant(0)
-        }
+        tmp_expr <- duckdb$expr_constant(0)
         duckdb$expr_set_alias(tmp_expr, "c")
         tmp_expr
       }
@@ -12743,16 +11293,7 @@ test_that("relational mutate(c = 0, d = -1, e = log10(c), f = suppressWarnings(l
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_function(
-          "-",
-          list(
-            if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-              duckdb$expr_constant(1, experimental = experimental)
-            } else {
-              duckdb$expr_constant(1)
-            }
-          )
-        )
+        tmp_expr <- duckdb$expr_function("-", list(duckdb$expr_constant(1)))
         duckdb$expr_set_alias(tmp_expr, "d")
         tmp_expr
       }
@@ -12829,7 +11370,7 @@ test_that("relational mutate(c = 0, d = -1, e = log10(c), f = suppressWarnings(l
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_function("suppressWarnings", list(duckdb$expr_function("___log10", list(duckdb$expr_reference("d")))))
+        tmp_expr <- duckdb$expr_function("suppressWarnings", list(expr = duckdb$expr_function("___log10", list(duckdb$expr_reference("d")))))
         duckdb$expr_set_alias(tmp_expr, "f")
         tmp_expr
       }
@@ -12846,12 +11387,12 @@ test_that("relational mutate(c = 0, d = -1, e = log10(c), f = suppressWarnings(l
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      c = numeric(6),
-      d = rep(-1, 6L),
-      e = rep(-Inf, 6L),
-      f = rep(NaN, 6L)
+      c = 0,
+      d = -1,
+      e = -Inf,
+      f = NaN
     )
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
@@ -12862,17 +11403,16 @@ test_that("relational mutate(c = 10, d = log(c)) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(
     DBI::dbExecute(
       con,
       r"[CREATE MACRO "___log"(x) AS CASE WHEN x < 0 THEN CAST('NaN' AS double) WHEN x = 0 THEN CAST('-Inf' AS double) ELSE ln(x) END]"
     )
   )
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -12893,11 +11433,7 @@ test_that("relational mutate(c = 10, d = log(c)) order-enforcing", {
         tmp_expr
       },
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(10, experimental = experimental)
-        } else {
-          duckdb$expr_constant(10)
-        }
+        tmp_expr <- duckdb$expr_constant(10)
         duckdb$expr_set_alias(tmp_expr, "c")
         tmp_expr
       }
@@ -12945,10 +11481,10 @@ test_that("relational mutate(c = 10, d = log(c)) order-enforcing", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      c = rep(10, 6L),
-      d = rep(2.302585092994046, 6L)
+      c = 10,
+      d = 2.302585092994046
     )
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
@@ -12959,17 +11495,16 @@ test_that("relational mutate(c = 10, d = log10(c)) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(
     DBI::dbExecute(
       con,
       r"[CREATE MACRO "___log10"(x) AS CASE WHEN x < 0 THEN CAST('NaN' AS double) WHEN x = 0 THEN CAST('-Inf' AS double) ELSE log10(x) END]"
     )
   )
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -12990,11 +11525,7 @@ test_that("relational mutate(c = 10, d = log10(c)) order-enforcing", {
         tmp_expr
       },
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(10, experimental = experimental)
-        } else {
-          duckdb$expr_constant(10)
-        }
+        tmp_expr <- duckdb$expr_constant(10)
         duckdb$expr_set_alias(tmp_expr, "c")
         tmp_expr
       }
@@ -13040,33 +11571,27 @@ test_that("relational mutate(c = 10, d = log10(c)) order-enforcing", {
   out <- duckdb$rel_to_altrep(rel4)
   expect_identical(
     out,
-    data.frame(
-      a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
-      g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      c = rep(10, 6L),
-      d = rep(1, 6L)
-    )
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L), c = 10, d = 1)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
 
 test_that("relational mutate(c = NA_character_, d = grepl('.', c)) order-enforcing", {
+  # skip_if_not(TEST_RE2)
   # Autogenerated
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(
     DBI::dbExecute(
       con,
       'CREATE MACRO "grepl"(pattern, x) AS (CASE WHEN x IS NULL THEN FALSE ELSE regexp_matches(x, pattern) END)'
     )
   )
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -13087,11 +11612,100 @@ test_that("relational mutate(c = NA_character_, d = grepl('.', c)) order-enforci
         tmp_expr
       },
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(NA_character_, experimental = experimental)
-        } else {
-          duckdb$expr_constant(NA_character_)
-        }
+        tmp_expr <- duckdb$expr_constant(NA_character_)
+        duckdb$expr_set_alias(tmp_expr, "c")
+        tmp_expr
+      }
+    )
+  )
+  "mutate"
+  rel3 <- duckdb$rel_project(
+    rel2,
+    list(
+      {
+        tmp_expr <- duckdb$expr_reference("a")
+        duckdb$expr_set_alias(tmp_expr, "a")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("b")
+        duckdb$expr_set_alias(tmp_expr, "b")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("g")
+        duckdb$expr_set_alias(tmp_expr, "g")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("c")
+        duckdb$expr_set_alias(tmp_expr, "c")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_function("grepl", list(pattern = duckdb$expr_constant("."), x = duckdb$expr_reference("c")))
+        duckdb$expr_set_alias(tmp_expr, "d")
+        tmp_expr
+      }
+    )
+  )
+  "arrange"
+  rel4 <- duckdb$rel_order(
+    rel3,
+    list(duckdb$expr_reference("a"), duckdb$expr_reference("b"), duckdb$expr_reference("g"), duckdb$expr_reference("c"), duckdb$expr_reference("d"))
+  )
+  rel4
+  out <- duckdb$rel_to_altrep(rel4)
+  expect_identical(
+    out,
+    data.frame(
+      a = seq(1, 6, by = 1),
+      b = 2,
+      g = c(1L, 2L, 2L, 3L, 3L, 3L),
+      c = NA_character_,
+      d = FALSE
+    )
+  )
+  DBI::dbDisconnect(con, shutdown = TRUE)
+})
+
+test_that("relational mutate(c = 'abbc', d = gsub('(b|c)', 'z' , c)) order-enforcing", {
+  # skip_if_not(TEST_RE2)
+  # Autogenerated
+  duckdb <- asNamespace("duckdb")
+  drv <- duckdb::duckdb()
+  con <- DBI::dbConnect(drv)
+  invisible(
+    DBI::dbExecute(
+      con,
+      r"[CREATE MACRO "gsub"(pattern, replacement, x) AS (regexp_replace(x, pattern, replacement, 'g'))]"
+    )
+  )
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
+
+  "mutate"
+  rel1 <- duckdb$rel_from_df(con, df1)
+  "mutate"
+  rel2 <- duckdb$rel_project(
+    rel1,
+    list(
+      {
+        tmp_expr <- duckdb$expr_reference("a")
+        duckdb$expr_set_alias(tmp_expr, "a")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("b")
+        duckdb$expr_set_alias(tmp_expr, "b")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("g")
+        duckdb$expr_set_alias(tmp_expr, "g")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_constant("abbc")
         duckdb$expr_set_alias(tmp_expr, "c")
         tmp_expr
       }
@@ -13123,15 +11737,8 @@ test_that("relational mutate(c = NA_character_, d = grepl('.', c)) order-enforci
       },
       {
         tmp_expr <- duckdb$expr_function(
-          "grepl",
-          list(
-            if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-              duckdb$expr_constant(".", experimental = experimental)
-            } else {
-              duckdb$expr_constant(".")
-            },
-            duckdb$expr_reference("c")
-          )
+          "gsub",
+          list(pattern = duckdb$expr_constant("(b|c)"), replacement = duckdb$expr_constant("z"), x = duckdb$expr_reference("c"))
         )
         duckdb$expr_set_alias(tmp_expr, "d")
         tmp_expr
@@ -13149,10 +11756,298 @@ test_that("relational mutate(c = NA_character_, d = grepl('.', c)) order-enforci
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      c = rep(NA_character_, 6L),
-      d = logical(6)
+      c = "abbc",
+      d = "azzz"
+    )
+  )
+  DBI::dbDisconnect(con, shutdown = TRUE)
+})
+
+test_that("relational mutate(c = 'abbc', d = sub('(b|c)', 'z' , c)) order-enforcing", {
+  # skip_if_not(TEST_RE2)
+  # Autogenerated
+  duckdb <- asNamespace("duckdb")
+  drv <- duckdb::duckdb()
+  con <- DBI::dbConnect(drv)
+  invisible(
+    DBI::dbExecute(
+      con,
+      'CREATE MACRO "sub"(pattern, replacement, x) AS (regexp_replace(x, pattern, replacement))'
+    )
+  )
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
+
+  "mutate"
+  rel1 <- duckdb$rel_from_df(con, df1)
+  "mutate"
+  rel2 <- duckdb$rel_project(
+    rel1,
+    list(
+      {
+        tmp_expr <- duckdb$expr_reference("a")
+        duckdb$expr_set_alias(tmp_expr, "a")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("b")
+        duckdb$expr_set_alias(tmp_expr, "b")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("g")
+        duckdb$expr_set_alias(tmp_expr, "g")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_constant("abbc")
+        duckdb$expr_set_alias(tmp_expr, "c")
+        tmp_expr
+      }
+    )
+  )
+  "mutate"
+  rel3 <- duckdb$rel_project(
+    rel2,
+    list(
+      {
+        tmp_expr <- duckdb$expr_reference("a")
+        duckdb$expr_set_alias(tmp_expr, "a")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("b")
+        duckdb$expr_set_alias(tmp_expr, "b")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("g")
+        duckdb$expr_set_alias(tmp_expr, "g")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("c")
+        duckdb$expr_set_alias(tmp_expr, "c")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_function(
+          "sub",
+          list(pattern = duckdb$expr_constant("(b|c)"), replacement = duckdb$expr_constant("z"), x = duckdb$expr_reference("c"))
+        )
+        duckdb$expr_set_alias(tmp_expr, "d")
+        tmp_expr
+      }
+    )
+  )
+  "arrange"
+  rel4 <- duckdb$rel_order(
+    rel3,
+    list(duckdb$expr_reference("a"), duckdb$expr_reference("b"), duckdb$expr_reference("g"), duckdb$expr_reference("c"), duckdb$expr_reference("d"))
+  )
+  rel4
+  out <- duckdb$rel_to_altrep(rel4)
+  expect_identical(
+    out,
+    data.frame(
+      a = seq(1, 6, by = 1),
+      b = 2,
+      g = c(1L, 2L, 2L, 3L, 3L, 3L),
+      c = "abbc",
+      d = "azbc"
+    )
+  )
+  DBI::dbDisconnect(con, shutdown = TRUE)
+})
+
+test_that("relational mutate(c = NA_character_, d = gsub('.', '-' , c)) order-enforcing", {
+  # skip_if_not(TEST_RE2)
+  # Autogenerated
+  duckdb <- asNamespace("duckdb")
+  drv <- duckdb::duckdb()
+  con <- DBI::dbConnect(drv)
+  invisible(
+    DBI::dbExecute(
+      con,
+      r"[CREATE MACRO "gsub"(pattern, replacement, x) AS (regexp_replace(x, pattern, replacement, 'g'))]"
+    )
+  )
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
+
+  "mutate"
+  rel1 <- duckdb$rel_from_df(con, df1)
+  "mutate"
+  rel2 <- duckdb$rel_project(
+    rel1,
+    list(
+      {
+        tmp_expr <- duckdb$expr_reference("a")
+        duckdb$expr_set_alias(tmp_expr, "a")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("b")
+        duckdb$expr_set_alias(tmp_expr, "b")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("g")
+        duckdb$expr_set_alias(tmp_expr, "g")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_constant(NA_character_)
+        duckdb$expr_set_alias(tmp_expr, "c")
+        tmp_expr
+      }
+    )
+  )
+  "mutate"
+  rel3 <- duckdb$rel_project(
+    rel2,
+    list(
+      {
+        tmp_expr <- duckdb$expr_reference("a")
+        duckdb$expr_set_alias(tmp_expr, "a")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("b")
+        duckdb$expr_set_alias(tmp_expr, "b")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("g")
+        duckdb$expr_set_alias(tmp_expr, "g")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("c")
+        duckdb$expr_set_alias(tmp_expr, "c")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_function(
+          "gsub",
+          list(pattern = duckdb$expr_constant("."), replacement = duckdb$expr_constant("-"), x = duckdb$expr_reference("c"))
+        )
+        duckdb$expr_set_alias(tmp_expr, "d")
+        tmp_expr
+      }
+    )
+  )
+  "arrange"
+  rel4 <- duckdb$rel_order(
+    rel3,
+    list(duckdb$expr_reference("a"), duckdb$expr_reference("b"), duckdb$expr_reference("g"), duckdb$expr_reference("c"), duckdb$expr_reference("d"))
+  )
+  rel4
+  out <- duckdb$rel_to_altrep(rel4)
+  expect_identical(
+    out,
+    data.frame(
+      a = seq(1, 6, by = 1),
+      b = 2,
+      g = c(1L, 2L, 2L, 3L, 3L, 3L),
+      c = NA_character_,
+      d = NA_character_
+    )
+  )
+  DBI::dbDisconnect(con, shutdown = TRUE)
+})
+
+test_that("relational mutate(c = NA_character_, d = sub('.', '-' , c)) order-enforcing", {
+  # skip_if_not(TEST_RE2)
+  # Autogenerated
+  duckdb <- asNamespace("duckdb")
+  drv <- duckdb::duckdb()
+  con <- DBI::dbConnect(drv)
+  invisible(
+    DBI::dbExecute(
+      con,
+      'CREATE MACRO "sub"(pattern, replacement, x) AS (regexp_replace(x, pattern, replacement))'
+    )
+  )
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
+
+  "mutate"
+  rel1 <- duckdb$rel_from_df(con, df1)
+  "mutate"
+  rel2 <- duckdb$rel_project(
+    rel1,
+    list(
+      {
+        tmp_expr <- duckdb$expr_reference("a")
+        duckdb$expr_set_alias(tmp_expr, "a")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("b")
+        duckdb$expr_set_alias(tmp_expr, "b")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("g")
+        duckdb$expr_set_alias(tmp_expr, "g")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_constant(NA_character_)
+        duckdb$expr_set_alias(tmp_expr, "c")
+        tmp_expr
+      }
+    )
+  )
+  "mutate"
+  rel3 <- duckdb$rel_project(
+    rel2,
+    list(
+      {
+        tmp_expr <- duckdb$expr_reference("a")
+        duckdb$expr_set_alias(tmp_expr, "a")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("b")
+        duckdb$expr_set_alias(tmp_expr, "b")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("g")
+        duckdb$expr_set_alias(tmp_expr, "g")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("c")
+        duckdb$expr_set_alias(tmp_expr, "c")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_function(
+          "sub",
+          list(pattern = duckdb$expr_constant("."), replacement = duckdb$expr_constant("-"), x = duckdb$expr_reference("c"))
+        )
+        duckdb$expr_set_alias(tmp_expr, "d")
+        tmp_expr
+      }
+    )
+  )
+  "arrange"
+  rel4 <- duckdb$rel_order(
+    rel3,
+    list(duckdb$expr_reference("a"), duckdb$expr_reference("b"), duckdb$expr_reference("g"), duckdb$expr_reference("c"), duckdb$expr_reference("d"))
+  )
+  rel4
+  out <- duckdb$rel_to_altrep(rel4)
+  expect_identical(
+    out,
+    data.frame(
+      a = seq(1, 6, by = 1),
+      b = 2,
+      g = c(1L, 2L, 2L, 3L, 3L, 3L),
+      c = NA_character_,
+      d = NA_character_
     )
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
@@ -13163,12 +12058,11 @@ test_that("relational mutate(d = a %in% NA_real_) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  invisible(DBI::dbExecute(con, 'CREATE MACRO "is.na"(x) AS (x IS NULL OR isnan(x))'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  invisible(DBI::dbExecute(con, 'CREATE MACRO "is.na"(x) AS (x IS NULL)'))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -13204,12 +12098,7 @@ test_that("relational mutate(d = a %in% NA_real_) order-enforcing", {
   out <- duckdb$rel_to_altrep(rel3)
   expect_identical(
     out,
-    data.frame(
-      a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
-      g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      d = logical(6)
-    )
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L), d = FALSE)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -13219,11 +12108,10 @@ test_that("relational mutate(d = a %in% NULL) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -13244,11 +12132,7 @@ test_that("relational mutate(d = a %in% NULL) order-enforcing", {
         tmp_expr
       },
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(FALSE, experimental = experimental)
-        } else {
-          duckdb$expr_constant(FALSE)
-        }
+        tmp_expr <- duckdb$expr_constant(FALSE)
         duckdb$expr_set_alias(tmp_expr, "d")
         tmp_expr
       }
@@ -13263,12 +12147,7 @@ test_that("relational mutate(d = a %in% NULL) order-enforcing", {
   out <- duckdb$rel_to_altrep(rel3)
   expect_identical(
     out,
-    data.frame(
-      a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
-      g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      d = logical(6)
-    )
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L), d = FALSE)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -13278,11 +12157,10 @@ test_that("relational mutate(d = a %in% integer()) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -13303,11 +12181,7 @@ test_that("relational mutate(d = a %in% integer()) order-enforcing", {
         tmp_expr
       },
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(FALSE, experimental = experimental)
-        } else {
-          duckdb$expr_constant(FALSE)
-        }
+        tmp_expr <- duckdb$expr_constant(FALSE)
         duckdb$expr_set_alias(tmp_expr, "d")
         tmp_expr
       }
@@ -13322,12 +12196,7 @@ test_that("relational mutate(d = a %in% integer()) order-enforcing", {
   out <- duckdb$rel_to_altrep(rel3)
   expect_identical(
     out,
-    data.frame(
-      a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
-      g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      d = logical(6)
-    )
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L), d = FALSE)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -13337,12 +12206,11 @@ test_that("relational mutate(d = NA_real_, e = is.na(d)) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  invisible(DBI::dbExecute(con, 'CREATE MACRO "is.na"(x) AS (x IS NULL OR isnan(x))'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  invisible(DBI::dbExecute(con, 'CREATE MACRO "is.na"(x) AS (x IS NULL)'))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -13363,11 +12231,7 @@ test_that("relational mutate(d = NA_real_, e = is.na(d)) order-enforcing", {
         tmp_expr
       },
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(NA_real_, experimental = experimental)
-        } else {
-          duckdb$expr_constant(NA_real_)
-        }
+        tmp_expr <- duckdb$expr_constant(NA_real_)
         duckdb$expr_set_alias(tmp_expr, "d")
         tmp_expr
       }
@@ -13415,102 +12279,10 @@ test_that("relational mutate(d = NA_real_, e = is.na(d)) order-enforcing", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      d = rep(NA_real_, 6L),
-      e = rep(TRUE, 6L)
-    )
-  )
-  DBI::dbDisconnect(con, shutdown = TRUE)
-})
-
-test_that("relational mutate(d = NaN, e = is.na(d)) order-enforcing", {
-  # Autogenerated
-  duckdb <- asNamespace("duckdb")
-  drv <- duckdb::duckdb()
-  con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  invisible(DBI::dbExecute(con, 'CREATE MACRO "is.na"(x) AS (x IS NULL OR isnan(x))'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
-
-  "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
-  "mutate"
-  rel2 <- duckdb$rel_project(
-    rel1,
-    list(
-      {
-        tmp_expr <- duckdb$expr_reference("a")
-        duckdb$expr_set_alias(tmp_expr, "a")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("b")
-        duckdb$expr_set_alias(tmp_expr, "b")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("g")
-        duckdb$expr_set_alias(tmp_expr, "g")
-        tmp_expr
-      },
-      {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(NaN, experimental = experimental)
-        } else {
-          duckdb$expr_constant(NaN)
-        }
-        duckdb$expr_set_alias(tmp_expr, "d")
-        tmp_expr
-      }
-    )
-  )
-  "mutate"
-  rel3 <- duckdb$rel_project(
-    rel2,
-    list(
-      {
-        tmp_expr <- duckdb$expr_reference("a")
-        duckdb$expr_set_alias(tmp_expr, "a")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("b")
-        duckdb$expr_set_alias(tmp_expr, "b")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("g")
-        duckdb$expr_set_alias(tmp_expr, "g")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("d")
-        duckdb$expr_set_alias(tmp_expr, "d")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_function("is.na", list(duckdb$expr_reference("d")))
-        duckdb$expr_set_alias(tmp_expr, "e")
-        tmp_expr
-      }
-    )
-  )
-  "arrange"
-  rel4 <- duckdb$rel_order(
-    rel3,
-    list(duckdb$expr_reference("a"), duckdb$expr_reference("b"), duckdb$expr_reference("g"), duckdb$expr_reference("d"), duckdb$expr_reference("e"))
-  )
-  rel4
-  out <- duckdb$rel_to_altrep(rel4)
-  expect_identical(
-    out,
-    data.frame(
-      a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
-      g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      d = rep(NaN, 6L),
-      e = rep(TRUE, 6L)
+      d = NA_real_,
+      e = TRUE
     )
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
@@ -13521,12 +12293,11 @@ test_that("relational mutate(d = row_number()) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(duckdb$rapi_load_rfuns(drv@database_ref))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -13567,7 +12338,7 @@ test_that("relational mutate(d = row_number()) order-enforcing", {
   out <- duckdb$rel_to_altrep(rel3)
   expect_identical(
     out,
-    data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L), d = 1:6)
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L), d = 1:6)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -13577,12 +12348,11 @@ test_that("relational mutate(d = row_number(), .by = g) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(duckdb$rapi_load_rfuns(drv@database_ref))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -13625,9 +12395,124 @@ test_that("relational mutate(d = row_number(), .by = g) order-enforcing", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       d = c(1L, 1L, 2L, 1L, 2L, 3L)
+    )
+  )
+  DBI::dbDisconnect(con, shutdown = TRUE)
+})
+
+test_that("relational mutate(d = n()) order-enforcing", {
+  # Autogenerated
+  duckdb <- asNamespace("duckdb")
+  drv <- duckdb::duckdb()
+  con <- DBI::dbConnect(drv)
+  invisible(duckdb$rapi_load_rfuns(drv@database_ref))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
+
+  "mutate"
+  rel1 <- duckdb$rel_from_df(con, df1)
+  "mutate"
+  rel2 <- duckdb$rel_project(
+    rel1,
+    list(
+      {
+        tmp_expr <- duckdb$expr_reference("a")
+        duckdb$expr_set_alias(tmp_expr, "a")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("b")
+        duckdb$expr_set_alias(tmp_expr, "b")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("g")
+        duckdb$expr_set_alias(tmp_expr, "g")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_function(
+          "r_base::as.integer",
+          list(
+            duckdb$expr_window(duckdb$expr_function("count_star", list()), list(), list(), offset_expr = NULL, default_expr = NULL)
+          )
+        )
+        duckdb$expr_set_alias(tmp_expr, "d")
+        tmp_expr
+      }
+    )
+  )
+  "arrange"
+  rel3 <- duckdb$rel_order(
+    rel2,
+    list(duckdb$expr_reference("a"), duckdb$expr_reference("b"), duckdb$expr_reference("g"), duckdb$expr_reference("d"))
+  )
+  rel3
+  out <- duckdb$rel_to_altrep(rel3)
+  expect_identical(
+    out,
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L), d = 6L)
+  )
+  DBI::dbDisconnect(con, shutdown = TRUE)
+})
+
+test_that("relational mutate(d = n(), .by = g) order-enforcing", {
+  # Autogenerated
+  duckdb <- asNamespace("duckdb")
+  drv <- duckdb::duckdb()
+  con <- DBI::dbConnect(drv)
+  invisible(duckdb$rapi_load_rfuns(drv@database_ref))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
+
+  "mutate"
+  rel1 <- duckdb$rel_from_df(con, df1)
+  "mutate"
+  rel2 <- duckdb$rel_project(
+    rel1,
+    list(
+      {
+        tmp_expr <- duckdb$expr_reference("a")
+        duckdb$expr_set_alias(tmp_expr, "a")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("b")
+        duckdb$expr_set_alias(tmp_expr, "b")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("g")
+        duckdb$expr_set_alias(tmp_expr, "g")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_function(
+          "r_base::as.integer",
+          list(
+            duckdb$expr_window(duckdb$expr_function("count_star", list()), list(duckdb$expr_reference("g")), list(), offset_expr = NULL, default_expr = NULL)
+          )
+        )
+        duckdb$expr_set_alias(tmp_expr, "d")
+        tmp_expr
+      }
+    )
+  )
+  "arrange"
+  rel3 <- duckdb$rel_order(
+    rel2,
+    list(duckdb$expr_reference("a"), duckdb$expr_reference("b"), duckdb$expr_reference("g"), duckdb$expr_reference("d"))
+  )
+  rel3
+  out <- duckdb$rel_to_altrep(rel3)
+  expect_identical(
+    out,
+    data.frame(
+      a = seq(1, 6, by = 1),
+      b = 2,
+      g = c(1L, 2L, 2L, 3L, 3L, 3L),
+      d = c(1L, 2L, 2L, 3L, 3L, 3L)
     )
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
@@ -13638,11 +12523,10 @@ test_that("relational mutate(c = .data$b) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -13678,12 +12562,7 @@ test_that("relational mutate(c = .data$b) order-enforcing", {
   out <- duckdb$rel_to_altrep(rel3)
   expect_identical(
     out,
-    data.frame(
-      a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
-      g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      c = rep(2, 6L)
-    )
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L), c = 2)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -13693,12 +12572,11 @@ test_that("relational mutate(d = NA) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(DBI::dbExecute(con, 'CREATE MACRO "___null"() AS CAST(NULL AS BOOLEAN)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -13734,12 +12612,7 @@ test_that("relational mutate(d = NA) order-enforcing", {
   out <- duckdb$rel_to_altrep(rel3)
   expect_identical(
     out,
-    data.frame(
-      a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
-      g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      d = rep(NA, 6L)
-    )
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L), d = NA)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -13749,11 +12622,10 @@ test_that("relational mutate(d = NA_integer_) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -13774,11 +12646,7 @@ test_that("relational mutate(d = NA_integer_) order-enforcing", {
         tmp_expr
       },
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(NA_integer_, experimental = experimental)
-        } else {
-          duckdb$expr_constant(NA_integer_)
-        }
+        tmp_expr <- duckdb$expr_constant(NA_integer_)
         duckdb$expr_set_alias(tmp_expr, "d")
         tmp_expr
       }
@@ -13793,12 +12661,7 @@ test_that("relational mutate(d = NA_integer_) order-enforcing", {
   out <- duckdb$rel_to_altrep(rel3)
   expect_identical(
     out,
-    data.frame(
-      a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
-      g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      d = rep(NA_integer_, 6L)
-    )
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L), d = NA_integer_)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -13808,11 +12671,10 @@ test_that("relational mutate(d = NA_real_) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -13833,11 +12695,7 @@ test_that("relational mutate(d = NA_real_) order-enforcing", {
         tmp_expr
       },
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(NA_real_, experimental = experimental)
-        } else {
-          duckdb$expr_constant(NA_real_)
-        }
+        tmp_expr <- duckdb$expr_constant(NA_real_)
         duckdb$expr_set_alias(tmp_expr, "d")
         tmp_expr
       }
@@ -13852,12 +12710,7 @@ test_that("relational mutate(d = NA_real_) order-enforcing", {
   out <- duckdb$rel_to_altrep(rel3)
   expect_identical(
     out,
-    data.frame(
-      a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
-      g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      d = rep(NA_real_, 6L)
-    )
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L), d = NA_real_)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -13867,11 +12720,10 @@ test_that("relational mutate(d = NA_character_) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -13892,11 +12744,7 @@ test_that("relational mutate(d = NA_character_) order-enforcing", {
         tmp_expr
       },
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(NA_character_, experimental = experimental)
-        } else {
-          duckdb$expr_constant(NA_character_)
-        }
+        tmp_expr <- duckdb$expr_constant(NA_character_)
         duckdb$expr_set_alias(tmp_expr, "d")
         tmp_expr
       }
@@ -13911,12 +12759,7 @@ test_that("relational mutate(d = NA_character_) order-enforcing", {
   out <- duckdb$rel_to_altrep(rel3)
   expect_identical(
     out,
-    data.frame(
-      a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
-      g = c(1L, 2L, 2L, 3L, 3L, 3L),
-      d = rep(NA_character_, 6L)
-    )
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L), d = NA_character_)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -13926,19 +12769,16 @@ test_that("relational mutate(d = if_else(a > 1, \"ok\", NA)) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(
     DBI::dbExecute(
       con,
-      'CREATE MACRO "if_else"(test, yes, no) AS (CASE WHEN test THEN yes ELSE no END)'
+      'CREATE MACRO "if_else"(test, yes, no) AS (CASE WHEN test IS NULL THEN NULL ELSE CASE WHEN test THEN yes ELSE no END END)'
     )
   )
-  invisible(duckdb$rapi_load_rfuns(drv@database_ref))
-  invisible(DBI::dbExecute(con, 'CREATE MACRO ">"(x, y) AS "r_base::>"(x, y)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "mutate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "mutate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -13962,27 +12802,9 @@ test_that("relational mutate(d = if_else(a > 1, \"ok\", NA)) order-enforcing", {
         tmp_expr <- duckdb$expr_function(
           "if_else",
           list(
-            duckdb$expr_function(
-              ">",
-              list(
-                duckdb$expr_reference("a"),
-                if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-                  duckdb$expr_constant(1, experimental = experimental)
-                } else {
-                  duckdb$expr_constant(1)
-                }
-              )
-            ),
-            if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-              duckdb$expr_constant("ok", experimental = experimental)
-            } else {
-              duckdb$expr_constant("ok")
-            },
-            if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-              duckdb$expr_constant(NA, experimental = experimental)
-            } else {
-              duckdb$expr_constant(NA)
-            }
+            condition = duckdb$expr_comparison(">", list(duckdb$expr_reference("a"), duckdb$expr_constant(1))),
+            true = duckdb$expr_constant("ok"),
+            false = duckdb$expr_constant(NA)
           )
         )
         duckdb$expr_set_alias(tmp_expr, "d")
@@ -14001,7 +12823,7 @@ test_that("relational mutate(d = if_else(a > 1, \"ok\", NA)) order-enforcing", {
     out,
     data.frame(
       a = seq(1, 6, by = 1),
-      b = rep(2, 6L),
+      b = 2,
       g = c(1L, 2L, 2L, 3L, 3L, 3L),
       d = rep(c(NA, "ok"), c(1L, 5L))
     )
@@ -14016,11 +12838,10 @@ test_that("relational relocate(g) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "relocate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "relocate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -14046,7 +12867,7 @@ test_that("relational relocate(g) order-preserving", {
   out <- duckdb$rel_to_altrep(rel2)
   expect_identical(
     out,
-    data.frame(g = c(1L, 2L, 2L, 3L, 3L, 3L), a = seq(1, 6, by = 1), b = rep(2, 6L))
+    data.frame(g = c(1L, 2L, 2L, 3L, 3L, 3L), a = seq(1, 6, by = 1), b = 2)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -14056,11 +12877,10 @@ test_that("relational relocate(a) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "relocate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "relocate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -14086,7 +12906,7 @@ test_that("relational relocate(a) order-preserving", {
   out <- duckdb$rel_to_altrep(rel2)
   expect_identical(
     out,
-    data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -14096,11 +12916,10 @@ test_that("relational relocate(g, .before = b) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "relocate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "relocate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -14126,7 +12945,7 @@ test_that("relational relocate(g, .before = b) order-preserving", {
   out <- duckdb$rel_to_altrep(rel2)
   expect_identical(
     out,
-    data.frame(a = seq(1, 6, by = 1), g = c(1L, 2L, 2L, 3L, 3L, 3L), b = rep(2, 6L))
+    data.frame(a = seq(1, 6, by = 1), g = c(1L, 2L, 2L, 3L, 3L, 3L), b = 2)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -14136,11 +12955,10 @@ test_that("relational relocate(a:b, .after = g) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "relocate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "relocate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -14166,7 +12984,7 @@ test_that("relational relocate(a:b, .after = g) order-preserving", {
   out <- duckdb$rel_to_altrep(rel2)
   expect_identical(
     out,
-    data.frame(g = c(1L, 2L, 2L, 3L, 3L, 3L), a = seq(1, 6, by = 1), b = rep(2, 6L))
+    data.frame(g = c(1L, 2L, 2L, 3L, 3L, 3L), a = seq(1, 6, by = 1), b = 2)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -14178,11 +12996,10 @@ test_that("relational relocate(g) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "relocate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "relocate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -14213,7 +13030,7 @@ test_that("relational relocate(g) order-enforcing", {
   out <- duckdb$rel_to_altrep(rel3)
   expect_identical(
     out,
-    data.frame(g = c(1L, 2L, 2L, 3L, 3L, 3L), a = seq(1, 6, by = 1), b = rep(2, 6L))
+    data.frame(g = c(1L, 2L, 2L, 3L, 3L, 3L), a = seq(1, 6, by = 1), b = 2)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -14223,11 +13040,10 @@ test_that("relational relocate(a) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "relocate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "relocate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -14258,7 +13074,7 @@ test_that("relational relocate(a) order-enforcing", {
   out <- duckdb$rel_to_altrep(rel3)
   expect_identical(
     out,
-    data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -14268,11 +13084,10 @@ test_that("relational relocate(g, .before = b) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "relocate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "relocate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -14303,7 +13118,7 @@ test_that("relational relocate(g, .before = b) order-enforcing", {
   out <- duckdb$rel_to_altrep(rel3)
   expect_identical(
     out,
-    data.frame(a = seq(1, 6, by = 1), g = c(1L, 2L, 2L, 3L, 3L, 3L), b = rep(2, 6L))
+    data.frame(a = seq(1, 6, by = 1), g = c(1L, 2L, 2L, 3L, 3L, 3L), b = 2)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -14313,11 +13128,10 @@ test_that("relational relocate(a:b, .after = g) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "relocate"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "relocate"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -14348,7 +13162,7 @@ test_that("relational relocate(a:b, .after = g) order-enforcing", {
   out <- duckdb$rel_to_altrep(rel3)
   expect_identical(
     out,
-    data.frame(g = c(1L, 2L, 2L, 3L, 3L, 3L), a = seq(1, 6, by = 1), b = rep(2, 6L))
+    data.frame(g = c(1L, 2L, 2L, 3L, 3L, 3L), a = seq(1, 6, by = 1), b = 2)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -14360,11 +13174,10 @@ test_that("relational rename() order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "rename"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "rename"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -14390,7 +13203,7 @@ test_that("relational rename() order-preserving", {
   out <- duckdb$rel_to_altrep(rel2)
   expect_identical(
     out,
-    data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -14400,11 +13213,10 @@ test_that("relational rename(c = a) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "rename"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "rename"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -14430,7 +13242,7 @@ test_that("relational rename(c = a) order-preserving", {
   out <- duckdb$rel_to_altrep(rel2)
   expect_identical(
     out,
-    data.frame(c = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+    data.frame(c = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -14442,11 +13254,10 @@ test_that("relational rename() order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "rename"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "rename"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -14477,7 +13288,7 @@ test_that("relational rename() order-enforcing", {
   out <- duckdb$rel_to_altrep(rel3)
   expect_identical(
     out,
-    data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -14487,11 +13298,10 @@ test_that("relational rename(c = a) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "rename"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "rename"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -14522,7 +13332,7 @@ test_that("relational rename(c = a) order-enforcing", {
   out <- duckdb$rel_to_altrep(rel3)
   expect_identical(
     out,
-    data.frame(c = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+    data.frame(c = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -14534,20 +13344,19 @@ test_that("relational right_join(join_by(a)) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(
     DBI::dbExecute(con, 'CREATE MACRO "___eq_na_matches_na"(x, y) AS (x IS NOT DISTINCT FROM y)')
   )
-  df1 <- data.frame(a = 1:4, b = rep(2, 4L))
+  df1 <- data.frame(a = 1:4, b = 2)
 
   "right_join"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "right_join"
   rel2 <- duckdb$rel_set_alias(rel1, "lhs")
-  df2 <- data.frame(a = 2:5, b = rep(2, 4L))
+  df2 <- data.frame(a = 2:5, b = 2)
 
   "right_join"
-  rel3 <- duckdb$rel_from_df(con, df2, experimental = experimental)
+  rel3 <- duckdb$rel_from_df(con, df2)
   "right_join"
   rel4 <- duckdb$rel_set_alias(rel3, "rhs")
   "right_join"
@@ -14663,7 +13472,7 @@ test_that("relational right_join(join_by(a)) order-preserving", {
   out <- duckdb$rel_to_altrep(rel11)
   expect_identical(
     out,
-    data.frame(a = 2:5, b.x = c(2, 2, 2, NA), b.y = rep(2, 4L))
+    data.frame(a = 2:5, b.x = c(2, 2, 2, NA), b.y = 2)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -14675,20 +13484,19 @@ test_that("relational right_join(join_by(a)) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(
     DBI::dbExecute(con, 'CREATE MACRO "___eq_na_matches_na"(x, y) AS (x IS NOT DISTINCT FROM y)')
   )
-  df1 <- data.frame(a = 1:4, b = rep(2, 4L))
+  df1 <- data.frame(a = 1:4, b = 2)
 
   "right_join"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "right_join"
   rel2 <- duckdb$rel_set_alias(rel1, "lhs")
-  df2 <- data.frame(a = 2:5, b = rep(2, 4L))
+  df2 <- data.frame(a = 2:5, b = 2)
 
   "right_join"
-  rel3 <- duckdb$rel_from_df(con, df2, experimental = experimental)
+  rel3 <- duckdb$rel_from_df(con, df2)
   "right_join"
   rel4 <- duckdb$rel_set_alias(rel3, "rhs")
   "right_join"
@@ -14762,7 +13570,7 @@ test_that("relational right_join(join_by(a)) order-enforcing", {
   out <- duckdb$rel_to_altrep(rel9)
   expect_identical(
     out,
-    data.frame(a = 2:5, b.x = c(2, 2, 2, NA), b.y = rep(2, 4L))
+    data.frame(a = 2:5, b.x = c(2, 2, 2, NA), b.y = 2)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -14774,11 +13582,10 @@ test_that("relational select(a) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "select"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "select"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -14804,11 +13611,10 @@ test_that("relational select(-g) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "select"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "select"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -14829,7 +13635,7 @@ test_that("relational select(-g) order-preserving", {
   out <- duckdb$rel_to_altrep(rel2)
   expect_identical(
     out,
-    data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L))
+    data.frame(a = seq(1, 6, by = 1), b = 2)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -14839,11 +13645,10 @@ test_that("relational select(everything()) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "select"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "select"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -14869,7 +13674,7 @@ test_that("relational select(everything()) order-preserving", {
   out <- duckdb$rel_to_altrep(rel2)
   expect_identical(
     out,
-    data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -14881,11 +13686,10 @@ test_that("relational select(a) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "select"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "select"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -14913,11 +13717,10 @@ test_that("relational select(-g) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "select"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "select"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -14940,7 +13743,7 @@ test_that("relational select(-g) order-enforcing", {
   out <- duckdb$rel_to_altrep(rel3)
   expect_identical(
     out,
-    data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L))
+    data.frame(a = seq(1, 6, by = 1), b = 2)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -14950,11 +13753,10 @@ test_that("relational select(everything()) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "select"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "select"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -14985,7 +13787,7 @@ test_that("relational select(everything()) order-enforcing", {
   out <- duckdb$rel_to_altrep(rel3)
   expect_identical(
     out,
-    data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+    data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -14997,20 +13799,19 @@ test_that("relational semi_join(join_by(a)) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(
     DBI::dbExecute(con, 'CREATE MACRO "___eq_na_matches_na"(x, y) AS (x IS NOT DISTINCT FROM y)')
   )
-  df1 <- data.frame(a = 1:4, b = rep(2, 4L))
+  df1 <- data.frame(a = 1:4, b = 2)
 
   "semi_join"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "semi_join"
   rel2 <- duckdb$rel_set_alias(rel1, "lhs")
-  df2 <- data.frame(a = 2:5, b = rep(2, 4L))
+  df2 <- data.frame(a = 2:5, b = 2)
 
   "semi_join"
-  rel3 <- duckdb$rel_from_df(con, df2, experimental = experimental)
+  rel3 <- duckdb$rel_from_df(con, df2)
   "semi_join"
   rel4 <- duckdb$rel_set_alias(rel3, "rhs")
   "semi_join"
@@ -15065,7 +13866,7 @@ test_that("relational semi_join(join_by(a)) order-preserving", {
   out <- duckdb$rel_to_altrep(rel8)
   expect_identical(
     out,
-    data.frame(a = 2:4, b = rep(2, 3L))
+    data.frame(a = 2:4, b = 2)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -15077,20 +13878,19 @@ test_that("relational semi_join(join_by(a)) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(
     DBI::dbExecute(con, 'CREATE MACRO "___eq_na_matches_na"(x, y) AS (x IS NOT DISTINCT FROM y)')
   )
-  df1 <- data.frame(a = 1:4, b = rep(2, 4L))
+  df1 <- data.frame(a = 1:4, b = 2)
 
   "semi_join"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "semi_join"
   rel2 <- duckdb$rel_set_alias(rel1, "lhs")
-  df2 <- data.frame(a = 2:5, b = rep(2, 4L))
+  df2 <- data.frame(a = 2:5, b = 2)
 
   "semi_join"
-  rel3 <- duckdb$rel_from_df(con, df2, experimental = experimental)
+  rel3 <- duckdb$rel_from_df(con, df2)
   "semi_join"
   rel4 <- duckdb$rel_set_alias(rel3, "rhs")
   "semi_join"
@@ -15108,7 +13908,7 @@ test_that("relational semi_join(join_by(a)) order-enforcing", {
   out <- duckdb$rel_to_altrep(rel6)
   expect_identical(
     out,
-    data.frame(a = 2:4, b = rep(2, 3L))
+    data.frame(a = 2:4, b = 2)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -15120,22 +13920,19 @@ test_that("relational setdiff() order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(
     DBI::dbExecute(con, 'CREATE MACRO "___eq_na_matches_na"(x, y) AS (x IS NOT DISTINCT FROM y)')
   )
-  invisible(duckdb$rapi_load_rfuns(drv@database_ref))
-  invisible(DBI::dbExecute(con, 'CREATE MACRO "=="(x, y) AS "r_base::=="(x, y)'))
-  df1 <- data.frame(a = 1:4, b = rep(2, 4L))
+  df1 <- data.frame(a = 1:4, b = 2)
 
   "anti_join"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "anti_join"
   rel2 <- duckdb$rel_set_alias(rel1, "lhs")
-  df2 <- data.frame(a = 2:5, b = rep(2, 4L))
+  df2 <- data.frame(a = 2:5, b = 2)
 
   "anti_join"
-  rel3 <- duckdb$rel_from_df(con, df2, experimental = experimental)
+  rel3 <- duckdb$rel_from_df(con, df2)
   "anti_join"
   rel4 <- duckdb$rel_set_alias(rel3, "rhs")
   "anti_join"
@@ -15251,17 +14048,7 @@ test_that("relational setdiff() order-preserving", {
   rel11 <- duckdb$rel_filter(
     rel10,
     list(
-      duckdb$expr_function(
-        "==",
-        list(
-          duckdb$expr_reference("___row_number_by"),
-          if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(1L, experimental = experimental)
-          } else {
-            duckdb$expr_constant(1L)
-          }
-        )
-      )
+      duckdb$expr_comparison("==", list(duckdb$expr_reference("___row_number_by"), duckdb$expr_constant(1L)))
     )
   )
   "distinct"
@@ -15298,15 +14085,14 @@ test_that("relational setdiff() order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = 1:4, b = rep(2, 4L))
+  df1 <- data.frame(a = 1:4, b = 2)
 
   "setdiff"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
-  df2 <- data.frame(a = 2:5, b = rep(2, 4L))
+  rel1 <- duckdb$rel_from_df(con, df1)
+  df2 <- data.frame(a = 2:5, b = 2)
 
   "setdiff"
-  rel2 <- duckdb$rel_from_df(con, df2, experimental = experimental)
+  rel2 <- duckdb$rel_from_df(con, df2)
   "setdiff"
   rel3 <- duckdb$rel_set_diff(rel1, rel2)
   "arrange"
@@ -15320,6 +14106,55 @@ test_that("relational setdiff() order-enforcing", {
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
 
+# slice_head order-preserving ----------------------------------------------------------
+
+test_that("relational slice_head(n = 2) order-preserving", {
+  # Autogenerated
+  duckdb <- asNamespace("duckdb")
+  drv <- duckdb::duckdb()
+  con <- DBI::dbConnect(drv)
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
+
+  "slice_head"
+  rel1 <- duckdb$rel_from_df(con, df1)
+  "slice_head"
+  rel2 <- duckdb$rel_limit(rel1, 2)
+  rel2
+  out <- duckdb$rel_to_altrep(rel2)
+  expect_identical(
+    out,
+    data.frame(a = c(1, 2), b = 2, g = 1:2)
+  )
+  DBI::dbDisconnect(con, shutdown = TRUE)
+})
+
+# slice_head order-enforcing -----------------------------------------------------------
+
+test_that("relational slice_head(n = 2) order-enforcing", {
+  # Autogenerated
+  duckdb <- asNamespace("duckdb")
+  drv <- duckdb::duckdb()
+  con <- DBI::dbConnect(drv)
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
+
+  "slice_head"
+  rel1 <- duckdb$rel_from_df(con, df1)
+  "slice_head"
+  rel2 <- duckdb$rel_limit(rel1, 2)
+  "arrange"
+  rel3 <- duckdb$rel_order(
+    rel2,
+    list(duckdb$expr_reference("a"), duckdb$expr_reference("b"), duckdb$expr_reference("g"))
+  )
+  rel3
+  out <- duckdb$rel_to_altrep(rel3)
+  expect_identical(
+    out,
+    data.frame(a = c(1, 2), b = 2, g = 1:2)
+  )
+  DBI::dbDisconnect(con, shutdown = TRUE)
+})
+
 # summarise order-preserving -----------------------------------------------------------
 
 test_that("relational summarise(c = mean(a)) order-preserving", {
@@ -15327,18 +14162,23 @@ test_that("relational summarise(c = mean(a)) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  invisible(
+    DBI::dbExecute(
+      con,
+      'CREATE MACRO "___mean_na"(x) AS (CASE WHEN SUM(CASE WHEN x IS NULL THEN 1 ELSE 0 END) > 0 THEN NULL ELSE AVG(x) END)'
+    )
+  )
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "summarise"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "summarise"
   rel2 <- duckdb$rel_aggregate(
     rel1,
     groups = list(),
     aggregates = list(
       {
-        tmp_expr <- duckdb$expr_function("mean", list(duckdb$expr_reference("a")))
+        tmp_expr <- duckdb$expr_function("___mean_na", list(x = duckdb$expr_reference("a")))
         duckdb$expr_set_alias(tmp_expr, "c")
         tmp_expr
       }
@@ -15360,11 +14200,22 @@ test_that("relational summarise(c = mean(a), .by = b) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  invisible(
+    DBI::dbExecute(
+      con,
+      'CREATE MACRO "___min_na"(x) AS (CASE WHEN SUM(CASE WHEN x IS NULL THEN 1 ELSE 0 END) > 0 THEN NULL ELSE MIN(x) END)'
+    )
+  )
+  invisible(
+    DBI::dbExecute(
+      con,
+      'CREATE MACRO "___mean_na"(x) AS (CASE WHEN SUM(CASE WHEN x IS NULL THEN 1 ELSE 0 END) > 0 THEN NULL ELSE AVG(x) END)'
+    )
+  )
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "summarise"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "summarise"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -15397,12 +14248,12 @@ test_that("relational summarise(c = mean(a), .by = b) order-preserving", {
     groups = list(duckdb$expr_reference("b")),
     aggregates = list(
       {
-        tmp_expr <- duckdb$expr_function("min", list(duckdb$expr_reference("___row_number")))
+        tmp_expr <- duckdb$expr_function("___min_na", list(duckdb$expr_reference("___row_number")))
         duckdb$expr_set_alias(tmp_expr, "___row_number")
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_function("mean", list(duckdb$expr_reference("a")))
+        tmp_expr <- duckdb$expr_function("___mean_na", list(x = duckdb$expr_reference("a")))
         duckdb$expr_set_alias(tmp_expr, "c")
         tmp_expr
       }
@@ -15440,11 +14291,22 @@ test_that("relational summarise(c = mean(a), .by = g) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  invisible(
+    DBI::dbExecute(
+      con,
+      'CREATE MACRO "___min_na"(x) AS (CASE WHEN SUM(CASE WHEN x IS NULL THEN 1 ELSE 0 END) > 0 THEN NULL ELSE MIN(x) END)'
+    )
+  )
+  invisible(
+    DBI::dbExecute(
+      con,
+      'CREATE MACRO "___mean_na"(x) AS (CASE WHEN SUM(CASE WHEN x IS NULL THEN 1 ELSE 0 END) > 0 THEN NULL ELSE AVG(x) END)'
+    )
+  )
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "summarise"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "summarise"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -15477,12 +14339,12 @@ test_that("relational summarise(c = mean(a), .by = g) order-preserving", {
     groups = list(duckdb$expr_reference("g")),
     aggregates = list(
       {
-        tmp_expr <- duckdb$expr_function("min", list(duckdb$expr_reference("___row_number")))
+        tmp_expr <- duckdb$expr_function("___min_na", list(duckdb$expr_reference("___row_number")))
         duckdb$expr_set_alias(tmp_expr, "___row_number")
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_function("mean", list(duckdb$expr_reference("a")))
+        tmp_expr <- duckdb$expr_function("___mean_na", list(x = duckdb$expr_reference("a")))
         duckdb$expr_set_alias(tmp_expr, "c")
         tmp_expr
       }
@@ -15520,22 +14382,17 @@ test_that("relational summarise(c = 1) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "summarise"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "summarise"
   rel2 <- duckdb$rel_aggregate(
     rel1,
     groups = list(),
     aggregates = list(
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(1, experimental = experimental)
-        } else {
-          duckdb$expr_constant(1)
-        }
+        tmp_expr <- duckdb$expr_constant(1)
         duckdb$expr_set_alias(tmp_expr, "c")
         tmp_expr
       }
@@ -15557,11 +14414,16 @@ test_that("relational summarise(c = 1, .by = g) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  invisible(
+    DBI::dbExecute(
+      con,
+      'CREATE MACRO "___min_na"(x) AS (CASE WHEN SUM(CASE WHEN x IS NULL THEN 1 ELSE 0 END) > 0 THEN NULL ELSE MIN(x) END)'
+    )
+  )
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "summarise"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "summarise"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -15594,16 +14456,12 @@ test_that("relational summarise(c = 1, .by = g) order-preserving", {
     groups = list(duckdb$expr_reference("g")),
     aggregates = list(
       {
-        tmp_expr <- duckdb$expr_function("min", list(duckdb$expr_reference("___row_number")))
+        tmp_expr <- duckdb$expr_function("___min_na", list(duckdb$expr_reference("___row_number")))
         duckdb$expr_set_alias(tmp_expr, "___row_number")
         tmp_expr
       },
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(1, experimental = experimental)
-        } else {
-          duckdb$expr_constant(1)
-        }
+        tmp_expr <- duckdb$expr_constant(1)
         duckdb$expr_set_alias(tmp_expr, "c")
         tmp_expr
       }
@@ -15631,7 +14489,7 @@ test_that("relational summarise(c = 1, .by = g) order-preserving", {
   out <- duckdb$rel_to_altrep(rel5)
   expect_identical(
     out,
-    data.frame(g = 1:3, c = rep(1, 3L))
+    data.frame(g = 1:3, c = 1)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -15641,12 +14499,17 @@ test_that("relational summarise(n = n(), n = n() + 1L, .by = g) order-preserving
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
+  invisible(
+    DBI::dbExecute(
+      con,
+      'CREATE MACRO "___min_na"(x) AS (CASE WHEN SUM(CASE WHEN x IS NULL THEN 1 ELSE 0 END) > 0 THEN NULL ELSE MIN(x) END)'
+    )
+  )
   invisible(DBI::dbExecute(con, 'CREATE MACRO "n"() AS CAST(COUNT(*) AS int32)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "summarise"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "summarise"
   rel2 <- duckdb$rel_project(
     rel1,
@@ -15679,22 +14542,12 @@ test_that("relational summarise(n = n(), n = n() + 1L, .by = g) order-preserving
     groups = list(duckdb$expr_reference("g")),
     aggregates = list(
       {
-        tmp_expr <- duckdb$expr_function("min", list(duckdb$expr_reference("___row_number")))
+        tmp_expr <- duckdb$expr_function("___min_na", list(duckdb$expr_reference("___row_number")))
         duckdb$expr_set_alias(tmp_expr, "___row_number")
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_function(
-          "+",
-          list(
-            duckdb$expr_function("n", list()),
-            if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-              duckdb$expr_constant(1L, experimental = experimental)
-            } else {
-              duckdb$expr_constant(1L)
-            }
-          )
-        )
+        tmp_expr <- duckdb$expr_function("+", list(duckdb$expr_function("n", list()), duckdb$expr_constant(1L)))
         duckdb$expr_set_alias(tmp_expr, "n")
         tmp_expr
       }
@@ -15732,29 +14585,18 @@ test_that("relational summarise(n = n(), n = n() + 1L) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(DBI::dbExecute(con, 'CREATE MACRO "n"() AS CAST(COUNT(*) AS int32)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "summarise"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "summarise"
   rel2 <- duckdb$rel_aggregate(
     rel1,
     groups = list(),
     aggregates = list(
       {
-        tmp_expr <- duckdb$expr_function(
-          "+",
-          list(
-            duckdb$expr_function("n", list()),
-            if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-              duckdb$expr_constant(1L, experimental = experimental)
-            } else {
-              duckdb$expr_constant(1L)
-            }
-          )
-        )
+        tmp_expr <- duckdb$expr_function("+", list(duckdb$expr_function("n", list()), duckdb$expr_constant(1L)))
         duckdb$expr_set_alias(tmp_expr, "n")
         tmp_expr
       }
@@ -15778,18 +14620,23 @@ test_that("relational summarise(c = mean(a)) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  invisible(
+    DBI::dbExecute(
+      con,
+      'CREATE MACRO "___mean_na"(x) AS (CASE WHEN SUM(CASE WHEN x IS NULL THEN 1 ELSE 0 END) > 0 THEN NULL ELSE AVG(x) END)'
+    )
+  )
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "summarise"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "summarise"
   rel2 <- duckdb$rel_aggregate(
     rel1,
     groups = list(),
     aggregates = list(
       {
-        tmp_expr <- duckdb$expr_function("mean", list(duckdb$expr_reference("a")))
+        tmp_expr <- duckdb$expr_function("___mean_na", list(x = duckdb$expr_reference("a")))
         duckdb$expr_set_alias(tmp_expr, "c")
         tmp_expr
       }
@@ -15813,18 +14660,23 @@ test_that("relational summarise(c = mean(a), .by = b) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  invisible(
+    DBI::dbExecute(
+      con,
+      'CREATE MACRO "___mean_na"(x) AS (CASE WHEN SUM(CASE WHEN x IS NULL THEN 1 ELSE 0 END) > 0 THEN NULL ELSE AVG(x) END)'
+    )
+  )
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "summarise"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "summarise"
   rel2 <- duckdb$rel_aggregate(
     rel1,
     groups = list(duckdb$expr_reference("b")),
     aggregates = list(
       {
-        tmp_expr <- duckdb$expr_function("mean", list(duckdb$expr_reference("a")))
+        tmp_expr <- duckdb$expr_function("___mean_na", list(x = duckdb$expr_reference("a")))
         duckdb$expr_set_alias(tmp_expr, "c")
         tmp_expr
       }
@@ -15846,18 +14698,23 @@ test_that("relational summarise(c = mean(a), .by = g) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  invisible(
+    DBI::dbExecute(
+      con,
+      'CREATE MACRO "___mean_na"(x) AS (CASE WHEN SUM(CASE WHEN x IS NULL THEN 1 ELSE 0 END) > 0 THEN NULL ELSE AVG(x) END)'
+    )
+  )
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "summarise"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "summarise"
   rel2 <- duckdb$rel_aggregate(
     rel1,
     groups = list(duckdb$expr_reference("g")),
     aggregates = list(
       {
-        tmp_expr <- duckdb$expr_function("mean", list(duckdb$expr_reference("a")))
+        tmp_expr <- duckdb$expr_function("___mean_na", list(x = duckdb$expr_reference("a")))
         duckdb$expr_set_alias(tmp_expr, "c")
         tmp_expr
       }
@@ -15879,22 +14736,17 @@ test_that("relational summarise(c = 1) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "summarise"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "summarise"
   rel2 <- duckdb$rel_aggregate(
     rel1,
     groups = list(),
     aggregates = list(
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(1, experimental = experimental)
-        } else {
-          duckdb$expr_constant(1)
-        }
+        tmp_expr <- duckdb$expr_constant(1)
         duckdb$expr_set_alias(tmp_expr, "c")
         tmp_expr
       }
@@ -15918,22 +14770,17 @@ test_that("relational summarise(c = 1, .by = g) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "summarise"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "summarise"
   rel2 <- duckdb$rel_aggregate(
     rel1,
     groups = list(duckdb$expr_reference("g")),
     aggregates = list(
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(1, experimental = experimental)
-        } else {
-          duckdb$expr_constant(1)
-        }
+        tmp_expr <- duckdb$expr_constant(1)
         duckdb$expr_set_alias(tmp_expr, "c")
         tmp_expr
       }
@@ -15945,7 +14792,7 @@ test_that("relational summarise(c = 1, .by = g) order-enforcing", {
   out <- duckdb$rel_to_altrep(rel3)
   expect_identical(
     out,
-    data.frame(g = 1:3, c = rep(1, 3L))
+    data.frame(g = 1:3, c = 1)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -15955,29 +14802,18 @@ test_that("relational summarise(n = n(), n = n() + 1L, .by = g) order-enforcing"
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(DBI::dbExecute(con, 'CREATE MACRO "n"() AS CAST(COUNT(*) AS int32)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "summarise"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "summarise"
   rel2 <- duckdb$rel_aggregate(
     rel1,
     groups = list(duckdb$expr_reference("g")),
     aggregates = list(
       {
-        tmp_expr <- duckdb$expr_function(
-          "+",
-          list(
-            duckdb$expr_function("n", list()),
-            if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-              duckdb$expr_constant(1L, experimental = experimental)
-            } else {
-              duckdb$expr_constant(1L)
-            }
-          )
-        )
+        tmp_expr <- duckdb$expr_function("+", list(duckdb$expr_function("n", list()), duckdb$expr_constant(1L)))
         duckdb$expr_set_alias(tmp_expr, "n")
         tmp_expr
       }
@@ -15999,29 +14835,18 @@ test_that("relational summarise(n = n(), n = n() + 1L) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(DBI::dbExecute(con, 'CREATE MACRO "n"() AS CAST(COUNT(*) AS int32)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "summarise"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "summarise"
   rel2 <- duckdb$rel_aggregate(
     rel1,
     groups = list(),
     aggregates = list(
       {
-        tmp_expr <- duckdb$expr_function(
-          "+",
-          list(
-            duckdb$expr_function("n", list()),
-            if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-              duckdb$expr_constant(1L, experimental = experimental)
-            } else {
-              duckdb$expr_constant(1L)
-            }
-          )
-        )
+        tmp_expr <- duckdb$expr_function("+", list(duckdb$expr_function("n", list()), duckdb$expr_constant(1L)))
         duckdb$expr_set_alias(tmp_expr, "n")
         tmp_expr
       }
@@ -16047,22 +14872,19 @@ test_that("relational symdiff() order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(
     DBI::dbExecute(con, 'CREATE MACRO "___eq_na_matches_na"(x, y) AS (x IS NOT DISTINCT FROM y)')
   )
-  invisible(duckdb$rapi_load_rfuns(drv@database_ref))
-  invisible(DBI::dbExecute(con, 'CREATE MACRO "=="(x, y) AS "r_base::=="(x, y)'))
-  df1 <- data.frame(a = 1:4, b = rep(2, 4L))
+  df1 <- data.frame(a = 1:4, b = 2)
 
   "anti_join"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "anti_join"
   rel2 <- duckdb$rel_set_alias(rel1, "lhs")
-  df2 <- data.frame(a = 2:5, b = rep(2, 4L))
+  df2 <- data.frame(a = 2:5, b = 2)
 
   "anti_join"
-  rel3 <- duckdb$rel_from_df(con, df2, experimental = experimental)
+  rel3 <- duckdb$rel_from_df(con, df2)
   "anti_join"
   rel4 <- duckdb$rel_set_alias(rel3, "rhs")
   "anti_join"
@@ -16114,14 +14936,36 @@ test_that("relational symdiff() order-preserving", {
       }
     )
   )
-  df3 <- data.frame(a = 1L, b = 2)
+  df3 <- data.frame(a = 5L, b = 2)
 
   "union_all"
-  rel9 <- duckdb$rel_from_df(con, df3, experimental = experimental)
-  df4 <- data.frame(a = 5L, b = 2)
-
+  rel9 <- duckdb$rel_from_df(con, df3)
   "union_all"
-  rel10 <- duckdb$rel_from_df(con, df4, experimental = experimental)
+  rel10 <- duckdb$rel_project(
+    rel8,
+    list(
+      {
+        tmp_expr <- duckdb$expr_reference("a")
+        duckdb$expr_set_alias(tmp_expr, "a")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("b")
+        duckdb$expr_set_alias(tmp_expr, "b")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_window(duckdb$expr_function("row_number", list()), list(), list(), offset_expr = NULL, default_expr = NULL)
+        duckdb$expr_set_alias(tmp_expr, "___row_number_x")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_constant(NA_integer_)
+        duckdb$expr_set_alias(tmp_expr, "___row_number_y")
+        tmp_expr
+      }
+    )
+  )
   "union_all"
   rel11 <- duckdb$rel_project(
     rel9,
@@ -16137,41 +14981,7 @@ test_that("relational symdiff() order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- duckdb$expr_window(duckdb$expr_function("row_number", list()), list(), list(), offset_expr = NULL, default_expr = NULL)
-        duckdb$expr_set_alias(tmp_expr, "___row_number_x")
-        tmp_expr
-      },
-      {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(NA_integer_, experimental = experimental)
-        } else {
-          duckdb$expr_constant(NA_integer_)
-        }
-        duckdb$expr_set_alias(tmp_expr, "___row_number_y")
-        tmp_expr
-      }
-    )
-  )
-  "union_all"
-  rel12 <- duckdb$rel_project(
-    rel10,
-    list(
-      {
-        tmp_expr <- duckdb$expr_reference("a")
-        duckdb$expr_set_alias(tmp_expr, "a")
-        tmp_expr
-      },
-      {
-        tmp_expr <- duckdb$expr_reference("b")
-        duckdb$expr_set_alias(tmp_expr, "b")
-        tmp_expr
-      },
-      {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(NA_integer_, experimental = experimental)
-        } else {
-          duckdb$expr_constant(NA_integer_)
-        }
+        tmp_expr <- duckdb$expr_constant(NA_integer_)
         duckdb$expr_set_alias(tmp_expr, "___row_number_x")
         tmp_expr
       },
@@ -16183,15 +14993,15 @@ test_that("relational symdiff() order-preserving", {
     )
   )
   "union_all"
-  rel13 <- duckdb$rel_union_all(rel11, rel12)
+  rel12 <- duckdb$rel_union_all(rel10, rel11)
   "union_all"
-  rel14 <- duckdb$rel_order(
-    rel13,
+  rel13 <- duckdb$rel_order(
+    rel12,
     list(duckdb$expr_reference("___row_number_x"), duckdb$expr_reference("___row_number_y"))
   )
   "union_all"
-  rel15 <- duckdb$rel_project(
-    rel14,
+  rel14 <- duckdb$rel_project(
+    rel13,
     list(
       {
         tmp_expr <- duckdb$expr_reference("a")
@@ -16206,8 +15016,8 @@ test_that("relational symdiff() order-preserving", {
     )
   )
   "distinct"
-  rel16 <- duckdb$rel_project(
-    rel15,
+  rel15 <- duckdb$rel_project(
+    rel14,
     list(
       {
         tmp_expr <- duckdb$expr_reference("a")
@@ -16227,8 +15037,8 @@ test_that("relational symdiff() order-preserving", {
     )
   )
   "distinct"
-  rel17 <- duckdb$rel_project(
-    rel16,
+  rel16 <- duckdb$rel_project(
+    rel15,
     list(
       {
         tmp_expr <- duckdb$expr_reference("a")
@@ -16266,27 +15076,17 @@ test_that("relational symdiff() order-preserving", {
     )
   )
   "distinct"
-  rel18 <- duckdb$rel_filter(
-    rel17,
+  rel17 <- duckdb$rel_filter(
+    rel16,
     list(
-      duckdb$expr_function(
-        "==",
-        list(
-          duckdb$expr_reference("___row_number_by"),
-          if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(1L, experimental = experimental)
-          } else {
-            duckdb$expr_constant(1L)
-          }
-        )
-      )
+      duckdb$expr_comparison("==", list(duckdb$expr_reference("___row_number_by"), duckdb$expr_constant(1L)))
     )
   )
   "distinct"
-  rel19 <- duckdb$rel_order(rel18, list(duckdb$expr_reference("___row_number")))
+  rel18 <- duckdb$rel_order(rel17, list(duckdb$expr_reference("___row_number")))
   "distinct"
-  rel20 <- duckdb$rel_project(
-    rel19,
+  rel19 <- duckdb$rel_project(
+    rel18,
     list(
       {
         tmp_expr <- duckdb$expr_reference("a")
@@ -16300,11 +15100,11 @@ test_that("relational symdiff() order-preserving", {
       }
     )
   )
-  rel20
-  out <- duckdb$rel_to_altrep(rel20)
+  rel19
+  out <- duckdb$rel_to_altrep(rel19)
   expect_identical(
     out,
-    data.frame(a = c(1L, 5L), b = c(2, 2))
+    data.frame(a = c(1L, 5L), b = 2)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -16316,15 +15116,14 @@ test_that("relational symdiff() order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = 1:4, b = rep(2, 4L))
+  df1 <- data.frame(a = 1:4, b = 2)
 
   "symdiff"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
-  df2 <- data.frame(a = 2:5, b = rep(2, 4L))
+  rel1 <- duckdb$rel_from_df(con, df1)
+  df2 <- data.frame(a = 2:5, b = 2)
 
   "symdiff"
-  rel2 <- duckdb$rel_from_df(con, df2, experimental = experimental)
+  rel2 <- duckdb$rel_from_df(con, df2)
   "symdiff"
   rel3 <- duckdb$rel_set_symdiff(rel1, rel2)
   "arrange"
@@ -16333,7 +15132,7 @@ test_that("relational symdiff() order-enforcing", {
   out <- duckdb$rel_to_altrep(rel4)
   expect_identical(
     out,
-    data.frame(a = c(1L, 5L), b = c(2, 2))
+    data.frame(a = c(1L, 5L), b = 2)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -16345,12 +15144,11 @@ test_that("relational tally() order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(DBI::dbExecute(con, 'CREATE MACRO "n"() AS CAST(COUNT(*) AS int32)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "summarise"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "summarise"
   rel2 <- duckdb$rel_aggregate(
     rel1,
@@ -16381,12 +15179,11 @@ test_that("relational tally() order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
   invisible(DBI::dbExecute(con, 'CREATE MACRO "n"() AS CAST(COUNT(*) AS int32)'))
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "summarise"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "summarise"
   rel2 <- duckdb$rel_aggregate(
     rel1,
@@ -16419,34 +15216,49 @@ test_that("relational transmute(c = a + 1) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "transmute"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "transmute"
   rel2 <- duckdb$rel_project(
     rel1,
     list(
-      c = {
-        tmp_expr <- duckdb$expr_function(
-          "+",
-          list(
-            duckdb$expr_reference("a"),
-            if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-              duckdb$expr_constant(1, experimental = experimental)
-            } else {
-              duckdb$expr_constant(1)
-            }
-          )
-        )
+      {
+        tmp_expr <- duckdb$expr_reference("a")
+        duckdb$expr_set_alias(tmp_expr, "a")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("b")
+        duckdb$expr_set_alias(tmp_expr, "b")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("g")
+        duckdb$expr_set_alias(tmp_expr, "g")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_function("+", list(duckdb$expr_reference("a"), duckdb$expr_constant(1)))
         duckdb$expr_set_alias(tmp_expr, "c")
         tmp_expr
       }
     )
   )
-  rel2
-  out <- duckdb$rel_to_altrep(rel2)
+  "transmute"
+  rel3 <- duckdb$rel_project(
+    rel2,
+    list(
+      {
+        tmp_expr <- duckdb$expr_reference("c")
+        duckdb$expr_set_alias(tmp_expr, "c")
+        tmp_expr
+      }
+    )
+  )
+  rel3
+  out <- duckdb$rel_to_altrep(rel3)
   expect_identical(
     out,
     data.frame(c = seq(2, 7, by = 1))
@@ -16459,24 +15271,49 @@ test_that("relational transmute(row = a) order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "transmute"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "transmute"
   rel2 <- duckdb$rel_project(
     rel1,
     list(
-      row = {
+      {
+        tmp_expr <- duckdb$expr_reference("a")
+        duckdb$expr_set_alias(tmp_expr, "a")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("b")
+        duckdb$expr_set_alias(tmp_expr, "b")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("g")
+        duckdb$expr_set_alias(tmp_expr, "g")
+        tmp_expr
+      },
+      {
         tmp_expr <- duckdb$expr_reference("a")
         duckdb$expr_set_alias(tmp_expr, "row")
         tmp_expr
       }
     )
   )
-  rel2
-  out <- duckdb$rel_to_altrep(rel2)
+  "transmute"
+  rel3 <- duckdb$rel_project(
+    rel2,
+    list(
+      {
+        tmp_expr <- duckdb$expr_reference("row")
+        duckdb$expr_set_alias(tmp_expr, "row")
+        tmp_expr
+      }
+    )
+  )
+  rel3
+  out <- duckdb$rel_to_altrep(rel3)
   expect_identical(
     out,
     data.frame(row = seq(1, 6, by = 1))
@@ -16491,36 +15328,51 @@ test_that("relational transmute(c = a + 1) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "transmute"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "transmute"
   rel2 <- duckdb$rel_project(
     rel1,
     list(
-      c = {
-        tmp_expr <- duckdb$expr_function(
-          "+",
-          list(
-            duckdb$expr_reference("a"),
-            if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-              duckdb$expr_constant(1, experimental = experimental)
-            } else {
-              duckdb$expr_constant(1)
-            }
-          )
-        )
+      {
+        tmp_expr <- duckdb$expr_reference("a")
+        duckdb$expr_set_alias(tmp_expr, "a")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("b")
+        duckdb$expr_set_alias(tmp_expr, "b")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("g")
+        duckdb$expr_set_alias(tmp_expr, "g")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_function("+", list(duckdb$expr_reference("a"), duckdb$expr_constant(1)))
+        duckdb$expr_set_alias(tmp_expr, "c")
+        tmp_expr
+      }
+    )
+  )
+  "transmute"
+  rel3 <- duckdb$rel_project(
+    rel2,
+    list(
+      {
+        tmp_expr <- duckdb$expr_reference("c")
         duckdb$expr_set_alias(tmp_expr, "c")
         tmp_expr
       }
     )
   )
   "arrange"
-  rel3 <- duckdb$rel_order(rel2, list(duckdb$expr_reference("c")))
-  rel3
-  out <- duckdb$rel_to_altrep(rel3)
+  rel4 <- duckdb$rel_order(rel3, list(duckdb$expr_reference("c")))
+  rel4
+  out <- duckdb$rel_to_altrep(rel4)
   expect_identical(
     out,
     data.frame(c = seq(2, 7, by = 1))
@@ -16533,26 +15385,51 @@ test_that("relational transmute(row = a) order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = seq(1, 6, by = 1), b = rep(2, 6L), g = c(1L, 2L, 2L, 3L, 3L, 3L))
+  df1 <- data.frame(a = seq(1, 6, by = 1), b = 2, g = c(1L, 2L, 2L, 3L, 3L, 3L))
 
   "transmute"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
+  rel1 <- duckdb$rel_from_df(con, df1)
   "transmute"
   rel2 <- duckdb$rel_project(
     rel1,
     list(
-      row = {
+      {
+        tmp_expr <- duckdb$expr_reference("a")
+        duckdb$expr_set_alias(tmp_expr, "a")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("b")
+        duckdb$expr_set_alias(tmp_expr, "b")
+        tmp_expr
+      },
+      {
+        tmp_expr <- duckdb$expr_reference("g")
+        duckdb$expr_set_alias(tmp_expr, "g")
+        tmp_expr
+      },
+      {
         tmp_expr <- duckdb$expr_reference("a")
         duckdb$expr_set_alias(tmp_expr, "row")
         tmp_expr
       }
     )
   )
+  "transmute"
+  rel3 <- duckdb$rel_project(
+    rel2,
+    list(
+      {
+        tmp_expr <- duckdb$expr_reference("row")
+        duckdb$expr_set_alias(tmp_expr, "row")
+        tmp_expr
+      }
+    )
+  )
   "arrange"
-  rel3 <- duckdb$rel_order(rel2, list(duckdb$expr_reference("row")))
-  rel3
-  out <- duckdb$rel_to_altrep(rel3)
+  rel4 <- duckdb$rel_order(rel3, list(duckdb$expr_reference("row")))
+  rel4
+  out <- duckdb$rel_to_altrep(rel4)
   expect_identical(
     out,
     data.frame(row = seq(1, 6, by = 1))
@@ -16567,17 +15444,14 @@ test_that("relational union() order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  invisible(duckdb$rapi_load_rfuns(drv@database_ref))
-  invisible(DBI::dbExecute(con, 'CREATE MACRO "=="(x, y) AS "r_base::=="(x, y)'))
-  df1 <- data.frame(a = 1:4, b = rep(2, 4L))
+  df1 <- data.frame(a = 1:4, b = 2)
 
   "union_all"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
-  df2 <- data.frame(a = 2:5, b = rep(2, 4L))
+  rel1 <- duckdb$rel_from_df(con, df1)
+  df2 <- data.frame(a = 2:5, b = 2)
 
   "union_all"
-  rel2 <- duckdb$rel_from_df(con, df2, experimental = experimental)
+  rel2 <- duckdb$rel_from_df(con, df2)
   "union_all"
   rel3 <- duckdb$rel_project(
     rel1,
@@ -16598,11 +15472,7 @@ test_that("relational union() order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(NA_integer_, experimental = experimental)
-        } else {
-          duckdb$expr_constant(NA_integer_)
-        }
+        tmp_expr <- duckdb$expr_constant(NA_integer_)
         duckdb$expr_set_alias(tmp_expr, "___row_number_y")
         tmp_expr
       }
@@ -16623,11 +15493,7 @@ test_that("relational union() order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(NA_integer_, experimental = experimental)
-        } else {
-          duckdb$expr_constant(NA_integer_)
-        }
+        tmp_expr <- duckdb$expr_constant(NA_integer_)
         duckdb$expr_set_alias(tmp_expr, "___row_number_x")
         tmp_expr
       },
@@ -16725,17 +15591,7 @@ test_that("relational union() order-preserving", {
   rel10 <- duckdb$rel_filter(
     rel9,
     list(
-      duckdb$expr_function(
-        "==",
-        list(
-          duckdb$expr_reference("___row_number_by"),
-          if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-            duckdb$expr_constant(1L, experimental = experimental)
-          } else {
-            duckdb$expr_constant(1L)
-          }
-        )
-      )
+      duckdb$expr_comparison("==", list(duckdb$expr_reference("___row_number_by"), duckdb$expr_constant(1L)))
     )
   )
   "distinct"
@@ -16760,7 +15616,7 @@ test_that("relational union() order-preserving", {
   out <- duckdb$rel_to_altrep(rel12)
   expect_identical(
     out,
-    data.frame(a = 1:5, b = rep(2, 5L))
+    data.frame(a = 1:5, b = 2)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -16772,15 +15628,14 @@ test_that("relational union() order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = 1:4, b = rep(2, 4L))
+  df1 <- data.frame(a = 1:4, b = 2)
 
   "union_all"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
-  df2 <- data.frame(a = 2:5, b = rep(2, 4L))
+  rel1 <- duckdb$rel_from_df(con, df1)
+  df2 <- data.frame(a = 2:5, b = 2)
 
   "union_all"
-  rel2 <- duckdb$rel_from_df(con, df2, experimental = experimental)
+  rel2 <- duckdb$rel_from_df(con, df2)
   "union_all"
   rel3 <- duckdb$rel_union_all(rel1, rel2)
   "distinct"
@@ -16791,7 +15646,7 @@ test_that("relational union() order-enforcing", {
   out <- duckdb$rel_to_altrep(rel5)
   expect_identical(
     out,
-    data.frame(a = 1:5, b = rep(2, 5L))
+    data.frame(a = 1:5, b = 2)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -16803,15 +15658,14 @@ test_that("relational union_all() order-preserving", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = 1:4, b = rep(2, 4L))
+  df1 <- data.frame(a = 1:4, b = 2)
 
   "union_all"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
-  df2 <- data.frame(a = 2:5, b = rep(2, 4L))
+  rel1 <- duckdb$rel_from_df(con, df1)
+  df2 <- data.frame(a = 2:5, b = 2)
 
   "union_all"
-  rel2 <- duckdb$rel_from_df(con, df2, experimental = experimental)
+  rel2 <- duckdb$rel_from_df(con, df2)
   "union_all"
   rel3 <- duckdb$rel_project(
     rel1,
@@ -16832,11 +15686,7 @@ test_that("relational union_all() order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(NA_integer_, experimental = experimental)
-        } else {
-          duckdb$expr_constant(NA_integer_)
-        }
+        tmp_expr <- duckdb$expr_constant(NA_integer_)
         duckdb$expr_set_alias(tmp_expr, "___row_number_y")
         tmp_expr
       }
@@ -16857,11 +15707,7 @@ test_that("relational union_all() order-preserving", {
         tmp_expr
       },
       {
-        tmp_expr <- if ("experimental" %in% names(formals(duckdb$expr_constant))) {
-          duckdb$expr_constant(NA_integer_, experimental = experimental)
-        } else {
-          duckdb$expr_constant(NA_integer_)
-        }
+        tmp_expr <- duckdb$expr_constant(NA_integer_)
         duckdb$expr_set_alias(tmp_expr, "___row_number_x")
         tmp_expr
       },
@@ -16899,7 +15745,7 @@ test_that("relational union_all() order-preserving", {
   out <- duckdb$rel_to_altrep(rel7)
   expect_identical(
     out,
-    data.frame(a = c(1L, 2L, 3L, 4L, 2L, 3L, 4L, 5L), b = rep(2, 8L))
+    data.frame(a = c(1L, 2L, 3L, 4L, 2L, 3L, 4L, 5L), b = 2)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })
@@ -16911,15 +15757,14 @@ test_that("relational union_all() order-enforcing", {
   duckdb <- asNamespace("duckdb")
   drv <- duckdb::duckdb()
   con <- DBI::dbConnect(drv)
-  experimental <- FALSE
-  df1 <- data.frame(a = 1:4, b = rep(2, 4L))
+  df1 <- data.frame(a = 1:4, b = 2)
 
   "union_all"
-  rel1 <- duckdb$rel_from_df(con, df1, experimental = experimental)
-  df2 <- data.frame(a = 2:5, b = rep(2, 4L))
+  rel1 <- duckdb$rel_from_df(con, df1)
+  df2 <- data.frame(a = 2:5, b = 2)
 
   "union_all"
-  rel2 <- duckdb$rel_from_df(con, df2, experimental = experimental)
+  rel2 <- duckdb$rel_from_df(con, df2)
   "union_all"
   rel3 <- duckdb$rel_union_all(rel1, rel2)
   "arrange"
@@ -16928,7 +15773,7 @@ test_that("relational union_all() order-enforcing", {
   out <- duckdb$rel_to_altrep(rel4)
   expect_identical(
     out,
-    data.frame(a = c(1L, 2L, 2L, 3L, 3L, 4L, 4L, 5L), b = rep(2, 8L))
+    data.frame(a = c(1L, 2L, 2L, 3L, 3L, 4L, 4L, 5L), b = 2)
   )
   DBI::dbDisconnect(con, shutdown = TRUE)
 })

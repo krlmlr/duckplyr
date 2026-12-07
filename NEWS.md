@@ -1,69 +1,613 @@
 <!-- NEWS.md is maintained by https://fledge.cynkra.com, contributors should not edit this file -->
 
-# duckplyr 0.4.1.9003 (2024-08-20)
+# duckplyr 1.2.2.9002 (2026-12-03)
+
+## Chore
+
+- Auto-update from GitHub Actions (#974).
+
+
+# duckplyr 1.2.2.9001 (2026-11-28)
+
+## Bug fixes
+
+- Correct wording in instructions for enabling fallback logging (#141).
+
+- Improve and test fallback telemetry (#115).
+
+### ci
+
+- Backport kit fixes from `rigraph`, `duckdb-r` and `dm`.
+
+- Forbid reuse of new columns created in `summarize()` (#72, #106).
+
+### ci
+
+- Emit empty package matrix when there are no (rev)deps.
 
 ## Features
 
-  - Detect functions from the duckplyr package (#246).
+- Prefer `cli::cli_abort()` over `stop()` or `rlang::abort()` (#114).
 
-  - New `duckplyr_execute()` to execute configuration queries against the default duckdb connection (#39, #165, #227).
+### ci
 
-  - `as_duckplyr_tibble()` supports dbplyr connections to a duckdb database (#86, #211, #226).
+- Align the `revdep2`, `revdep4` and `revdepx` subsystems with `rigraph`.
+
+- Enable `across()` translation for primitive functions such as `sum()` (#906, #907).
+
+## Chore
+
+- Remove `dplyr_reconstruct()` method (#48).
+
+- Auto-update from GitHub Actions.
+
+  Run: https://github.com/krlmlr/duckplyr/actions/runs/45921665875
+
+- Auto-update from GitHub Actions.
+
+  Run: https://github.com/krlmlr/duckplyr/actions/runs/39884708841
+
+- Auto-update from GitHub Actions.
+
+  Run: https://github.com/krlmlr/duckplyr/actions/runs/36367062553
+
+- `pkg_review()` (#150).
+
+- Remove Copilot setup steps.
+
+- Implement almost all dplyr methods (#105).
+
+- Auto-update from GitHub Actions (#943).
+
+- New `ext_install()`, use rfuns extension to implement equality (#83, #93).
+
+- Auto-update from GitHub Actions (#932).
+
+- Add ccache to `.gitignore` and `.Rbuildignore`.
+
+- Auto-update from GitHub Actions (#913).
+
+- Auto-update from GitHub Actions (#902).
+
+- Auto-update from GitHub Actions (#900).
 
 ## Continuous integration
 
-  - Avoid failures if artifact is missing.
+- Run coverage checks after pkgdown push.
 
-  - Store SHA as artifact.
+- Survive an archived CRAN package, cache revdep compiles (@krlmlr, #952).
 
-  - Move towards external status updates.
+- Fix Windows ARM build.
 
-  - Tweak status workflow.
+- Wrap the commit status update into an action.
 
-  - Use token.
+- Route ccache through one-word compiler wrappers on Unix.
 
-  - Add external workflow to update commit statuses.
+- Name every step and restore the log entry `setup-pandoc` swallows.
 
-  - Avoid manually installing package for pkgdown (#245).
+- Add sharded `revdep2` workflow.
 
-  - Fix fledge (#243).
+- Remove unused pr-commands workflow.
 
-  - Use proper remote repo (#241).
+- Fix continuous benchmark (touchstone) workflow (@krlmlr, #938).
 
-  - Add permissions to fledge workflow (#238).
+- Lock down `format-suggest` egress (audit → block).
 
-  - Fix tests without suggested packages (#236).
+- Run on Ubuntu 26.04.
 
-  - Add permissions to fledge workflow (#235).
+- Align workflows with template.
 
-  - Add permissions to fledge workflow (#234).
+- Update ccache-action reference.
 
-  - Add input to fledge workflow (#233).
+- Bump action version.
 
-  - Use proper token for fledge (#232).
+- Create snapshot update PR against correct branch.
 
-  - Fix fledge workflow (#231).
+- Clarify rationale for not deploying on schedule.
 
-  - Bump version via PR (#230).
+- Only run fledge on pushes to main.
 
-  - Sync with duckdb.
+- Tweak fledge workflow and ccache action.
 
+- Cosmetics.
 
-# duckplyr 0.4.1.9002 (2024-08-16)
+- Bump action versions.
+
+- Install clang-format-21.
+
+- Align fledge workflow.
+
+- Harmonize.
+
+- Ignore failing test with duckdb 1.5.0.
 
 ## Documentation
 
-  - Move to tidyverse (#225).
+- Adopt the shared README rendering configuration (@krlmlr, #955).
+
+- New `fallback_sitrep()` and related functionality for collecting telemetry data (#102, #111).
+
+- Update Plausible analytics snippet (@jeroenjanssens, #910).
+
+## Testing
+
+- Test that `vec_ptype()` does not materialize (#149).
+
+- Scrub volatile factor hashes from snapshots for dev rlang (@krlmlr, #929).
+
+## fledge
+
+- CRAN pre-release v1.2.1.9900 (#928).
+
+- CRAN release v1.2.1 (#898).
+
+## compat
+
+- `as_tbl()` attach finalizer to `lazy_query`, not `tbl`, for compatibility with dbplyr 2.6.0 (#919).
+
+## Uncategorized
+
+- Merge pull request #41 from krlmlr/claude/release-1.2.2.
+
+- Feat(ci): Run R-hub checks on every `cran-*` push, through `rhub-setup` and `rhub-check` actions (cynkra/cynkratemplate#145).
+
+- Feat(ci): Report coverage on pull requests from this repository (cynkra/cynkratemplate#146).
+
+- Ci: Bound every job with `timeout-minutes` (cynkra/cynkratemplate#144).
+
+- Fix(ci): Collect the fleet's workflow fixes after the move to central actions (cynkra/cynkratemplate#139).
+
+- Chore: Drop the last traces of `allow_materialization` from `prudence_parse()`.
+
+- Ci: Pass workflow context through the environment, not into script text (#102).
+
+- Ci: Run all smoke-test checks even when one fails (#97).
+
+- Ci: Apply matrix `env` vars in the workflow, not in custom actions (#95).
+
+- Ci: Link the responsible workflow run in snapshot update PRs (#96).
+
+- Ci: Unify fledge.yaml across cynkratemplate and fledge (#86).
 
 
-# duckplyr 0.4.1.9001 (2024-07-13)
+# duckplyr 1.2.2.9000 (2026-10-25)
 
-  - Merge branch 'cran-0.4.1'.
+## fledge
+
+- CRAN pre-release v1.2.1.9900 (#928).
+
+## Compatibility
+
+- `as_tbl()` attaches finalizer to `lazy_query`, not `tbl`, for compatibility with dbplyr 2.6.0 (#919).
+
+## Bug fixes
+
+- Correct wording in instructions for enabling fallback logging (#141).
+
+- Improve and test fallback telemetry (#115).
+
+- Forbid reuse of new columns created in `summarize()` (#72, #106).
+
+### ci
+
+- Backport kit fixes from `rigraph`, `duckdb-r` and `dm`.
+
+- Emit empty package matrix when there are no (rev)deps.
+
+## Features
+
+- Prefer `cli::cli_abort()` over `stop()` or `rlang::abort()` (#114).
+
+- Enable `across()` translation for primitive functions such as `sum()` (#906, #907).
+
+### ci
+
+- Align the `revdep2`, `revdep4` and `revdepx` subsystems with `rigraph`.
+
+## Chore
+
+- Auto-update from GitHub Actions (#964).
+
+- Auto-update from GitHub Actions.
+
+  Run: https://github.com/krlmlr/duckplyr/actions/runs/36367062553
+
+- `pkg_review()` (#150).
+
+- Remove Copilot setup steps.
+
+- Implement almost all dplyr methods (#105).
+
+- Auto-update from GitHub Actions (#943).
+
+- New `ext_install()`, use rfuns extension to implement equality (#83, #93).
+
+- Auto-update from GitHub Actions (#932).
+
+## Continuous integration
+
+- Run coverage checks after pkgdown push.
+
+- Survive an archived CRAN package, cache revdep compiles (@krlmlr, #952).
+
+- Fix Windows ARM build.
+
+- Wrap the commit status update into an action.
+
+- Route ccache through one-word compiler wrappers on Unix.
+
+- Name every step and restore the log entry `setup-pandoc` swallows.
+
+- Add sharded `revdep2` workflow.
+
+- Remove unused pr-commands workflow.
+
+- Fix continuous benchmark (touchstone) workflow (@krlmlr, #938).
+
+- Lock down `format-suggest` egress (audit → block).
+
+- Run on Ubuntu 26.04.
+
+- Align workflows with template.
+
+## Documentation
+
+- Adopt the shared README rendering configuration (@krlmlr, #955).
+
+- New `fallback_sitrep()` and related functionality for collecting telemetry data (#102, #111).
+
+- Update Plausible analytics snippet (@jeroenjanssens, #910).
+
+## Testing
+
+- Test that `vec_ptype()` does not materialize (#149).
+
+## Uncategorized
+
+- Feat(ci): Run R-hub checks on every `cran-*` push, through `rhub-setup` and `rhub-check` actions (cynkra/cynkratemplate#145).
+
+- Feat(ci): Report coverage on pull requests from this repository (cynkra/cynkratemplate#146).
+
+- Ci: Bound every job with `timeout-minutes` (cynkra/cynkratemplate#144).
+
+- Fix(ci): Collect the fleet's workflow fixes after the move to central actions (cynkra/cynkratemplate#139).
+
+- Chore: Drop the last traces of `allow_materialization` from `prudence_parse()`.
+
+- Ci: Pass workflow context through the environment, not into script text (#102).
+
+- Ci: Run all smoke-test checks even when one fails (#97).
+
+- Ci: Apply matrix `env` vars in the workflow, not in custom actions (#95).
+
+- Ci: Link the responsible workflow run in snapshot update PRs (#96).
 
 
-# duckplyr 0.4.1.9000 (2024-07-12)
 
-  - Merge branch 'cran-0.4.1'.
+# duckplyr 1.2.2 (2026-10-22)
+
+## Features
+
+- duckplyr now works with duckdb 2.0.0. It refuses to load with duckdb 3.0.0 or later and asks to upgrade duckplyr instead.
+
+
+# duckplyr 1.2.1 (2026-03-09)
+
+## Bug fixes
+
+- Filter write-only options before passing to read functions in `compute_parquet()` and `compute_csv()` (#886, #887).
+
+## Continuous integration
+
+- Fix failing test on macos (@joakimlinde, #888).
+
+
+# duckplyr 1.2.0 (2026-02-24)
+
+## Features
+
+- Establish compatibility with dplyr 1.2.0, this is now the minimum required version.
+
+- New `read_tbl_duckdb()` reads a table from a DuckDB database file by attaching it to the default connection (#414, #828).
+
+  ``` r
+  db_path <- tempfile(fileext = ".duckdb")
+  con <- DBI::dbConnect(duckdb::duckdb(), db_path)
+  DBI::dbWriteTable(con, "my_table", data.frame(x = 1:5, y = letters[1:5]))
+  DBI::dbDisconnect(con)
+
+  read_tbl_duckdb(db_path, "my_table") |>
+    filter(x > 2)
+
+  unlink(db_path)
+  ```
+
+- `first()`, `last()`, `nth()`, `round()`, and `n()` inside `mutate(.by = ...)` are now translated directly to DuckDB (#626, #854).
+
+  ``` r
+  duckdb_tibble(g = c("a", "a", "b", "b", "b"), x = c(10, 20, 30, 40, 50), .prudence = "stingy") |>
+    summarise(.by = g, first_x = first(x), last_x = last(x), second_x = nth(x, 2))
+
+  duckdb_tibble(g = c("a", "a", "b", "b"), x = 1:4, .prudence = "stingy") |>
+    mutate(count = n(), .by = g)
+  ```
+
+- `compute_parquet()` and `compute_csv()` now accept an `options` argument to pass format-specific settings to the underlying DuckDB operation and also applies them when reading back the data (#729, #821).
+
+  ``` r
+  df <- duckdb_tibble(x = 1:3, y = c("a", "b", "c"), .prudence = "stingy")
+  path <- tempfile(fileext = ".parquet")
+  compute_parquet(df, path, options = list(compression = "zstd"))
+  ```
+
+- `compute_parquet()` and `compute_csv()` are now generic S3 functions, making it easier to add methods for custom classes (#746, #818).
+
+- Functions with named arguments are now translated to DuckDB (#822).
+
+  ``` r
+  duckdb_tibble(x = c(1.23, 4.56, 7.89), .prudence = "stingy") |>
+    mutate(y = round(x, digits = 1L))
+  ```
+
+- `transmute()` can now reference new variables created within the same call (#796, #819).
+
+  ``` r
+  duckdb_tibble(x = 1:3, .prudence = "stingy") |>
+    transmute(y = x * 2, z = y + 10)
+  ```
+
+- Add experimental translation for `filter_out()` (#869, #870).
+
+  ``` r
+  duckdb_tibble(x = 1:3, .prudence = "stingy") |>
+    filter_out(x > 2)
+  ```
+
+
+## Documentation
+
+- Document `row.names` incompatibility (#603, #825).
+
+- Add examples for specifying CSV column types by name (#775, #820).
+
+- Add superseded lifecycle badge to `transmute()` documentation (#364, #824).
+
+- Add blog post to pkgdown config (#612, #827).
+
+- Review contributing guide (#657).
+
+## Chore
+
+- Align internal tests with dplyr 1.2.0 (#863).
+
+- Migrate from deprecated qs to qs2 (#846, #847).
+
+- Format code with air.
+
+
+# duckplyr 1.1.3 (2025-11-04)
+
+## Features
+
+- `read_file_duckdb()` only wraps `path` into a list if the length is not equal to one, to support `read_stat()`.
+
+## Continuous integration
+
+- Avoid example failing in R 4.2 and older.
+
+## Documentation
+
+- Add "Supported by Posit" badge.
+
+
+# duckplyr 1.1.2 (2025-09-17)
+
+## Features
+
+- Fully support `dd::...()` syntax (#795).
+
+- Threshold for `prudence = "thrifty"` is reduced to 1000 cells when the data comes from a remote data source.
+
+- Support named arguments for `dd::...()` functions.
+
+## Performance
+
+- Generate a more balanced expresion when translating `%in%` to avoid performance problems in duckdb v1.4.0.
+
+
+# duckplyr 1.1.1 (2025-07-29)
+
+## Chore
+
+- Fix CRAN failure with `_R_CHECK_THINGS_IN_OTHER_DIRS_=true`.
+
+
+# duckplyr 1.1.0 (2025-05-08)
+
+This release improves compatibility with dbplyr and DuckDB.
+See `vignette("duckdb")` for details.
+
+## Features
+
+- Pass functions prefixed with `dd$` directly to DuckDB, e.g., `dd$ROW()` will be translated as DuckDB's `ROW()` function (#658).
+
+- New `as_tbl()` to convert to a dbplyr tbl object (#634, #685).
+
+- Register Ark methods for Positron's "Variables" pane (@DavisVaughan, #661, #678). DuckDB tibbles are no longer displayed as data frames in the "Variables" pane due to a limitation in Positron. Use `collect()` to convert them to data frames if you rely on the viewer functionality.
+
+- Translate `n_distinct()` as macro with support for `na.rm = TRUE` (@joakimlinde, #572, #655).
+
+- Translate `coalesce()`.
+
+- `compute()` does not have a fallback, failures are reported to the client (#637).
+
+- Implement `slice_head()` (#640).
+
+## Bug fixes
+
+- Set functions like `union()` no longer trigger materialization (#654, #692).
+
+- Joins no longer materialize the input data when the package is used with `methods_overwrite()` or `library(duckplyr)` (#641).
+
+- Correct formatting for controlled fallbacks with `Sys.setenv(DUCKPLYR_FALLBACK_INFO = TRUE)`.
+
+## Chore
+
+- Bump duckdb and pillar dependencies.
+
+- Use roxyglobals from CRAN rather than GitHub (@andreranza, #659).
+
+- Bring tools and patch up to date (@joakimlinde, #647).
+
+- Internal `rel_to_df()` needs `prudence` argument (#644).
+
+- Fix sync scripts and add reproducible code (#639).
+
+- Check loadability of extensions in test (#636).
+
+## Documentation
+
+- Document `slice_head()` as supported.
+
+- Add Posit's ROR ID (#592).
+
+- Add `vignette("duckdb")` (#690).
+
+- Add experimental badge.
+
+- Verbose `conflict_prefer()` (#667, #684).
+
+- Typos + clarification edits to "large" vignette (@mine-cetinkaya-rundel, #665).
+
+## Testing
+
+- Skip tests using `grep()` or `sub()` on CRAN.
+
+
+# duckplyr 1.0.1 (2025-02-21)
+
+## Bug fixes
+
+- Check if extensions can be loaded before running examples and vignettes (#620).
+
+- Show source of error if data frame cannot be converted to duck frame (#614).
+
+- Correct formatting for controlled fallbacks with `Sys.setenv(DUCKPLYR_FALLBACK_INFO = TRUE)`
+
+## Chore
+
+- Require duckdb \>= 1.2.0 (#619).
+
+- Break this version with duckdb 2.0.0 (#623).
+
+## Documentation
+
+- Separate `?compute_parquet` and `?compute_csv` (#610, #622).
+
+- Italicize book title in README (@wibeasley, #607).
+
+- Fix typo in `filter(.by = ...)` error message (@maelle, #611).
+
+- Fix link in documentation (#600, #601).
+
+
+# duckplyr 1.0.0 (2025-02-02)
+
+## Features
+
+### Large data
+
+- Improved support for handling large data from files and S3: ingestion with `read_parquet_duckdb()` and others, and materialization with `as_duckdb_tibble()`, `compute.duckplyr_df()` and `compute_file()`. See `vignette("large")` for details.
+
+- Control automatic materialization of duckplyr frames with the new `prudence` argument to `as_duckdb_tibble()`, `duckdb_tibble()`, `compute.duckplyr_df()` and `compute_file()`. See `vignette("prudence")` for details.
+
+### New functions
+
+- `read_csv_duckdb()` and others, deprecating `duckplyr_df_from_csv()` and `df_from_csv()` (#210, #396, #459).
+
+- `read_sql_duckdb()` (experimental) to run SQL queries against the default DuckDB connection and return the result as a duckplyr frame (duckdb/duckdb-r#32, #397).
+
+- `db_exec()` to execute configuration queries against the default duckdb connection (#39, #165, #227, #404, #459).
+
+- `duckdb_tibble()` (#382, #457).
+
+- `as_duckdb_tibble()`, replaces `as_duckplyr_tibble()` and `as_duckplyr_df()` (#383, #457) and supports dbplyr connections to a duckdb database (#86, #211, #226).
+
+- `compute_parquet()` and `compute_csv()`, implement `compute.duckplyr_df()` (#409, #430).
+
+- `fallback_config()` to create a configuration file for the settings that do not affect behavior (#216, #426).
+
+- `is_duckdb_tibble()`, deprecates `is_duckplyr_df()` (#391, #392).
+
+- `last_rel()` to retrieve the last relation object used in materialization (#209, #375).
+
+- Add `"prudent_duckplyr_df"` class that stops automatic materialization and requires `collect()` (#381, #390).
+
+### Translations
+
+- , @lionel-,, Partial support for `across()` in `mutate()` and `summarise()` (#296, #306, #3 @DavisVaughan).
+
+- Implement `na.rm` handling for `sum()`, `min()`, `max()`, `any()` and `all()`, with fallback for window functions (#205, #566).
+
+- Add support for `sub()` and `gsub()` (@toppyy, #420).
+
+- Handle `dplyr::desc()` (#550).
+
+- Avoid forwarding `is.na()` to `is.nan()` to support non-numeric data, avoid checking roundtrip for timestamp data (#482).
+
+- Correctly handle missing values in `if_else()`.
+
+- Limit number of items that can be handled with `%in%` (#319).
+
+- `duckdb_tibble()` checks if columns can be represented in DuckDB (#537).
+
+- Fall back to dplyr when passing `multiple` with joins (#323).
+
+### Error messages
+
+- Improve fallback error message by explicitly materializing (#432, #456).
+
+- Point to the native CSV reader if encountering data frames read with readr (#127, #469).
+
+- Improve `as_duckdb_tibble()` error message for invalid `x` (@maelle, #339).
+
+### Behavior
+
+- Depend on dplyr instead of reexporting all generics (#405). Nothing changes for users in scripts. When using duckplyr in a package, you now also need to import dplyr.
+
+- Fallback logging is now on by default, can be disabled with configuration (#422).
+
+- The default DuckDB connection is now based on a file, the location defaults to a subdirectory of `tempdir()` and can be controlled with the `DUCKPLYR_TEMP_DIR` environment variable (#439, #448, #561).
+
+- `collect()` returns a tibble (#438, #447).
+
+- `explain()` returns the input, invisibly (#331).
+
+## Bug fixes
+
+- Compute ptype only for join columns in a safe way without materialization, not for the entire data frame (#289).
+
+- Internal `expr_scrub()` (used for telemetry) can handle function-definitions (@toppyy, #268, #271).
+
+- Harden telemetry code against invalid arguments (#321).
+
+## Documentation
+
+- New articles: `vignette("large")`, `vignette("prudence")`, `vignette("fallback")`, `vignette("limits")`, `vignette("developers")`, `vignette("telemetry")` (#207, #504).
+
+- New `flights_df()` used instead of `palmerpenguins::penguins` (#408).
+
+- Move to the tidyverse GitHub organization, new repository URL <https://github.com/tidyverse/duckplyr/> (#225).
+
+- Avoid base pipe in examples for compatibility with R 4.0.0 (#463, #466).
+
+## Performance
+
+- Comparison expressions are translated in a way that allows them to be pushed down to Parquet (@toppyy, #270).
+
+- Printing a duckplyr frame no longer materializes (#255, #378).
+
+- Prefer `vctrs::new_data_frame()` over `tibble()` (#500).
 
 
 # duckplyr 0.4.1 (2024-07-11)
@@ -110,7 +654,7 @@
 - Require fallback if the result contains duplicate column names when ignoring case.
 - `row_number()` returns integer.
 - `is.na(NaN)` is `TRUE`.
-- `summarise(count = n(), count = n())` creates only one column named `count`.
+- `named `count`, summarise(count = n(), count = n())` creates only one colum.
 - Correct wording in instructions for enabling fallback logging (@TimTaylor, #141).
 
 ## Chore
@@ -146,8 +690,8 @@
 
 ## Bug fixes
 
-- Forbid reuse of new columns created in `summarise()` (#72, #106).
-- `summarise()` no longer restores subclass.
+- , #106), Forbid reuse of new columns created in `summarise()` (#.
+- `no longer restores subclass, summarise().
 - Disambiguate computation of `log10()` and `log()`.
 - Fix division by zero for positive and negative numbers.
 
@@ -227,7 +771,7 @@
 
 ## Bug fixes
 
-- `summarise()` keeps `"duckplyr_df"` class (#63, #64).
+- `, #64), summarise()` keeps `"duckplyr_df"` class (#.
 
 - Fix compatibility with duckdb \>= 0.9.1.
 

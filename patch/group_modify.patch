@@ -1,5 +1,4 @@
 diff --git b/R/group_modify.R a/R/group_modify.R
-index 7412e9eb..5beed737 100644
 --- b/R/group_modify.R
 +++ a/R/group_modify.R
 @@ -1,6 +1,11 @@
@@ -12,11 +11,11 @@ index 7412e9eb..5beed737 100644
 +  }
 +
    # Our implementation
-   rel_try(
+   duckplyr_error <- rel_try(NULL,
      # Always fall back to dplyr
-@@ -12,7 +17,7 @@ group_modify.duckplyr_df <- function(.data, .f, ..., .keep = FALSE, keep = depre
+@@ -14,7 +19,7 @@ group_modify.duckplyr_df <- function(.data, .f, ..., .keep = FALSE, keep = depre
+   check_prudence(.data, duckplyr_error)
  
-   # dplyr forward
    group_modify <- dplyr$group_modify.data.frame
 -  out <- group_modify(.data, .f, ..., .keep = .keep, keep = keep)
 +  out <- group_modify(.data, .f, ..., .keep = .keep)

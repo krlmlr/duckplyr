@@ -2,14 +2,16 @@
 #' @export
 rows_delete.duckplyr_df <- function(x, y, by = NULL, ..., unmatched = c("error", "ignore"), copy = FALSE, in_place = FALSE) {
   # Our implementation
-  rel_try(
-    "No relational implementation for rows_delete()" = TRUE,
+  duckplyr_error <- rel_try(NULL,
+    "No relational implementation for {.code rows_delete()}" = TRUE,
     {
       return(out)
     }
   )
 
   # dplyr forward
+  check_prudence(x, duckplyr_error)
+
   rows_delete <- dplyr$rows_delete.data.frame
   out <- rows_delete(x, y, by, ..., unmatched = unmatched, copy = copy, in_place = in_place)
   return(out)
@@ -40,8 +42,14 @@ rows_delete.duckplyr_df <- function(x, y, by = NULL, ..., unmatched = c("error",
 
   extra <- setdiff(names(y), names(y_key))
   if (!is_empty(extra)) {
-    message <- glue("Ignoring extra `y` columns: ", commas(tick_if_needed(extra)))
-    inform(message, class = c("dplyr_message_delete_extra_cols", "dplyr_message"))
+    message <- glue(
+      "Ignoring extra `y` columns: ",
+      commas(tick_if_needed(extra))
+    )
+    inform(
+      message,
+      class = c("dplyr_message_delete_extra_cols", "dplyr_message")
+    )
   }
 
   loc <- vec_match(x_key, y_key)
@@ -55,8 +63,8 @@ rows_delete.duckplyr_df <- function(x, y, by = NULL, ..., unmatched = c("error",
 duckplyr_rows_delete <- function(x, y, ...) {
   try_fetch(
     {
-      x <- as_duckplyr_df(x)
-      y <- as_duckplyr_df(y)
+      x <- as_duckplyr_df_impl(x)
+      y <- as_duckplyr_df_impl(y)
     },
     error = function(e) {
       testthat::skip(conditionMessage(e))

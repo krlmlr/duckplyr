@@ -1,23 +1,43 @@
 
-<!-- README.md and index.md are generated from README.Rmd. Please edit that file. -->
+<!-- README.md and index.md are generated from README.Rmd.
+     Edit that file and render it the usual way: rmarkdown::render(), devtools::build_readme(), or the Knit button.
+     The cynkratemplate package must be installed; it supplies the output format. -->
 
 # duckplyr <a href="https://duckplyr.tidyverse.org"><img src="man/figures/logo.png" align="right" height="138" /></a>
 
 <!-- badges: start -->
 
-[![Lifecycle:
-experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
+[![Lifecycle: stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](https://lifecycle.r-lib.org/articles/stages.html#stable)
 [![R-CMD-check](https://github.com/tidyverse/duckplyr/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/tidyverse/duckplyr/actions/workflows/R-CMD-check.yaml)
+[![Codecov test coverage](https://codecov.io/gh/tidyverse/duckplyr/graph/badge.svg)](https://app.codecov.io/gh/tidyverse/duckplyr)
 <!-- badges: end -->
 
-The goal of the duckplyr R package is to provide a drop-in replacement
-for [dplyr](https://dplyr.tidyverse.org/) that uses
-[DuckDB](https://duckdb.org/) as a backend for fast operation. DuckDB is
-an in-process OLAP database management system, dplyr is the grammar of
-data manipulation in the tidyverse.
+> A **drop-in replacement** for dplyr, powered by DuckDB for **speed**.
 
-duckplyr also defines a set of generics that provide a low-level
-implementer’s interface for dplyr’s high-level user interface.
+[dplyr](https://dplyr.tidyverse.org/) is the grammar of data manipulation in the tidyverse.
+The duckplyr package will run all of your existing dplyr code with identical results,
+using [DuckDB](https://duckdb.org/) where possible to compute the results faster.
+In addition, you can analyze larger-than-memory datasets straight from files on your disk or from the web.
+
+If you are new to dplyr,
+the best place to start is the [data transformation chapter](https://r4ds.hadley.nz/data-transform) in *R for Data Science*.
+
+## Goals and non-goals
+
+duckplyr aims to:
+
+- Run all existing dplyr code with identical results, using exactly the same syntax and semantics.
+- Compute those results with DuckDB wherever it can, for speed.
+- Fall back to dplyr whenever DuckDB cannot handle an operation, function or data type, so that a pipeline never breaks.
+- Analyze larger-than-memory data straight from Parquet, CSV and JSON files on disk or on the web.
+- Keep automatic materialization under control, so that a large intermediate result does not silently fill memory.
+
+It is explicitly not trying to:
+
+- Generate SQL, or target database engines other than DuckDB: DuckDB's relational interface is used directly.
+- Preserve dplyr's row order by default: DuckDB does not guarantee order stability, so ordering is opt-in via `DUCKPLYR_OUTPUT_ORDER`.
+- Cover DuckDB functions with no R equivalent in the translation layer: the experimental [`as_tbl()`](https://duckplyr.tidyverse.org/reference/as_tbl.html) and `dd$fun()` escape hatches do that.
+- Upload anything by itself: fallback reports are collected locally by default, and uploading is opt-in.
 
 ## Installation
 
@@ -27,8 +47,7 @@ Install duckplyr from CRAN with:
 install.packages("duckplyr")
 ```
 
-You can also install the development version of duckplyr from
-R-universe:
+You can also install the development version of duckplyr from [R-universe](https://tidyverse.r-universe.dev/builds):
 
 ``` r
 install.packages("duckplyr", repos = c("https://tidyverse.r-universe.dev", "https://cloud.r-project.org"))
@@ -37,103 +56,222 @@ install.packages("duckplyr", repos = c("https://tidyverse.r-universe.dev", "http
 Or from [GitHub](https://github.com/) with:
 
 ``` r
-# install.packages("pak", repos = sprintf("https://r-lib.github.io/p/pak/stable/%s/%s/%s", .Platform$pkgType, R.Version()$os, R.Version()$arch))
+# install.packages("pak")
 pak::pak("tidyverse/duckplyr")
 ```
 
-## Examples
+## Drop-in replacement for dplyr
+
+Calling [`library(duckplyr)`](https://duckplyr.tidyverse.org) overwrites dplyr methods, enabling duckplyr for the entire session.
 
 ``` r
 library(conflicted)
-library(dplyr)
-conflict_prefer("filter", "dplyr")
-#> [conflicted] Will prefer dplyr::filter over any
-#> other package.
+library(duckplyr)
+#> Loading required package: dplyr
+#> ✔ Overwriting dplyr methods with duckplyr methods.
+#> ℹ Turn off with `duckplyr::methods_restore()`.
 ```
-
-There are two ways to use duckplyr.
-
-1.  To enable duckplyr for individual data frames, use
-    `duckplyr::as_duckplyr_tibble()` as the first step in your pipe,
-    without attaching the package.
-2.  By calling `library(duckplyr)`, it overwrites dplyr methods and is
-    automatically enabled for the entire session without having to call
-    `as_duckplyr_tibble()`. To turn this off, call `methods_restore()`.
-
-The examples below illustrate both methods. See also the companion [demo
-repository](https://github.com/Tmonster/duckplyr_demo) for a use case
-with a large dataset.
-
-### Usage for individual data frames
-
-This example illustrates usage of duckplyr for individual data frames.
-
-Use `duckplyr::as_duckplyr_tibble()` to enable processing with duckdb:
 
 ``` r
-out <-
-  palmerpenguins::penguins %>%
-  # CAVEAT: factor columns are not supported yet
-  mutate(across(where(is.factor), as.character)) %>%
-  duckplyr::as_duckplyr_tibble() %>%
-  mutate(bill_area = bill_length_mm * bill_depth_mm) %>%
-  summarize(.by = c(species, sex), mean_bill_area = mean(bill_area)) %>%
-  filter(species != "Gentoo")
+conflict_prefer("filter", "dplyr")
+#> [conflicted] Will prefer dplyr::filter
+#> over any other package.
 ```
 
-The result is a tibble, with its own class.
+The following code aggregates the inflight delay by year and month for the first half of the year.
+We use a variant of the [`nycflights13::flights`](https://rdrr.io/pkg/nycflights13/man/flights.html) dataset,
+where the timezone has been set to UTC to work around a current limitation of duckplyr,
+see [`vignette("limits")`](https://duckplyr.tidyverse.org/articles/limits.html).
+
+``` r
+flights_df()
+#> # A tibble: 336,776 × 19
+#>     year month   day dep_time sched_d…¹ dep_d…² arr_t…³ sched…⁴ arr_d…⁵
+#>    <int> <int> <int>    <int>     <int>   <dbl>   <int>   <int>   <dbl>
+#>  1  2013     1     1      517       515       2     830     819      11
+#>  2  2013     1     1      533       529       4     850     830      20
+#>  3  2013     1     1      542       540       2     923     850      33
+#>  4  2013     1     1      544       545      -1    1004    1022     -18
+#>  5  2013     1     1      554       600      -6     812     837     -25
+#>  6  2013     1     1      554       558      -4     740     728      12
+#>  7  2013     1     1      555       600      -5     913     854      19
+#>  8  2013     1     1      557       600      -3     709     723     -14
+#>  9  2013     1     1      557       600      -3     838     846      -8
+#> 10  2013     1     1      558       600      -2     753     745       8
+#> # ℹ 336,766 more rows
+#> # ℹ abbreviated names: ¹​sched_dep_time, ²​dep_delay, ³​arr_time,
+#> #   ⁴​sched_arr_time, ⁵​arr_delay
+#> # ℹ 10 more variables: carrier <chr>, flight <int>, tailnum <chr>,
+#> #   origin <chr>, dest <chr>, air_time <dbl>, distance <dbl>,
+#> #   hour <dbl>, minute <dbl>, time_hour <dttm>
+
+out <-
+  flights_df() |>
+  filter(!is.na(arr_delay), !is.na(dep_delay)) |>
+  mutate(inflight_delay = arr_delay - dep_delay) |>
+  summarize(
+    .by = c(year, month),
+    mean_inflight_delay = mean(inflight_delay),
+    median_inflight_delay = median(inflight_delay),
+  ) |>
+  filter(month <= 6)
+```
+
+The result is a plain tibble:
 
 ``` r
 class(out)
-#> [1] "duckplyr_df" "tbl_df"      "tbl"         "data.frame"
-names(out)
-#> [1] "species"        "sex"            "mean_bill_area"
+#> [1] "tbl_df"     "tbl"        "data.frame"
 ```
 
-duckdb is responsible for eventually carrying out the operations.
-Despite the late filter, the summary is not computed for the Gentoo
-species.
+Nothing has been computed yet.
+Querying the number of rows, or a column, starts the computation:
 
 ``` r
-out %>%
+out$month
+#> [1] 1 2 3 4 5 6
+```
+
+Note that, unlike dplyr, the results are not ordered, see [`?config`](https://duckplyr.tidyverse.org/reference/config.html) for details.
+However, once materialized, the results are stable:
+
+``` r
+out
+#> # A tibble: 6 × 4
+#>    year month mean_inflight_delay median_inflight_delay
+#>   <int> <int>               <dbl>                 <dbl>
+#> 1  2013     1               -3.86                    -5
+#> 2  2013     2               -5.15                    -6
+#> 3  2013     3               -7.36                    -9
+#> 4  2013     4               -2.67                    -5
+#> 5  2013     5               -9.37                   -10
+#> 6  2013     6               -4.24                    -7
+```
+
+If a computation is not supported by DuckDB, duckplyr will automatically fall back to dplyr.
+
+``` r
+flights_df() |>
+  summarize(
+    .by = origin,
+    dest = paste(sort(unique(dest)), collapse = " ")
+  )
+#> # A tibble: 3 × 2
+#>   origin dest                                                          
+#>   <chr>  <chr>                                                         
+#> 1 EWR    ALB ANC ATL AUS AVL BDL BNA BOS BQN BTV BUF BWI BZN CAE CHS C…
+#> 2 LGA    ATL AVL BGR BHM BNA BOS BTV BUF BWI CAE CAK CHO CHS CLE CLT C…
+#> 3 JFK    ABQ ACK ATL AUS BHM BNA BOS BQN BTV BUF BUR BWI CHS CLE CLT C…
+```
+
+Restart R, or call [`duckplyr::methods_restore()`](https://duckplyr.tidyverse.org/reference/methods_overwrite.html) to revert to the default dplyr implementation.
+
+``` r
+duckplyr::methods_restore()
+#> ℹ Restoring dplyr methods.
+```
+
+## Analyzing larger-than-memory data
+
+An extended variant of the [`nycflights13::flights`](https://rdrr.io/pkg/nycflights13/man/flights.html) dataset is also available for download as Parquet files.
+
+``` r
+year <- 2022:2024
+base_url <- "https://blobs.duckdb.org/flight-data-partitioned/"
+files <- paste0("Year=", year, "/data_0.parquet")
+urls <- paste0(base_url, files)
+tibble(urls)
+#> # A tibble: 3 × 1
+#>   urls                                                                 
+#>   <chr>                                                                
+#> 1 https://blobs.duckdb.org/flight-data-partitioned/Year=2022/data_0.pa…
+#> 2 https://blobs.duckdb.org/flight-data-partitioned/Year=2023/data_0.pa…
+#> 3 https://blobs.duckdb.org/flight-data-partitioned/Year=2024/data_0.pa…
+```
+
+Using the [httpfs DuckDB extension](https://duckdb.org/docs/extensions/httpfs/overview.html),
+we can query these files directly from R, without even downloading them first.
+
+The output of the remaining chunks in this section is a recording, replayed from `README-fixtures/`.
+They query a remote dataset that we do not control,
+so a live render would need network access and would still differ from one render to the next.
+The setup chunk of `README.Rmd` says how to refresh the recording.
+
+``` r
+db_exec("INSTALL httpfs")
+db_exec("LOAD httpfs")
+
+flights <- read_parquet_duckdb(urls)
+```
+
+Like with local data frames, queries on the remote data are executed lazily.
+Unlike with local data frames, the default is to disallow automatic materialization if the result is too large in order to protect memory:
+the results are not materialized until explicitly requested, with a `collect()` call for instance.
+
+``` r
+nrow(flights)
+#> Error: Materialization would result in more than 9090 rows. Use collect() or as_tibble() to materialize.
+```
+
+For printing, only the first few rows of the result are fetched.
+
+``` r
+flights
+#> # A duckplyr data frame: 110 variables
+#>     Year Quarter Month DayofMonth DayOfWeek FlightDate Report…¹ DOT_I…²
+#>    <dbl>   <dbl> <dbl>      <dbl>     <dbl> <date>     <chr>      <dbl>
+#>  1  2022       1     1         14         5 2022-01-14 YX         20452
+#>  2  2022       1     1         15         6 2022-01-15 YX         20452
+#>  3  2022       1     1         16         7 2022-01-16 YX         20452
+#>  4  2022       1     1         17         1 2022-01-17 YX         20452
+#>  5  2022       1     1         18         2 2022-01-18 YX         20452
+#>  6  2022       1     1         19         3 2022-01-19 YX         20452
+#>  7  2022       1     1         20         4 2022-01-20 YX         20452
+#>  8  2022       1     1         21         5 2022-01-21 YX         20452
+#>  9  2022       1     1         22         6 2022-01-22 YX         20452
+#> 10  2022       1     1         23         7 2022-01-23 YX         20452
+#> # ℹ more rows
+#> # ℹ abbreviated names: ¹​Reporting_Airline, ²​DOT_ID_Reporting_Airline
+#> # ℹ 102 more variables: IATA_CODE_Reporting_Airline <chr>,
+#> #   Tail_Number <chr>, Flight_Number_Reporting_Airline <dbl>,
+#> #   OriginAirportID <dbl>, OriginAirportSeqID <dbl>,
+#> #   OriginCityMarketID <dbl>, Origin <chr>, OriginCityName <chr>,
+#> #   OriginState <chr>, OriginStateFips <chr>, OriginStateName <chr>,
+#> #   OriginWac <dbl>, DestAirportID <dbl>, DestAirportSeqID <dbl>,
+#> #   DestCityMarketID <dbl>, Dest <chr>, DestCityName <chr>,
+#> #   DestState <chr>, DestStateFips <chr>, DestStateName <chr>,
+#> #   DestWac <dbl>, CRSDepTime <chr>, DepTime <chr>, DepDelay <dbl>,
+#> #   DepDelayMinutes <dbl>, DepDel15 <dbl>, …
+```
+
+``` r
+flights |>
+  count(Year)
+#> # A duckplyr data frame: 2 variables
+#>    Year       n
+#>   <dbl>   <int>
+#> 1  2022 6729125
+#> 2  2023 6847899
+#> 3  2024 3461319
+```
+
+Complex queries can be executed on the remote data.
+Note how only the relevant columns are fetched and the 2024 data isn't even touched, as it's not needed for the result.
+
+``` r
+out <-
+  flights |>
+  mutate(InFlightDelay = ArrDelay - DepDelay) |>
+  summarize(
+    .by = c(Year, Month),
+    MeanInFlightDelay = mean(InFlightDelay, na.rm = TRUE),
+    MedianInFlightDelay = median(InFlightDelay, na.rm = TRUE),
+  ) |>
+  filter(Year < 2024)
+
+out |>
   explain()
 #> ┌───────────────────────────┐
-#> │          ORDER_BY         │
-#> │    ────────────────────   │
-#> │      dataframe_42_42      │
-#> │    42.___row_number ASC   │
-#> └─────────────┬─────────────┘
-#> ┌─────────────┴─────────────┐
-#> │           FILTER          │
-#> │    ────────────────────   │
-#> │   "r_base::!="(species,   │
-#> │         'Gentoo')         │
-#> │                           │
-#> │          ~34 Rows         │
-#> └─────────────┬─────────────┘
-#> ┌─────────────┴─────────────┐
-#> │         PROJECTION        │
-#> │    ────────────────────   │
-#> │             #0            │
-#> │             #1            │
-#> │             #2            │
-#> │             #3            │
-#> │                           │
-#> │         ~172 Rows         │
-#> └─────────────┬─────────────┘
-#> ┌─────────────┴─────────────┐
-#> │      STREAMING_WINDOW     │
-#> │    ────────────────────   │
-#> │        Projections:       │
-#> │    ROW_NUMBER() OVER ()   │
-#> └─────────────┬─────────────┘
-#> ┌─────────────┴─────────────┐
-#> │          ORDER_BY         │
-#> │    ────────────────────   │
-#> │      dataframe_42_42      │
-#> │    42.___row_number ASC   │
-#> └─────────────┬─────────────┘
-#> ┌─────────────┴─────────────┐
 #> │       HASH_GROUP_BY       │
 #> │    ────────────────────   │
 #> │          Groups:          │
@@ -141,447 +279,110 @@ out %>%
 #> │             #1            │
 #> │                           │
 #> │        Aggregates:        │
-#> │          min(#2)          │
-#> │          mean(#3)         │
+#> │          mean(#2)         │
+#> │         median(#3)        │
 #> │                           │
-#> │         ~172 Rows         │
+#> │       ~6729125 Rows       │
 #> └─────────────┬─────────────┘
 #> ┌─────────────┴─────────────┐
 #> │         PROJECTION        │
 #> │    ────────────────────   │
-#> │          species          │
-#> │            sex            │
-#> │       ___row_number       │
-#> │         bill_area         │
+#> │            Year           │
+#> │           Month           │
+#> │       InFlightDelay       │
+#> │       InFlightDelay       │
 #> │                           │
-#> │         ~344 Rows         │
+#> │       ~13458250 Rows      │
 #> └─────────────┬─────────────┘
 #> ┌─────────────┴─────────────┐
 #> │         PROJECTION        │
 #> │    ────────────────────   │
-#> │             #0            │
-#> │             #1            │
-#> │             #2            │
-#> │             #3            │
+#> │            Year           │
+#> │           Month           │
+#> │       InFlightDelay       │
 #> │                           │
-#> │         ~344 Rows         │
+#> │       ~13458250 Rows      │
 #> └─────────────┬─────────────┘
 #> ┌─────────────┴─────────────┐
-#> │      STREAMING_WINDOW     │
+#> │       READ_PARQUET        │
 #> │    ────────────────────   │
-#> │        Projections:       │
-#> │    ROW_NUMBER() OVER ()   │
-#> └─────────────┬─────────────┘
-#> ┌─────────────┴─────────────┐
-#> │         PROJECTION        │
-#> │    ────────────────────   │
-#> │          species          │
-#> │            sex            │
-#> │         bill_area         │
-#> │                           │
-#> │         ~344 Rows         │
-#> └─────────────┬─────────────┘
-#> ┌─────────────┴─────────────┐
-#> │     R_DATAFRAME_SCAN      │
-#> │    ────────────────────   │
-#> │         data.frame        │
+#> │         Function:         │
+#> │        READ_PARQUET       │
 #> │                           │
 #> │        Projections:       │
-#> │          species          │
-#> │       bill_length_mm      │
-#> │       bill_depth_mm       │
-#> │            sex            │
+#> │            Year           │
+#> │           Month           │
+#> │          DepDelay         │
+#> │          ArrDelay         │
 #> │                           │
-#> │         ~344 Rows         │
+#> │       File Filters:       │
+#> │  (CAST(Year AS DOUBLE) <  │
+#> │           2024.0)         │
+#> │                           │
+#> │    Scanning Files: 2/3    │
+#> │                           │
+#> │       ~13458250 Rows      │
 #> └───────────────────────────┘
 ```
 
-All data frame operations are supported. Computation happens upon the
-first request.
-
-``` r
-out$mean_bill_area
-#> materializing:
-#> ---------------------
-#> --- Relation Tree ---
-#> ---------------------
-#> Projection [species as species, sex as sex, mean_bill_area as mean_bill_area]
-#>   Order [___row_number ASC]
-#>     Filter ["!="(species, 'Gentoo')]
-#>       Projection [species as species, sex as sex, mean_bill_area as mean_bill_area, row_number() OVER () as ___row_number]
-#>         Projection [species as species, sex as sex, mean_bill_area as mean_bill_area]
-#>           Order [___row_number ASC]
-#>             Aggregate [species, sex, min(___row_number), mean(bill_area)]
-#>               Projection [species as species, island as island, bill_length_mm as bill_length_mm, bill_depth_mm as bill_depth_mm, flipper_length_mm as flipper_length_mm, body_mass_g as body_mass_g, sex as sex, "year" as year, bill_area as bill_area, row_number() OVER () as ___row_number]
-#>                 Projection [species as species, island as island, bill_length_mm as bill_length_mm, bill_depth_mm as bill_depth_mm, flipper_length_mm as flipper_length_mm, body_mass_g as body_mass_g, sex as sex, "year" as year, "*"(bill_length_mm, bill_depth_mm) as bill_area]
-#>                   r_dataframe_scan(0xdeadbeef)
-#> 
-#> ---------------------
-#> -- Result Columns  --
-#> ---------------------
-#> - species (VARCHAR)
-#> - sex (VARCHAR)
-#> - mean_bill_area (DOUBLE)
-#> 
-#> [1] 770.2627 656.8523 694.9360 819.7503 984.2279
-```
-
-After the computation has been carried out, the results are available
-immediately:
+Printing the result runs the query:
 
 ``` r
 out
-#> # A tibble: 5 × 3
-#>   species   sex    mean_bill_area
-#>   <chr>     <chr>           <dbl>
-#> 1 Adelie    male             770.
-#> 2 Adelie    female           657.
-#> 3 Adelie    NA               695.
-#> 4 Chinstrap female           820.
-#> 5 Chinstrap male             984.
+#> # A duckplyr data frame: 4 variables
+#>     Year Month MeanInFlightDelay MedianInFlightDelay
+#>    <dbl> <dbl>             <dbl>               <dbl>
+#>  1  2022    11             -5.21                  -7
+#>  2  2023    11             -7.10                  -8
+#>  3  2022     8             -5.27                  -7
+#>  4  2023     4             -4.54                  -6
+#>  5  2022     7             -5.13                  -7
+#>  6  2022     4             -4.88                  -6
+#>  7  2023     8             -5.73                  -7
+#>  8  2023     7             -4.47                  -7
+#>  9  2022     2             -6.52                  -8
+#> 10  2023     5             -6.17                  -7
+#> # ℹ more rows
 ```
 
-### Session-wide usage
+Over 13M rows analyzed over the internet,
+reading only the four columns the query needs, and only two of the three files.
+Of course, working with Parquet, CSV, or JSON files downloaded locally is possible as well.
 
-This example illustrates usage of duckplyr for all data frames in the R
-session.
-
-Use `library(duckplyr)` or `duckplyr::methods_overwrite()` to overwrite
-dplyr methods and enable processing with duckdb for all data frames:
+For full compatibility, `na.rm = FALSE` by default in the aggregation functions:
 
 ``` r
-duckplyr::methods_overwrite()
-#> ✔ Overwriting dplyr methods with duckplyr methods.
-#> ℹ Turn off with `duckplyr::methods_restore()`.
+flights |>
+  summarize(mean(ArrDelay - DepDelay))
+#> # A duckplyr data frame: 1 variable
+#>   `mean(ArrDelay - DepDelay)`
+#>                         <dbl>
+#> 1                          NA
 ```
 
-This is the same query as above, without `as_duckplyr_tibble()`:
+## Further reading
 
-``` r
-out <-
-  palmerpenguins::penguins %>%
-  # CAVEAT: factor columns are not supported yet
-  mutate(across(where(is.factor), as.character)) %>%
-  mutate(bill_area = bill_length_mm * bill_depth_mm) %>%
-  summarize(.by = c(species, sex), mean_bill_area = mean(bill_area)) %>%
-  filter(species != "Gentoo")
-```
+- [`vignette("large")`](https://duckplyr.tidyverse.org/articles/large.html): Tools for working with large data
 
-The result is a plain tibble now:
+- [`vignette("prudence")`](https://duckplyr.tidyverse.org/articles/prudence.html): How duckplyr can help protect memory when working with large data
 
-``` r
-class(out)
-#> [1] "tbl_df"     "tbl"        "data.frame"
-```
+- [`vignette("fallback")`](https://duckplyr.tidyverse.org/articles/fallback.html): How the fallback to dplyr works internally
 
-Querying the number of rows also starts the computation:
+- [`vignette("limits")`](https://duckplyr.tidyverse.org/articles/limits.html): Translation of dplyr employed by duckplyr, and current limitations
 
-``` r
-nrow(out)
-#> materializing:
-#> ---------------------
-#> --- Relation Tree ---
-#> ---------------------
-#> Projection [species as species, sex as sex, mean_bill_area as mean_bill_area]
-#>   Order [___row_number ASC]
-#>     Filter ["!="(species, 'Gentoo')]
-#>       Projection [species as species, sex as sex, mean_bill_area as mean_bill_area, row_number() OVER () as ___row_number]
-#>         Projection [species as species, sex as sex, mean_bill_area as mean_bill_area]
-#>           Order [___row_number ASC]
-#>             Aggregate [species, sex, min(___row_number), mean(bill_area)]
-#>               Projection [species as species, island as island, bill_length_mm as bill_length_mm, bill_depth_mm as bill_depth_mm, flipper_length_mm as flipper_length_mm, body_mass_g as body_mass_g, sex as sex, "year" as year, bill_area as bill_area, row_number() OVER () as ___row_number]
-#>                 Projection [species as species, island as island, bill_length_mm as bill_length_mm, bill_depth_mm as bill_depth_mm, flipper_length_mm as flipper_length_mm, body_mass_g as body_mass_g, sex as sex, "year" as year, "*"(bill_length_mm, bill_depth_mm) as bill_area]
-#>                   r_dataframe_scan(0xdeadbeef)
-#> 
-#> ---------------------
-#> -- Result Columns  --
-#> ---------------------
-#> - species (VARCHAR)
-#> - sex (VARCHAR)
-#> - mean_bill_area (DOUBLE)
-#> [1] 5
-```
+- [`vignette("duckdb")`](https://duckplyr.tidyverse.org/articles/duckdb.html): Using the full power of DuckDB
 
-Restart R, or call `duckplyr::methods_restore()` to revert to the
-default dplyr implementation.
+- [`vignette("developers")`](https://duckplyr.tidyverse.org/articles/developers.html): Using duckplyr for individual data frames and in other packages
 
-``` r
-duckplyr::methods_restore()
-#> ℹ Restoring dplyr methods.
-```
+- [`vignette("telemetry")`](https://duckplyr.tidyverse.org/articles/telemetry.html): Telemetry in duckplyr
 
-dplyr is active again:
+## Getting help
 
-``` r
-palmerpenguins::penguins %>%
-  # CAVEAT: factor columns are not supported yet
-  mutate(across(where(is.factor), as.character)) %>%
-  mutate(bill_area = bill_length_mm * bill_depth_mm) %>%
-  summarize(.by = c(species, sex), mean_bill_area = mean(bill_area)) %>%
-  filter(species != "Gentoo")
-#> # A tibble: 5 × 3
-#>   species   sex    mean_bill_area
-#>   <chr>     <chr>           <dbl>
-#> 1 Adelie    male             770.
-#> 2 Adelie    female           657.
-#> 3 Adelie    NA                NA 
-#> 4 Chinstrap female           820.
-#> 5 Chinstrap male             984.
-```
+If you encounter a clear bug,
+please file an issue with a minimal reproducible example on [GitHub](https://github.com/tidyverse/duckplyr/issues).
+For questions and other discussion, please use [forum.posit.co](https://forum.posit.co/).
 
-## Telemetry
+## Code of conduct
 
-We would like to guide our efforts towards improving duckplyr, focusing
-on the features with the most impact. To this end, duckplyr collects and
-uploads telemetry data, but only if permitted by the user:
-
-- No collection will happen unless the user explicitly opts in.
-- Uploads are done upon request only.
-- There is an option to automatically upload when the package is loaded,
-  this is also opt-in.
-
-The data collected contains:
-
-- The package version
-- The error message
-- The operation being performed, and the arguments
-  - For the input data frames, only the structure is included (column
-    types only), no column names or data
-
-The first time the package encounters an unsupported function, data
-type, or operation, instructions are printed to the console.
-
-``` r
-palmerpenguins::penguins %>%
-  duckplyr::as_duckplyr_tibble() %>%
-  transmute(bill_area = bill_length_mm * bill_depth_mm) %>%
-  head(3)
-#> The duckplyr package is configured to fall back to dplyr when it encounters an
-#> incompatibility. Fallback events can be collected and uploaded for analysis to
-#> guide future development. By default, no data will be collected or uploaded.
-#> ℹ A fallback situation just occurred. The following information would have been
-#>   recorded:
-#>   {"version":"0.4.1","message":"Can't convert columns of class <factor> to
-#>   relational. Affected
-#>   column:\n`...1`.","name":"transmute","x":{"...1":"factor","...2":"factor","...3":"numeric","...4":"numeric","...5":"integer","...6":"integer","...7":"factor","...8":"integer"},"args":{"dots":{"...9":"...3
-#>   * ...4"}}}
-#> → Run `duckplyr::fallback_sitrep()` to review the current settings.
-#> → Run `Sys.setenv(DUCKPLYR_FALLBACK_COLLECT = 1)` to enable fallback logging,
-#>   and `Sys.setenv(DUCKPLYR_FALLBACK_VERBOSE = TRUE)` in addition to enable
-#>   printing of fallback situations to the console.
-#> → Run `duckplyr::fallback_review()` to review the available reports, and
-#>   `duckplyr::fallback_upload()` to upload them.
-#> ℹ See `?duckplyr::fallback()` for details.
-#> ℹ This message will be displayed once every eight hours.
-#> materializing:
-#> ---------------------
-#> --- Relation Tree ---
-#> ---------------------
-#> Limit 3
-#>   r_dataframe_scan(0xdeadbeef)
-#> 
-#> ---------------------
-#> -- Result Columns  --
-#> ---------------------
-#> - bill_area (DOUBLE)
-#> 
-#> # A tibble: 3 × 1
-#>   bill_area
-#>       <dbl>
-#> 1      731.
-#> 2      687.
-#> 3      725.
-```
-
-## How is this different from dbplyr?
-
-The duckplyr package is a dplyr backend that uses DuckDB, a
-high-performance, embeddable OLAP database. It is designed to be a fully
-compatible drop-in replacement for dplyr, with *exactly* the same syntax
-and semantics:
-
-- Input and output are data frames or tibbles
-- All dplyr verbs are supported, with fallback
-- All R data types and functions are supported, with fallback
-- No SQL is generated
-
-The dbplyr package is a dplyr backend that connects to SQL databases,
-and is designed to work with various databases that support SQL,
-including DuckDB. Data must be copied into and collected from the
-database, and the syntax and semantics are similar but not identical to
-plain dplyr.
-
-## Extensibility
-
-This package also provides generics, for which other packages may then
-implement methods.
-
-``` r
-library(duckplyr)
-```
-
-    #> ✔ Overwriting dplyr methods with duckplyr methods.
-    #> ℹ Turn off with `duckplyr::methods_restore()`.
-
-``` r
-# Create a relational to be used by examples below
-new_dfrel <- function(x) {
-  stopifnot(is.data.frame(x))
-  new_relational(list(x), class = "dfrel")
-}
-mtcars_rel <- new_dfrel(mtcars[1:5, 1:4])
-
-# Example 1: return a data.frame
-rel_to_df.dfrel <- function(rel, ...) {
-  unclass(rel)[[1]]
-}
-rel_to_df(mtcars_rel)
-#>                    mpg cyl disp  hp
-#> Mazda RX4         21.0   6  160 110
-#> Mazda RX4 Wag     21.0   6  160 110
-#> Datsun 710        22.8   4  108  93
-#> Hornet 4 Drive    21.4   6  258 110
-#> Hornet Sportabout 18.7   8  360 175
-
-# Example 2: A (random) filter
-rel_filter.dfrel <- function(rel, exprs, ...) {
-  df <- unclass(rel)[[1]]
-
-  # A real implementation would evaluate the predicates defined
-  # by the exprs argument
-  new_dfrel(df[sample.int(nrow(df), 3, replace = TRUE), ])
-}
-
-rel_filter(
-  mtcars_rel,
-  list(
-    relexpr_function(
-      "gt",
-      list(relexpr_reference("cyl"), relexpr_constant("6"))
-    )
-  )
-)
-#> [[1]]
-#>                  mpg cyl disp  hp
-#> Mazda RX4 Wag   21.0   6  160 110
-#> Mazda RX4 Wag.1 21.0   6  160 110
-#> Datsun 710      22.8   4  108  93
-#> 
-#> attr(,"class")
-#> [1] "dfrel"      "relational"
-
-# Example 3: A custom projection
-rel_project.dfrel <- function(rel, exprs, ...) {
-  df <- unclass(rel)[[1]]
-
-  # A real implementation would evaluate the expressions defined
-  # by the exprs argument
-  new_dfrel(df[seq_len(min(3, ncol(df)))])
-}
-
-rel_project(
-  mtcars_rel,
-  list(relexpr_reference("cyl"), relexpr_reference("disp"))
-)
-#> [[1]]
-#>                    mpg cyl disp
-#> Mazda RX4         21.0   6  160
-#> Mazda RX4 Wag     21.0   6  160
-#> Datsun 710        22.8   4  108
-#> Hornet 4 Drive    21.4   6  258
-#> Hornet Sportabout 18.7   8  360
-#> 
-#> attr(,"class")
-#> [1] "dfrel"      "relational"
-
-# Example 4: A custom ordering (eg, ascending by mpg)
-rel_order.dfrel <- function(rel, exprs, ...) {
-  df <- unclass(rel)[[1]]
-
-  # A real implementation would evaluate the expressions defined
-  # by the exprs argument
-  new_dfrel(df[order(df[[1]]), ])
-}
-
-rel_order(
-  mtcars_rel,
-  list(relexpr_reference("mpg"))
-)
-#> [[1]]
-#>                    mpg cyl disp  hp
-#> Hornet Sportabout 18.7   8  360 175
-#> Mazda RX4         21.0   6  160 110
-#> Mazda RX4 Wag     21.0   6  160 110
-#> Hornet 4 Drive    21.4   6  258 110
-#> Datsun 710        22.8   4  108  93
-#> 
-#> attr(,"class")
-#> [1] "dfrel"      "relational"
-
-# Example 5: A custom join
-rel_join.dfrel <- function(left, right, conds, join, ...) {
-  left_df <- unclass(left)[[1]]
-  right_df <- unclass(right)[[1]]
-
-  # A real implementation would evaluate the expressions
-  # defined by the conds argument,
-  # use different join types based on the join argument,
-  # and implement the join itself instead of relaying to left_join().
-  new_dfrel(dplyr::left_join(left_df, right_df))
-}
-
-rel_join(new_dfrel(data.frame(mpg = 21)), mtcars_rel)
-#> Joining with `by = join_by(mpg)`
-#> Joining with `by = join_by(mpg)`
-#> [[1]]
-#>   mpg cyl disp  hp
-#> 1  21   6  160 110
-#> 2  21   6  160 110
-#> 
-#> attr(,"class")
-#> [1] "dfrel"      "relational"
-
-# Example 6: Limit the maximum rows returned
-rel_limit.dfrel <- function(rel, n, ...) {
-  df <- unclass(rel)[[1]]
-
-  new_dfrel(df[seq_len(n), ])
-}
-
-rel_limit(mtcars_rel, 3)
-#> [[1]]
-#>                mpg cyl disp  hp
-#> Mazda RX4     21.0   6  160 110
-#> Mazda RX4 Wag 21.0   6  160 110
-#> Datsun 710    22.8   4  108  93
-#> 
-#> attr(,"class")
-#> [1] "dfrel"      "relational"
-
-# Example 7: Suppress duplicate rows
-#  (ignoring row names)
-rel_distinct.dfrel <- function(rel, ...) {
-  df <- unclass(rel)[[1]]
-
-  new_dfrel(df[!duplicated(df), ])
-}
-
-rel_distinct(new_dfrel(mtcars[1:3, 1:4]))
-#> [[1]]
-#>             mpg cyl disp  hp
-#> Mazda RX4  21.0   6  160 110
-#> Datsun 710 22.8   4  108  93
-#> 
-#> attr(,"class")
-#> [1] "dfrel"      "relational"
-
-# Example 8: Return column names
-rel_names.dfrel <- function(rel, ...) {
-  df <- unclass(rel)[[1]]
-
-  names(df)
-}
-
-rel_names(mtcars_rel)
-#> [1] "mpg"  "cyl"  "disp" "hp"
-```
+Please note that this project is released with a [Contributor Code of Conduct](https://duckplyr.tidyverse.org/CODE_OF_CONDUCT).
+By participating in this project you agree to abide by its terms.

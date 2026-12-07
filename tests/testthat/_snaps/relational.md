@@ -1,10 +1,11 @@
 # rel_try() with reason
 
     Code
-      rel_try(`Not affected` = FALSE, Affected = TRUE, { })
+      rel_try(NULL, `Not affected: {.code FALSE}` = FALSE, `Affected: {.code TRUE}` = TRUE,
+        { })
     Message
-      Requested fallback for relational:
-      i Affected
+      Cannot process duckplyr query with DuckDB, falling back to dplyr.
+      i Affected: `TRUE`
     Output
-      NULL
+      [1] "Affected: {.code TRUE}"
 
