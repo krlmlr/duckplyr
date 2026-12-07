@@ -125,6 +125,7 @@ rel_find_packages <- function(name) {
     #
     "any" = "base",
     "all" = "base",
+    "anyNA" = "base",
     "suppressWarnings" = "base",
     "lag" = "dplyr",
     "lead" = "dplyr",
@@ -436,6 +437,41 @@ rel_translate_lang <- function(
           )
         }
       }
+    },
+    "anyNA" = {
+      # call_match() already applied above
+      args <- as.list(expr[-1])
+      bad <- !(names2(args) %in% c("x"))
+      if (any(bad)) {
+        cli::cli_abort(
+          "{.code {name}({names(args)[which(bad)[[1]]]} = )} not supported",
+          call = call
+        )
+      }
+      if (length(args) != 1) {
+        cli::cli_abort("{.fun {name}} needs exactly one argument", call = call)
+      }
+
+      # Like any(is.na(x)), but is.na() never returns a missing value,
+      # so the aggregate needs no handling of na.rm and works as a window function.
+      x <- do_translate(args[[1]], in_window = in_window || need_window)
+      fun <- relexpr_function(
+        "bool_or",
+        list(relexpr_function("is.na", list(x)))
+      )
+
+      if (need_window) {
+        if (!is.null(record_window)) {
+          record_window()
+        }
+        return(relexpr_window(fun, map(partition, relexpr_reference)))
+      }
+
+      # An aggregate over zero rows is NULL, anyNA() of an empty vector is FALSE
+      return(relexpr_function(
+        "___coalesce",
+        list(fun, relexpr_constant(FALSE))
+      ))
     },
     "coalesce" = {
       if (length(expr) != 3) {

@@ -432,6 +432,96 @@
       ! `mean(na.rm = FALSE)` not supported in window functions
       i Use `mean(na.rm = TRUE)` after checking for missing values
 
+# anyNA() translation
+
+    Code
+      # anyNA() as aggregate
+      rel_translate(expr(anyNA(a)), df)
+    Output
+      List of 4
+       $ name     : chr "___coalesce"
+       $ args     :List of 2
+        ..$ :List of 4
+        .. ..$ name     : chr "bool_or"
+        .. ..$ args     :List of 1
+        .. .. ..$ :List of 4
+        .. .. .. ..$ name     : chr "is.na"
+        .. .. .. ..$ args     :List of 1
+        .. .. .. .. ..$ :List of 3
+        .. .. .. .. .. ..$ name : chr "a"
+        .. .. .. .. .. ..$ rel  : NULL
+        .. .. .. .. .. ..$ alias: NULL
+        .. .. .. .. .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_reference" "relational_relexpr"
+        .. .. .. ..$ order_bys: NULL
+        .. .. .. ..$ alias    : NULL
+        .. .. .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_function" "relational_relexpr"
+        .. ..$ order_bys: NULL
+        .. ..$ alias    : NULL
+        .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_function" "relational_relexpr"
+        ..$ :List of 2
+        .. ..$ val  : logi FALSE
+        .. ..$ alias: NULL
+        .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_constant" "relational_relexpr"
+       $ order_bys: NULL
+       $ alias    : NULL
+       - attr(*, "class")= chr [1:2] "relational_relexpr_function" "relational_relexpr"
+       - attr(*, "used")= chr "a"
+       - attr(*, "has_window")= logi FALSE
+
+---
+
+    Code
+      # anyNA() as window function with partition
+      rel_translate(expr(anyNA(a)), df, need_window = TRUE, partition = "b")
+    Output
+      List of 6
+       $ expr        :List of 4
+        ..$ name     : chr "bool_or"
+        ..$ args     :List of 1
+        .. ..$ :List of 4
+        .. .. ..$ name     : chr "is.na"
+        .. .. ..$ args     :List of 1
+        .. .. .. ..$ :List of 3
+        .. .. .. .. ..$ name : chr "a"
+        .. .. .. .. ..$ rel  : NULL
+        .. .. .. .. ..$ alias: NULL
+        .. .. .. .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_reference" "relational_relexpr"
+        .. .. ..$ order_bys: NULL
+        .. .. ..$ alias    : NULL
+        .. .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_function" "relational_relexpr"
+        ..$ order_bys: NULL
+        ..$ alias    : NULL
+        ..- attr(*, "class")= chr [1:2] "relational_relexpr_function" "relational_relexpr"
+       $ partitions  :List of 1
+        ..$ :List of 3
+        .. ..$ name : chr "b"
+        .. ..$ rel  : NULL
+        .. ..$ alias: NULL
+        .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_reference" "relational_relexpr"
+       $ order_bys   : list()
+       $ offset_expr : NULL
+       $ default_expr: NULL
+       $ alias       : NULL
+       - attr(*, "class")= chr [1:2] "relational_relexpr_window" "relational_relexpr"
+       - attr(*, "used")= chr "a"
+       - attr(*, "has_window")= logi TRUE
+
+---
+
+    Code
+      rel_translate(expr(anyNA(a, recursive = TRUE)), df)
+    Condition
+      Error:
+      ! `anyNA(recursive = )` not supported
+
+---
+
+    Code
+      rel_translate(expr(anyNA()), df)
+    Condition
+      Error:
+      ! `anyNA()` needs exactly one argument
+
 # aggregation primitives with na.rm and window functions
 
     Code
