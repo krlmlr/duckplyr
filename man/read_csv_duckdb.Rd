@@ -16,8 +16,8 @@ read_csv_duckdb(
 
 \item{...}{These dots are for future extensions and must be empty.}
 
-\item{prudence}{Memory protection, controls if DuckDB may convert
-intermediate results in DuckDB-managed memory to data frames in R memory.
+\item{prudence}{Memory protection,
+controls if DuckDB may convert intermediate results in DuckDB-managed memory to data frames in R memory.
 \itemize{
 \item \code{"thrifty"}: up to a maximum size of 1 million cells,
 \item \code{"lavish"}: regardless of size,
@@ -54,10 +54,16 @@ collect(df)$a
 df <- read_csv_duckdb(path, prudence = "lavish")
 df$a
 
-# Specify column types
+# Specify column types positionally
 read_csv_duckdb(
   path,
   options = list(delim = ",", types = list(c("DOUBLE", "VARCHAR")))
+)
+
+# Specify column types by name
+read_csv_duckdb(
+  path,
+  options = list(types = list(c(a = "DOUBLE", b = "VARCHAR")))
 )
 }
 \seealso{

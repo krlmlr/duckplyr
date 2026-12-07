@@ -11,8 +11,8 @@
 #'
 #' @param ... For `duckdb_tibble()`, passed on to [tibble()].
 #'   For `as_duckdb_tibble()`, passed on to methods.
-#' @param prudence,.prudence Memory protection, controls if DuckDB may convert
-#'   intermediate results in DuckDB-managed memory to data frames in R memory.
+#' @param prudence,.prudence Memory protection,
+#'   controls if DuckDB may convert intermediate results in DuckDB-managed memory to data frames in R memory.
 #'
 #'   - `"lavish"`: regardless of size,
 #'   - `"stingy"`: never,
@@ -25,10 +25,8 @@
 #' @section Fine-tuning prudence:
 #' `r lifecycle::badge("experimental")`
 #'
-#' The `prudence` argument can also be a named numeric vector
-#' with at least one of `cells` or `rows`
-#' to limit the cells (values) and rows in the resulting data frame
-#' after automatic materialization.
+#' The `prudence` argument can also be a named numeric vector with at least one of `cells` or `rows`
+#' to limit the cells (values) and rows in the resulting data frame after automatic materialization.
 #' If both limits are specified, both are enforced.
 #' The equivalent of `"thrifty"` is `c(cells = 1e6)`.
 #'
@@ -55,7 +53,12 @@
 duckdb_tibble <- function(..., .prudence = c("lavish", "thrifty", "stingy")) {
   out <- tibble::tibble(...)
 
-  new_duckdb_tibble(out, class(out), prudence = .prudence, adjust_prudence = TRUE)
+  new_duckdb_tibble(
+    out,
+    class(out),
+    prudence = .prudence,
+    adjust_prudence = TRUE
+  )
 }
 
 #' as_duckdb_tibble
@@ -66,14 +69,23 @@ duckdb_tibble <- function(..., .prudence = c("lavish", "thrifty", "stingy")) {
 #' @param x The object to convert or to test.
 #' @rdname duckdb_tibble
 #' @export
-as_duckdb_tibble <- function(x, ..., prudence = c("lavish", "thrifty", "stingy")) {
+as_duckdb_tibble <- function(
+  x,
+  ...,
+  prudence = c("lavish", "thrifty", "stingy")
+) {
   # Handle the prudence arg in the generic, only the other args will be dispatched
   as_duckdb_tibble <- function(x, ...) {
     UseMethod("as_duckdb_tibble")
   }
 
   out <- as_duckdb_tibble(x, ...)
-  new_duckdb_tibble(out, class(out), prudence = prudence, adjust_prudence = TRUE)
+  new_duckdb_tibble(
+    out,
+    class(out),
+    prudence = prudence,
+    adjust_prudence = TRUE
+  )
 }
 
 #' @export
@@ -98,7 +110,13 @@ as_duckdb_tibble.data.frame <- function(x, ...) {
   check_dots_empty()
 
   # Only if not materialized yet
-  if (is.null(duckdb$rel_from_altrep_df(x, strict = FALSE, allow_materialized = FALSE))) {
+  if (
+    is.null(duckdb$rel_from_altrep_df(
+      x,
+      strict = FALSE,
+      allow_materialized = FALSE
+    ))
+  ) {
     x <- as_tibble(x)
   }
 

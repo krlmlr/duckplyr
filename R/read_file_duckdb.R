@@ -2,19 +2,17 @@
 #'
 #' @description
 #' `read_file_duckdb()` uses arbitrary readers to read data.
-#' See <https://duckdb.org/docs/data/overview> for a documentation
-#' of the available functions and their options.
+#' See <https://duckdb.org/docs/data/overview> for a documentation of the available functions and their options.
 #' To read multiple files with the same schema,
 #' pass a wildcard or a character vector to the `path` argument,
 #'
 #' @inheritParams rlang::args_dots_empty
 #'
 #' @param path Path to files, glob patterns `*` and `?` are supported.
-#' @param table_function The name of a table-valued
-#'   DuckDB function such as `"read_parquet"`,
-#'   `"read_csv"`, `"read_csv_auto"` or `"read_json"`.
-#' @param prudence Memory protection, controls if DuckDB may convert
-#'   intermediate results in DuckDB-managed memory to data frames in R memory.
+#' @param table_function The name of a table-valued DuckDB function
+#'   such as `"read_parquet"`, `"read_csv"`, `"read_csv_auto"` or `"read_json"`.
+#' @param prudence Memory protection,
+#'   controls if DuckDB may convert intermediate results in DuckDB-managed memory to data frames in R memory.
 #'
 #'   - `"thrifty"`: up to a maximum size of 1 million cells,
 #'   - `"lavish"`: regardless of size,
@@ -24,8 +22,7 @@
 #' and may be different for other functions.
 #' See `vignette("prudence")` for more information.
 #'
-#' @param options Arguments to the DuckDB function
-#'   indicated by `table_function`.
+#' @param options Arguments to the DuckDB function indicated by `table_function`.
 #'
 #' @inheritSection duckdb_tibble Fine-tuning prudence
 #'
@@ -48,14 +45,21 @@ read_file_duckdb <- function(
     cli::cli_abort("{.arg path} must be a character vector.")
   }
 
+  remote <- any(grepl("^[a-zA-Z]+://", path))
+
   if (length(path) != 1) {
     path <- list(path)
   }
 
-  duckfun(table_function, c(list(path), options), prudence = prudence)
+  duckfun(
+    table_function,
+    c(list(path), options),
+    prudence = prudence,
+    remote = remote
+  )
 }
 
-duckfun <- function(table_function, args, ..., prudence) {
+duckfun <- function(table_function, args, ..., prudence, remote = FALSE) {
   if (!is.list(args)) {
     cli::cli_abort("{.arg args} must be a list.")
   }
@@ -79,5 +83,5 @@ duckfun <- function(table_function, args, ..., prudence) {
 
   meta_rel_register_file(rel, table_function, path, options)
 
-  rel_to_df(rel, prudence = prudence)
+  rel_to_df(rel, prudence = prudence, remote = remote)
 }
