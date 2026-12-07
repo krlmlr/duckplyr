@@ -402,15 +402,36 @@ rel_translate_lang <- function(
         has_na <- FALSE
       }
 
-      exprs <- c(list(lhs), map(values, do_translate))
-      op_expr <- relexpr_operator("IN", exprs)
-      if (has_na) {
-        op_expr <- relexpr_function(
-          "|",
-          list(op_expr, relexpr_function("is.na", list(lhs)))
-        )
+      consts <- map(values, do_translate)
+
+      class_left <- infer_class_of_expr(expr[[2]], data)
+      if (classes_are_comparable(class_left, class(values)[[1]])) {
+        alt <- relexpr_operator("IN", c(list(lhs), consts))
+      } else {
+        # `IN` casts both sides to a common type, R compares differently.
+        # `r_base::==` fails for types that DuckDB can't compare, this triggers the fallback.
+        if (length(values) > 100) {
+          cli::cli_abort(
+            "Can't translate {.code {name}} with more than 100 values of a class that differs from the left-hand side.",
+            call = call
+          )
+        }
+
+        ops <- map(consts, ~ list(lhs, .x))
+        cmp <- map(ops, relexpr_function, name = "r_base::==")
+        alt <- bisect_reduce(cmp, function(.x, .y) {
+          relexpr_function("|", list(.x, .y))
+        })
       }
-      return(op_expr)
+
+      # `IN` and `==` return NULL for a NULL on the left-hand side,
+      # R's `%in%` returns `TRUE` if the values contain `NA` and `FALSE` otherwise.
+      coalesce <- relexpr_function(
+        "___coalesce",
+        list(alt, relexpr_constant(has_na))
+      )
+      meta_ext_register()
+      return(coalesce)
     },
     "$" = {
       if (expr[[2]] == ".data") {

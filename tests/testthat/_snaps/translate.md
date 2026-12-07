@@ -14,6 +14,14 @@
       Error:
       ! Can't access data in this context
 
+# %in% translates to IN for comparable classes
+
+    Code
+      rel_translate(quo(a %in% as.character(1:101)), df)
+    Condition
+      Error:
+      ! Can't translate `%in%` with more than 100 values of a class that differs from the left-hand side.
+
 # comparison expression translated
 
     Code

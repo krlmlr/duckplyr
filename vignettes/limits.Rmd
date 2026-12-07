@@ -275,7 +275,9 @@ duckplyr::duckdb_tibble(a = 1, b = 2, .prudence = "stingy") |>
   mutate(.data$a + .data$b, .env$b)
 ```
 
-`%in%` (`?match`) is implemented if the RHS is a constant with up to 100 values:
+`%in%` (`?match`) is implemented if the RHS is a constant.
+It is translated to `IN` if the LHS is a column of the same class as the RHS,
+other cases are restricted to up to 100 values:
 
 ```{r}
 duckplyr::duckdb_tibble(a = 1:3, .prudence = "stingy") |>

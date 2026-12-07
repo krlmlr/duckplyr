@@ -18,6 +18,109 @@ test_that("a %in% b", {
   })
 })
 
+test_that("%in% translates to IN for comparable classes", {
+  df <- data.frame(a = c(1, 2, NA), s = c("a", "b", NA))
+
+  in_expr <- function(quo) {
+    out <- rel_translate(quo, df)
+    expect_s3_class(out, "relational_relexpr_function")
+    expect_equal(out$name, "___coalesce")
+    out$args[[1]]
+  }
+
+  expect_s3_class(in_expr(quo(a %in% c(1, 3))), "relational_relexpr_operator")
+  expect_s3_class(in_expr(quo(a %in% 1:200)), "relational_relexpr_operator")
+  expect_s3_class(in_expr(quo(s %in% letters)), "relational_relexpr_operator")
+  expect_equal(in_expr(quo(a %in% c(1, 3, NA)))$op, "IN")
+  expect_length(in_expr(quo(a %in% c(1, 3, NA)))$exprs, 3)
+
+  # Different classes: comparison with R semantics, fails in DuckDB if not comparable
+  expect_s3_class(
+    in_expr(quo(a %in% c("1", "3"))),
+    "relational_relexpr_function"
+  )
+  expect_s3_class(
+    in_expr(quo((a + 1) %in% c(1, 3))),
+    "relational_relexpr_function"
+  )
+  expect_snapshot(error = TRUE, {
+    rel_translate(quo(a %in% as.character(1:101)), df)
+  })
+})
+
+test_that("%in% never returns NA", {
+  withr::local_envvar(DUCKPLYR_FORCE = "TRUE")
+
+  df <- data.frame(a = c(1, 2, NA), s = c("a", "b", NA), i = c(1L, 2L, NA))
+  out <-
+    duckdb_tibble(!!!df) |>
+    mutate(
+      in_num = a %in% c(1, 3),
+      in_num_na = a %in% c(1, NA),
+      in_na = a %in% NA_real_,
+      in_empty = a %in% numeric(),
+      in_long = a %in% 2:500,
+      in_expr = (a + 1) %in% c(2, 4),
+      in_chr = s %in% c("a", "c"),
+      in_chr_na = s %in% c("a", NA),
+      in_int = i %in% c(1.5, 2),
+      not_in = !(a %in% c(1, 3))
+    ) |>
+    select(-a, -s, -i) |>
+    collect()
+
+  expect_equal(
+    out,
+    tibble(
+      in_num = c(TRUE, FALSE, FALSE),
+      in_num_na = c(TRUE, FALSE, TRUE),
+      in_na = c(FALSE, FALSE, TRUE),
+      in_empty = c(FALSE, FALSE, FALSE),
+      in_long = c(FALSE, TRUE, FALSE),
+      in_expr = c(TRUE, FALSE, FALSE),
+      in_chr = c(TRUE, FALSE, FALSE),
+      in_chr_na = c(TRUE, FALSE, TRUE),
+      in_int = c(FALSE, TRUE, FALSE),
+      not_in = c(FALSE, TRUE, TRUE)
+    )
+  )
+})
+
+test_that("%in% in filter() and summarise() with missing values", {
+  withr::local_envvar(DUCKPLYR_FORCE = "TRUE")
+
+  df <- duckdb_tibble(a = c(1, 2, NA, 4))
+
+  expect_equal(collect(filter(df, a %in% c(1, 3)))$a, 1)
+  expect_equal(collect(filter(df, a %in% c(1, NA)))$a, c(1, NA))
+  expect_equal(collect(filter(df, !(a %in% c(1, 2))))$a, c(NA, 4))
+  expect_equal(nrow(filter(df, a %in% numeric())), 0)
+  expect_equal(
+    collect(summarise(
+      df,
+      n = sum(a %in% c(1, 2)),
+      n_na = sum(a %in% c(1, NA))
+    )),
+    tibble(n = 2, n_na = 2)
+  )
+})
+
+test_that("%in% with values of a different class falls back", {
+  withr::local_envvar(
+    DUCKPLYR_FORCE = "FALSE",
+    DUCKPLYR_FALLBACK_INFO = "FALSE"
+  )
+
+  df <- duckdb_tibble(
+    a = c(1, 2, NA),
+    s = c("1", "x", NA),
+    .prudence = "lavish"
+  )
+
+  expect_equal(mutate(df, d = a %in% c("1.0", "2"))$d, c(FALSE, TRUE, FALSE))
+  expect_equal(mutate(df, d = s %in% 1:2)$d, c(TRUE, FALSE, FALSE))
+})
+
 test_that("comparison expression translated", {
   df <- data.frame(a = 1L, b = 2L, c = 3)
   expect_snapshot({

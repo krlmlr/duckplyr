@@ -1623,6 +1623,45 @@ test_that("as_duckplyr_df_impl() and mutate(d = a %in% NA_real_)", {
 })
 
 
+test_that("as_duckplyr_df_impl() and mutate(d = a %in% c(2, NA))", {
+  # Data
+  test_df <- data.frame(a = 1:6 + 0, b = 2, g = rep(1:3, 1:3))
+
+  # Run
+  pre <- test_df %>% as_duckplyr_df_impl() %>% mutate(d = a %in% c(2, NA))
+  post <- test_df %>% mutate(d = a %in% c(2, NA)) %>% as_duckplyr_df_impl()
+
+  # Compare
+  expect_identical(pre, post)
+})
+
+
+test_that("as_duckplyr_df_impl() and mutate(d = a %in% 2:3)", {
+  # Data
+  test_df <- data.frame(a = 1:6 + 0, b = 2, g = rep(1:3, 1:3))
+
+  # Run
+  pre <- test_df %>% as_duckplyr_df_impl() %>% mutate(d = a %in% 2:3)
+  post <- test_df %>% mutate(d = a %in% 2:3) %>% as_duckplyr_df_impl()
+
+  # Compare
+  expect_identical(pre, post)
+})
+
+
+test_that("as_duckplyr_df_impl() and mutate(d = a %in% (1:200 * 2))", {
+  # Data
+  test_df <- data.frame(a = 1:6 + 0, b = 2, g = rep(1:3, 1:3))
+
+  # Run
+  pre <- test_df %>% as_duckplyr_df_impl() %>% mutate(d = a %in% (1:200 * 2))
+  post <- test_df %>% mutate(d = a %in% (1:200 * 2)) %>% as_duckplyr_df_impl()
+
+  # Compare
+  expect_identical(pre, post)
+})
+
+
 test_that("as_duckplyr_df_impl() and mutate(d = a %in% NULL)", {
   # Data
   test_df <- data.frame(a = 1:6 + 0, b = 2, g = rep(1:3, 1:3))
