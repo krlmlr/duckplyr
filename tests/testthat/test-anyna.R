@@ -1,38 +1,97 @@
 test_that("summarise(anyNA()) with and without missing values", {
-  df <- data.frame(a = c(1, NA, 3), b = c("x", "y", "z"), c = c(NA, NA, NA))
+  df <- tibble(a = c(1, NA, 3), b = c("x", "y", "z"), c = c(NA, NA, NA))
+  duck <- duckdb_tibble(!!!df, .prudence = "stingy")
+
+  out <- duck |>
+    summarise(na = anyNA(a), nb = base::anyNA(b), nc = anyNA(c)) |>
+    collect()
+
+  expect_identical(out, tibble(na = TRUE, nb = FALSE, nc = TRUE))
+  expect_identical(
+    out,
+    df |> summarise(na = anyNA(a), nb = base::anyNA(b), nc = anyNA(c))
+  )
+})
+
+test_that("anyNA() counts NaN as missing", {
+  df <- tibble(g = c(1L, 1L, 2L, 2L), a = c(1, NaN, 3, 4), b = 1:4)
+  duck <- duckdb_tibble(!!!df, .prudence = "stingy")
+
+  out <- duck |> summarise(x = anyNA(a), y = anyNA(b)) |> collect()
+  expect_identical(out, tibble(x = TRUE, y = FALSE))
+  expect_identical(out, df |> summarise(x = anyNA(a), y = anyNA(b)))
+
+  out_by <- duck |> summarise(x = anyNA(a), .by = g) |> arrange(g) |> collect()
+  expect_identical(out_by, tibble(g = 1:2, x = c(TRUE, FALSE)))
+  expect_identical(out_by, df |> summarise(x = anyNA(a), .by = g))
+
+  out_mutate <- duck |> mutate(x = anyNA(a)) |> arrange(b) |> collect()
+  expect_identical(out_mutate$x, rep(TRUE, 4))
+  expect_identical(out_mutate, df |> mutate(x = anyNA(a)))
+
+  out_mutate_by <- duck |>
+    mutate(x = anyNA(a), .by = g) |>
+    arrange(b) |>
+    collect()
+  expect_identical(out_mutate_by$x, c(TRUE, TRUE, FALSE, FALSE))
+  expect_identical(out_mutate_by, df |> mutate(x = anyNA(a), .by = g))
+})
+
+test_that("anyNA() of an expression falls back and agrees with dplyr", {
+  df <- tibble(a = c(0, 1), g = 1:2)
+
+  expect_snapshot(error = TRUE, {
+    duckdb_tibble(!!!df, .prudence = "stingy") |> summarise(x = anyNA(a / a))
+  })
+
+  duck <- duckdb_tibble(!!!df)
+  expect_identical(
+    duck |> summarise(x = anyNA(a / a)) |> collect(),
+    df |> summarise(x = anyNA(a / a))
+  )
+  expect_identical(
+    duck |> mutate(x = anyNA(a / a), .by = g) |> collect(),
+    df |> mutate(x = anyNA(a / a), .by = g)
+  )
+})
+
+test_that("anyNA() of a list column falls back and agrees with dplyr", {
+  df <- tibble(l = list(1L, NA_integer_, 2:3))
+
+  expect_snapshot(error = TRUE, {
+    rel_translate(expr(anyNA(l)), df)
+  })
+
+  out <- as_duckdb_tibble(df) |> summarise(x = anyNA(l)) |> collect()
+  expect_identical(out, tibble(x = TRUE))
+  expect_identical(out, df |> summarise(x = anyNA(l)))
+})
+
+test_that("anyNA() for non-numeric column types", {
+  df <- tibble(
+    chr = c("a", NA),
+    lgl = c(TRUE, NA),
+    int = c(1L, NA),
+    fct = factor(c("a", NA)),
+    date = as.Date(c("2024-01-01", NA)),
+    time = as.POSIXct(c("2024-01-01", NA), tz = "UTC"),
+    full = c("a", "b")
+  )
   duck <- duckdb_tibble(!!!df, .prudence = "stingy")
 
   out <- duck |>
     summarise(
-      na = anyNA(a),
-      nb = anyNA(b),
-      nc = anyNA(c),
-      nd = base::anyNA(a + 1)
-    )
-
-  expect_identical(
-    collect(out),
-    tibble(na = TRUE, nb = FALSE, nc = TRUE, nd = TRUE)
-  )
-  expect_identical(
-    collect(out),
-    as_tibble(df) |>
-      summarise(
-        na = anyNA(a),
-        nb = anyNA(b),
-        nc = anyNA(c),
-        nd = base::anyNA(a + 1)
-      )
-  )
-})
-
-test_that("summarise(anyNA()) agrees with any(is.na())", {
-  duck <- duckdb_tibble(a = c(1, NA, 3), g = c(1, 2, 2), .prudence = "stingy")
-
-  expect_identical(
-    duck |> summarise(x = anyNA(a), .by = g) |> arrange(g) |> collect(),
-    duck |> summarise(x = any(is.na(a)), .by = g) |> arrange(g) |> collect()
-  )
+      chr = anyNA(chr),
+      lgl = anyNA(lgl),
+      int = anyNA(int),
+      fct = anyNA(fct),
+      date = anyNA(date),
+      time = anyNA(time),
+      full = anyNA(full)
+    ) |>
+    collect()
+  expect_identical(out, df |> summarise(across(everything(), anyNA)))
+  expect_identical(unlist(out, use.names = FALSE), c(rep(TRUE, 6), FALSE))
 })
 
 test_that("grouped summarise(anyNA())", {

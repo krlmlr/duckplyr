@@ -156,6 +156,21 @@ test_that("anyNA() translation", {
     rel_translate(expr(anyNA(a, recursive = TRUE)), df)
   })
 
+  expect_snapshot({
+    "anyNA() for a double column also checks for NaN"
+    rel_translate(expr(anyNA(a)), data.frame(a = 1))
+  })
+
+  expect_snapshot(error = TRUE, {
+    rel_translate(expr(anyNA(a + 1L)), df)
+  })
+
+  expect_snapshot(error = TRUE, {
+    rel_translate(
+      expr(anyNA(a)),
+      data.frame(a = as.difftime(1, units = "secs"))
+    )
+  })
   expect_snapshot(error = TRUE, {
     rel_translate(expr(anyNA()), df)
   })

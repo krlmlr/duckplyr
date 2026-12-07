@@ -517,6 +517,75 @@
 ---
 
     Code
+      # anyNA() for a double column also checks for NaN
+      rel_translate(expr(anyNA(a)), data.frame(a = 1))
+    Output
+      List of 4
+       $ name     : chr "___coalesce"
+       $ args     :List of 2
+        ..$ :List of 4
+        .. ..$ name     : chr "bool_or"
+        .. ..$ args     :List of 1
+        .. .. ..$ :List of 4
+        .. .. .. ..$ name     : chr "|"
+        .. .. .. ..$ args     :List of 2
+        .. .. .. .. ..$ :List of 4
+        .. .. .. .. .. ..$ name     : chr "is.na"
+        .. .. .. .. .. ..$ args     :List of 1
+        .. .. .. .. .. .. ..$ :List of 3
+        .. .. .. .. .. .. .. ..$ name : chr "a"
+        .. .. .. .. .. .. .. ..$ rel  : NULL
+        .. .. .. .. .. .. .. ..$ alias: NULL
+        .. .. .. .. .. .. .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_reference" "relational_relexpr"
+        .. .. .. .. .. ..$ order_bys: NULL
+        .. .. .. .. .. ..$ alias    : NULL
+        .. .. .. .. .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_function" "relational_relexpr"
+        .. .. .. .. ..$ :List of 4
+        .. .. .. .. .. ..$ name     : chr "isnan"
+        .. .. .. .. .. ..$ args     :List of 1
+        .. .. .. .. .. .. ..$ :List of 3
+        .. .. .. .. .. .. .. ..$ name : chr "a"
+        .. .. .. .. .. .. .. ..$ rel  : NULL
+        .. .. .. .. .. .. .. ..$ alias: NULL
+        .. .. .. .. .. .. .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_reference" "relational_relexpr"
+        .. .. .. .. .. ..$ order_bys: NULL
+        .. .. .. .. .. ..$ alias    : NULL
+        .. .. .. .. .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_function" "relational_relexpr"
+        .. .. .. ..$ order_bys: NULL
+        .. .. .. ..$ alias    : NULL
+        .. .. .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_function" "relational_relexpr"
+        .. ..$ order_bys: NULL
+        .. ..$ alias    : NULL
+        .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_function" "relational_relexpr"
+        ..$ :List of 2
+        .. ..$ val  : logi FALSE
+        .. ..$ alias: NULL
+        .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_constant" "relational_relexpr"
+       $ order_bys: NULL
+       $ alias    : NULL
+       - attr(*, "class")= chr [1:2] "relational_relexpr_function" "relational_relexpr"
+       - attr(*, "used")= chr "a"
+       - attr(*, "has_window")= logi FALSE
+
+---
+
+    Code
+      rel_translate(expr(anyNA(a + 1L)), df)
+    Condition
+      Error:
+      ! `anyNA()` can only be translated for a column, not for an expression
+
+---
+
+    Code
+      rel_translate(expr(anyNA(a)), data.frame(a = as.difftime(1, units = "secs")))
+    Condition
+      Error:
+      ! `anyNA()` can't be translated for a column of class <difftime>
+
+---
+
+    Code
       rel_translate(expr(anyNA()), df)
     Condition
       Error:

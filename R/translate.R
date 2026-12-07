@@ -452,13 +452,45 @@ rel_translate_lang <- function(
         cli::cli_abort("{.fun {name}} needs exactly one argument", call = call)
       }
 
+      # Missingness depends on the type: NaN is missing in R but not in DuckDB.
+      # Only bare columns of a known type are translated, everything else falls back.
+      x_expr <- args[[1]]
+      if (!is.symbol(x_expr) || !(as.character(x_expr) %in% names(data))) {
+        cli::cli_abort(
+          "{.fun {name}} can only be translated for a column, not for an expression",
+          call = call
+        )
+      }
+      col <- data[[as.character(x_expr)]]
+      if (is.double(col) && !is.object(col)) {
+        check_nan <- TRUE
+      } else if (
+        (is.atomic(col) &&
+          !is.object(col) &&
+          !is.complex(col) &&
+          !is.raw(col)) ||
+          is.factor(col) ||
+          inherits(col, c("Date", "POSIXct"))
+      ) {
+        check_nan <- FALSE
+      } else {
+        cli::cli_abort(
+          "{.fun {name}} can't be translated for a column of class {.cls {class(col)}}",
+          call = call
+        )
+      }
+
       # Like any(is.na(x)), but is.na() never returns a missing value,
       # so the aggregate needs no handling of na.rm and works as a window function.
-      x <- do_translate(args[[1]], in_window = in_window || need_window)
-      fun <- relexpr_function(
-        "bool_or",
-        list(relexpr_function("is.na", list(x)))
-      )
+      x <- do_translate(x_expr, in_window = in_window || need_window)
+      missing <- relexpr_function("is.na", list(x))
+      if (check_nan) {
+        missing <- relexpr_function(
+          "|",
+          list(missing, relexpr_function("isnan", list(x)))
+        )
+      }
+      fun <- relexpr_function("bool_or", list(missing))
 
       if (need_window) {
         if (!is.null(record_window)) {
