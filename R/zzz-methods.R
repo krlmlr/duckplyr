@@ -5,6 +5,11 @@
 #' The `methods_overwrite()` function is called automatically when the package is loaded
 #' if the environment variable `DUCKPLYR_METHODS_OVERWRITE` is set to `TRUE`.
 #'
+#' Attaching the package with `library(duckplyr)` does not overwrite the dplyr methods.
+#' Without a call to `methods_overwrite()`, duckplyr is used only for duckplyr frames,
+#' see [duckdb_tibble()].
+#' duckplyr 1.2.2 and earlier called `methods_overwrite()` when the package was attached.
+#'
 #' @return Called for their side effects.
 #' @export
 #' @examples

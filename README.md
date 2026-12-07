@@ -62,12 +62,17 @@ pak::pak("tidyverse/duckplyr")
 
 ## Drop-in replacement for dplyr
 
-Calling [`library(duckplyr)`](https://duckplyr.tidyverse.org) overwrites dplyr methods, enabling duckplyr for the entire session.
+Calling [`methods_overwrite()`](https://duckplyr.tidyverse.org/reference/methods_overwrite.html) after [`library(duckplyr)`](https://duckplyr.tidyverse.org) overwrites dplyr methods, enabling duckplyr for the entire session.
+Attaching the package alone does not do this.
 
 ``` r
 library(conflicted)
 library(duckplyr)
 #> Loading required package: dplyr
+```
+
+``` r
+methods_overwrite()
 #> ✔ Overwriting dplyr methods with duckplyr methods.
 #> ℹ Turn off with `duckplyr::methods_restore()`.
 ```
@@ -129,7 +134,7 @@ Querying the number of rows, or a column, starts the computation:
 
 ``` r
 out$month
-#> [1] 1 2 3 4 5 6
+#> [1] 1 3 4 6 2 5
 ```
 
 Note that, unlike dplyr, the results are not ordered, see [`?config`](https://duckplyr.tidyverse.org/reference/config.html) for details.
@@ -139,13 +144,13 @@ However, once materialized, the results are stable:
 out
 #> # A tibble: 6 × 4
 #>    year month mean_inflight_delay median_inflight_delay
-#>   <int> <int>               <dbl>                 <dbl>
+#> * <int> <int>               <dbl>                 <dbl>
 #> 1  2013     1               -3.86                    -5
-#> 2  2013     2               -5.15                    -6
-#> 3  2013     3               -7.36                    -9
-#> 4  2013     4               -2.67                    -5
-#> 5  2013     5               -9.37                   -10
-#> 6  2013     6               -4.24                    -7
+#> 2  2013     3               -7.36                    -9
+#> 3  2013     4               -2.67                    -5
+#> 4  2013     6               -4.24                    -7
+#> 5  2013     2               -5.15                    -6
+#> 6  2013     5               -9.37                   -10
 ```
 
 If a computation is not supported by DuckDB, duckplyr will automatically fall back to dplyr.

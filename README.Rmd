@@ -209,7 +209,8 @@ pak::pak("tidyverse/duckplyr")
 
 ## Drop-in replacement for dplyr
 
-Calling `library(duckplyr)` overwrites dplyr methods, enabling duckplyr for the entire session.
+Calling `methods_overwrite()` after `library(duckplyr)` overwrites dplyr methods, enabling duckplyr for the entire session.
+Attaching the package alone does not do this.
 
 ```{r dropin-attach}
 library(conflicted)
@@ -223,6 +224,10 @@ pkgload::load_all()
 
 ```{r dropin-simulate-library, echo = FALSE}
 Sys.setenv(DUCKPLYR_FALLBACK_COLLECT = 0)
+```
+
+```{r dropin-overwrite}
+methods_overwrite()
 ```
 
 ```{r dropin-dplyr}
