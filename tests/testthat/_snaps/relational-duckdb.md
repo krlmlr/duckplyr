@@ -78,3 +78,11 @@
       - a (DOUBLE)
       
 
+# DUCKPLYR_CHECK_ROUNDTRIP detects a lossy conversion
+
+    Code
+      duckdb_rel_from_df(lossy)
+    Condition
+      Error:
+      ! Imperfect roundtrip. Affected column: `time`.
+
