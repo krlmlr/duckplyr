@@ -10,11 +10,6 @@ name: each-rcc
 jobs:
   each-rcc:
     runs-on: ubuntu-24.04
-    outputs:
-      sha: ${{ steps.commit.outputs.sha }}
-      versions-matrix: ${{ steps.versions-matrix.outputs.matrix }}
-      dep-suggests-matrix: ${{ steps.dep-suggests-matrix.outputs.matrix }}
-
     name: "Trigger rcc workflow for each commit"
 
     permissions:
@@ -26,9 +21,8 @@ jobs:
     # End custom: services
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.ref }}
           fetch-depth: 0
 
       - name: Enumerate all commits from the repository's main branch
@@ -103,7 +97,7 @@ jobs:
             echo $status
             if [[ "$status" != "pending" && "$status" != "success" ]]; then
               echo "Running rcc for commit $commit"
-              gh workflow run rcc -f ref=$commit -r ${{ github.ref }}
+              gh workflow run rcc -f ref=$commit -r "$GITHUB_REF_NAME"
             fi
           done
         shell: bash

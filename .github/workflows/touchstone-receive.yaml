@@ -15,6 +15,11 @@ on:
       # Package metadata
       - DESCRIPTION
 
+permissions:
+  contents: read
+  # `receive` reads the pull request through the API to find its head and base.
+  pull-requests: read
+
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -23,7 +28,7 @@ jobs:
       RSPM: "https://packagemanager.rstudio.com/all/__linux__/noble/latest"
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      - uses: lorenzwalthert/touchstone/actions/receive@main
+      - uses: lorenzwalthert/touchstone/actions/receive@6cedd5345454d5da509827097c5428d4c5c044ed # main as of 2026-12-07
         with:
           cache-version: 1
           # Packages needed by the benchmark harness that aren't installed via
