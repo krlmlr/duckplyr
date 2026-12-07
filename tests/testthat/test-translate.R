@@ -443,11 +443,23 @@ test_that("min_rank() and dense_rank() match dplyr with ties and missing values"
     integer = tibble(a = c(3L, 1L, NA, 2L, 1L, NA, 3L), g = g),
     double = tibble(a = c(3, 1, NA, 2, 1, NaN, 3), g = g),
     character = tibble(a = c("b", "a", NA, "B", "a", "c", "b"), g = g),
-    date = tibble(a = as.Date("2024-01-01") + c(3, 1, NA, 2, 1, NA, 3), g = g),
+    non_ascii = tibble(
+      a = c("\u00e4", "z", "", "\u00e9", "\U0001f986", NA, "z"),
+      g = g
+    ),
+    logical = tibble(a = c(TRUE, NA, FALSE, TRUE, FALSE, NA, TRUE), g = g),
+    factor = tibble(
+      a = factor(
+        c("b", "a", NA, "c", "a", "c", "b"),
+        levels = c("c", "b", "a")
+      ),
+      g = g
+    ),
     empty = tibble(a = integer(), g = integer())
   )
 
-  for (df in dfs) {
+  for (name in names(dfs)) {
+    df <- dfs[[name]]
     stingy <- as_duckdb_tibble(df, prudence = "stingy")
 
     expect_identical(
@@ -455,7 +467,8 @@ test_that("min_rank() and dense_rank() match dplyr with ties and missing values"
         mutate(r = min_rank(a), d = dense_rank(a), e = min_rank(x = a) + 1L) |>
         collect(),
       df |>
-        dplyr::mutate(r = min_rank(a), d = dense_rank(a), e = min_rank(a) + 1L)
+        dplyr::mutate(r = min_rank(a), d = dense_rank(a), e = min_rank(a) + 1L),
+      info = name
     )
 
     expect_identical(
@@ -463,7 +476,8 @@ test_that("min_rank() and dense_rank() match dplyr with ties and missing values"
         mutate(r = min_rank(a), d = dplyr::dense_rank(a), .by = g) |>
         collect(),
       df |>
-        dplyr::mutate(r = min_rank(a), d = dense_rank(a), .by = g)
+        dplyr::mutate(r = min_rank(a), d = dense_rank(a), .by = g),
+      info = paste(name, "by")
     )
   }
 })
@@ -519,11 +533,21 @@ test_that("min_rank() and dense_rank() fail for unsupported input", {
     rel_translate(quo(dense_rank(desc(a))), df, need_window = TRUE)
   })
   expect_snapshot(error = TRUE, {
+    "Classed doubles can hold NaN that DuckDB does not see as missing"
+    df_date <- data.frame(a = as.Date("2024-01-01") + c(1, NaN))
+    rel_translate(quo(min_rank(a)), df_date, need_window = TRUE)
+  })
+  expect_snapshot(error = TRUE, {
+    df_difftime <- data.frame(a = as.difftime(c(1, NaN), units = "secs"))
+    rel_translate(quo(dense_rank(a)), df_difftime, need_window = TRUE)
+  })
+  expect_snapshot(error = TRUE, {
     "No argument"
     rel_translate(quo(min_rank()), df, need_window = TRUE)
   })
 
   stingy <- duckdb_tibble(a = 1:3, .prudence = "stingy")
   expect_error(mutate(stingy, r = min_rank(desc(a))), "column name")
-  expect_error(summarise(stingy, r = min_rank(a)), "mutate")
+  expect_error(summarise(stingy, r = min_rank(a)), "window function")
+  expect_error(transmute(stingy, r = min_rank(a)), "window function")
 })

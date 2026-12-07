@@ -254,7 +254,7 @@ duckplyr::duckdb_tibble(a = 1:3, b = c(2, 3, 1), .prudence = "stingy") |>
 Most functions in DuckDB rank only by the current row number, whereas in dplyr, ranking is done by a column.
 
 `dplyr::row_number()` is implemented without arguments.
-`dplyr::min_rank()` and `dplyr::dense_rank()` are implemented in `mutate()` if the argument is a column name.
+`dplyr::min_rank()` and `dplyr::dense_rank()` are implemented in `mutate()` if the argument is the name of a logical, integer, double, character, or factor column.
 Missing values are not ranked, as in dplyr.
 
 ```{r}

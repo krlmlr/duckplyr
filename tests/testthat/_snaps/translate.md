@@ -767,7 +767,7 @@
       rel_translate(quo(min_rank(a)), df)
     Condition
       Error:
-      ! `min_rank()` can only be translated in `mutate()`.
+      ! `min_rank()` can only be translated as a window function in `mutate()`.
 
 ---
 
@@ -795,6 +795,25 @@
     Condition
       Error:
       ! `dense_rank()` can only be translated if its argument is a column name.
+
+---
+
+    Code
+      # Classed doubles can hold NaN that DuckDB does not see as missing
+      df_date <- data.frame(a = as.Date("2024-01-01") + c(1, NaN))
+      rel_translate(quo(min_rank(a)), df_date, need_window = TRUE)
+    Condition
+      Error:
+      ! `min_rank()` can't be translated for columns of class <Date>.
+
+---
+
+    Code
+      df_difftime <- data.frame(a = as.difftime(c(1, NaN), units = "secs"))
+      rel_translate(quo(dense_rank(a)), df_difftime, need_window = TRUE)
+    Condition
+      Error:
+      ! `dense_rank()` can't be translated for columns of class <difftime>.
 
 ---
 

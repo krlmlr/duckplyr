@@ -568,7 +568,7 @@ rel_translate_lang <- function(
     # call_match() already applied above; the only argument is x
     if (!window) {
       cli::cli_abort(
-        "{.fun {name}} can only be translated in {.fun mutate}.",
+        "{.fun {name}} can only be translated as a window function in {.fun mutate}.",
         call = call
       )
     }
@@ -577,6 +577,23 @@ rel_translate_lang <- function(
     if (!is.symbol(rank_by) || !(as.character(rank_by) %in% names(data))) {
       cli::cli_abort(
         "{.fun {name}} can only be translated if its argument is a column name.",
+        call = call
+      )
+    }
+
+    # Only types for which the order and the missing values in DuckDB
+    # are known to agree with dplyr.
+    # Classed doubles such as dates can hold NaN, which isn't detected.
+    rank_col <- data[[as.character(rank_by)]]
+    rank_col_ok <-
+      is.logical(rank_col) ||
+      is.character(rank_col) ||
+      is.factor(rank_col) ||
+      identical(class(rank_col), "integer") ||
+      identical(class(rank_col), "numeric")
+    if (!rank_col_ok) {
+      cli::cli_abort(
+        "{.fun {name}} can't be translated for columns of class {.cls {class(rank_col)}}.",
         call = call
       )
     }
