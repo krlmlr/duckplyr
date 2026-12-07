@@ -95,13 +95,125 @@ test_that("%in% in filter() and summarise() with missing values", {
   expect_equal(collect(filter(df, a %in% c(1, NA)))$a, c(1, NA))
   expect_equal(collect(filter(df, !(a %in% c(1, 2))))$a, c(NA, 4))
   expect_equal(nrow(filter(df, a %in% numeric())), 0)
-  expect_equal(
-    collect(summarise(
-      df,
-      n = sum(a %in% c(1, 2)),
-      n_na = sum(a %in% c(1, NA))
+  # DuckDB returns a double for the sum of a logical, dplyr an integer
+  out <- collect(summarise(
+    df,
+    n = sum(a %in% c(1, 2)),
+    n_na = sum(a %in% c(1, NA))
+  ))
+  expect_identical(out, tibble(n = 2, n_na = 2))
+  expect_identical(
+    collect(summarise(df, n = any(a %in% c(1, 2)), n_na = all(a %in% NA))),
+    summarise(
+      tibble(a = c(1, 2, NA, 4)),
+      n = any(a %in% c(1, 2)),
+      n_na = all(a %in% NA)
+    )
+  )
+})
+
+test_that("%in% translates to IN only up to the maximum number of values", {
+  df <- data.frame(a = c(1, 2, NA))
+  at_max <- seq_len(rel_translate_in_max_values)
+  above_max <- seq_len(rel_translate_in_max_values + 1L)
+  expect_equal(rel_translate_in_max_values, 1000L)
+
+  out <- rel_translate(quo(a %in% at_max), df)
+  expect_s3_class(out$args[[1]], "relational_relexpr_operator")
+  expect_length(out$args[[1]]$exprs, rel_translate_in_max_values + 1L)
+  # Missing values do not count
+  expect_s3_class(
+    rel_translate(quo(a %in% c(at_max, NA)), df)$args[[1]],
+    "relational_relexpr_operator"
+  )
+  expect_snapshot(error = TRUE, {
+    rel_translate(quo(a %in% above_max), df)
+  })
+
+  withr::local_envvar(DUCKPLYR_FALLBACK_INFO = "FALSE")
+  data <- tibble(a = c(1, 1001, NA))
+
+  withr::local_envvar(DUCKPLYR_FORCE = "TRUE")
+  expect_identical(
+    collect(mutate(duckdb_tibble(!!!data), d = a %in% at_max)),
+    mutate(data, d = a %in% at_max)
+  )
+  expect_error(mutate(duckdb_tibble(!!!data), d = a %in% above_max))
+
+  withr::local_envvar(DUCKPLYR_FORCE = "FALSE")
+  expect_identical(
+    collect(mutate(
+      duckdb_tibble(!!!data, .prudence = "lavish"),
+      d = a %in% above_max
     )),
-    tibble(n = 2, n_na = 2)
+    mutate(data, d = a %in% above_max)
+  )
+})
+
+test_that("%in% with NaN in the values falls back", {
+  df <- data.frame(a = c(1, 2, NA, NaN))
+  expect_snapshot(error = TRUE, {
+    rel_translate(quo(a %in% NaN), df)
+    rel_translate(quo(a %in% c(1, NaN)), df)
+    rel_translate(quo((a + 1) %in% c(1, NA, NaN)), df)
+  })
+
+  withr::local_envvar(
+    DUCKPLYR_FORCE = "FALSE",
+    DUCKPLYR_FALLBACK_INFO = "FALSE"
+  )
+
+  data <- tibble(a = c(1, 2, NA, NaN))
+  out <-
+    duckdb_tibble(!!!data, .prudence = "lavish") |>
+    mutate(d = a %in% NaN, e = a %in% c(1, NaN), f = a %in% c(NA, NaN))
+  expect_identical(
+    collect(out),
+    mutate(data, d = a %in% NaN, e = a %in% c(1, NaN), f = a %in% c(NA, NaN))
+  )
+  expect_identical(out$d, c(FALSE, FALSE, FALSE, TRUE))
+  expect_identical(out$e, c(TRUE, FALSE, FALSE, TRUE))
+})
+
+test_that("%in% translates to IN only for known classes", {
+  data <- tibble(
+    d = as.difftime(c(60, 120, NA), units = "mins"),
+    p = as.POSIXct(
+      c("2024-01-01 00:00:00", "2024-01-02 00:00:00", NA),
+      tz = "UTC"
+    ),
+    l = c(TRUE, FALSE, NA)
+  )
+  hours <- as.difftime(c(1, 120), units = "hours")
+  times <- as.POSIXct("2024-01-02 00:00:00", tz = "UTC")
+
+  # A difftime in minutes against a value in hours compares the numbers in R
+  expect_snapshot(error = TRUE, {
+    rel_translate(quo(d %in% hours), data)
+  })
+  expect_s3_class(
+    rel_translate(quo(p %in% times), data)$args[[1]],
+    "relational_relexpr_operator"
+  )
+  expect_s3_class(
+    rel_translate(quo(l %in% TRUE), data)$args[[1]],
+    "relational_relexpr_operator"
+  )
+
+  withr::local_envvar(
+    DUCKPLYR_FORCE = "FALSE",
+    DUCKPLYR_FALLBACK_INFO = "FALSE"
+  )
+
+  # No comparison of the result for the difftime:
+  # the units of a difftime column change to seconds in a duckplyr frame,
+  # which changes the result of `%in%` in R too.
+  out <-
+    duckdb_tibble(!!!data, .prudence = "lavish") |>
+    mutate(in_p = p %in% times, in_l = l %in% TRUE)
+  expect_identical(
+    collect(out)[c("in_p", "in_l")],
+    mutate(data, in_p = p %in% times, in_l = l %in% TRUE)[c("in_p", "in_l")]
   )
 })
 

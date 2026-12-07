@@ -78,3 +78,33 @@
       - a (DOUBLE)
       
 
+# relexpr_operator()
+
+    Code
+      relexpr_operator("LIKE", list(relexpr_reference("a"), relexpr_constant(1)))
+    Condition
+      Error in `relexpr_operator()`:
+      ! `op` must be "IN" or "NOT IN", not "LIKE".
+    Code
+      relexpr_operator("IN", list(relexpr_reference("a")))
+    Condition
+      Error in `relexpr_operator()`:
+      ! `exprs` must contain the left-hand side and at least one value, not 1 expression.
+
+# relexpr_operator() and recording
+
+    Code
+      code
+    Output
+      duckdb$expr_operator("IN", list(duckdb$expr_reference("a"), duckdb$expr_constant(1), 
+          duckdb$expr_constant(3)))
+    Code
+      to_duckdb_expr_meta(relexpr_set_alias(expr, "b"))
+    Output
+      {
+          tmp_expr <- duckdb$expr_operator("IN", list(duckdb$expr_reference("a"), 
+              duckdb$expr_constant(1), duckdb$expr_constant(3)))
+          duckdb$expr_set_alias(tmp_expr, "b")
+          tmp_expr
+      }
+

@@ -22,6 +22,40 @@
       Error:
       ! Can't translate `%in%` with more than 100 values of a class that differs from the left-hand side.
 
+# %in% translates to IN only up to the maximum number of values
+
+    Code
+      rel_translate(quo(a %in% above_max), df)
+    Condition
+      Error:
+      ! Can't translate `%in%` with more than 1000 values.
+
+# %in% with NaN in the values falls back
+
+    Code
+      rel_translate(quo(a %in% NaN), df)
+    Condition
+      Error:
+      ! Can't translate `%in%` with `NaN` in the values.
+    Code
+      rel_translate(quo(a %in% c(1, NaN)), df)
+    Condition
+      Error:
+      ! Can't translate `%in%` with `NaN` in the values.
+    Code
+      rel_translate(quo((a + 1) %in% c(1, NA, NaN)), df)
+    Condition
+      Error:
+      ! Can't translate `%in%` with `NaN` in the values.
+
+# %in% translates to IN only for known classes
+
+    Code
+      rel_translate(quo(d %in% hours), data)
+    Condition
+      Error:
+      ! Can't translate `%in%` with <difftime> values.
+
 # comparison expression translated
 
     Code

@@ -51,7 +51,9 @@ relexpr_set_alias(expr, alias = NULL)
 
 \item{order_bys}{which variables to order results by (list).}
 
-\item{op}{Operator, \code{"IN"} or \code{"NOT IN"}.}
+\item{op}{Operator, \code{"IN"} or \code{"NOT IN"}.
+For these, the first element of \code{exprs} is the left-hand side,
+the remaining elements are the values to match against.}
 
 \item{exprs}{Expressions to compare, a list of \code{expr} objects.}
 
