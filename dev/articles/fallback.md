@@ -37,7 +37,7 @@ duckdb <-
   mutate(b = a + 1) |>
   select(-a)
 #> duckdb keeps downloaded extensions and secrets in a temporary directory:
-#> ℹ /tmp/Rtmpddvj9T/duckdb
+#> ℹ /tmp/RtmpJFZ7uD/duckdb
 #> This is removed when the R session ends.
 #> • Extensions are re-downloaded each session.
 #> • Secrets are lost.
