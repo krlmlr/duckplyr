@@ -65,7 +65,14 @@ duckdb_rel_from_df <- function(df, call = caller_env()) {
 
     rel_names <- duckdb$rapi_rel_names(rel)
     if (!identical(rel_names, names(df))) {
-      # This can happen when column names change for an existing relational data frame
+      # This can happen when column names change for an existing relational data frame.
+      # The wrapper scans the data frame, with its new names, once it is materialized.
+      # The projection below refers to the old names, so it needs the bare relation.
+      rel <- duckdb$rel_from_altrep_df(
+        df,
+        strict = FALSE,
+        allow_materialized = FALSE
+      )
       exprs <- nexprs_from_loc(rel_names, set_names(seq_along(df), names(df)))
       rel <- rel_project.duckdb_relation(rel, exprs)
     }
