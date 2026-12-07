@@ -20,7 +20,7 @@ grouped data frames only.}
 
 \item{.locale}{The locale to sort character vectors in.
 \itemize{
-\item If \code{NULL}, the default, uses the \code{"C"} locale unless the
+\item If \code{NULL}, the default, uses the \code{"C"} locale unless the deprecated
 \code{dplyr.legacy_locale} global option escape hatch is active. See the
 \link[dplyr]{dplyr-locale} help page for more details.
 \item If a single string from \code{\link[stringi:stri_locale_list]{stringi::stri_locale_list()}} is supplied, then
@@ -39,24 +39,22 @@ help page under the \verb{Default locale} section.}
 \description{
 This is a method for the \code{\link[dplyr:arrange]{dplyr::arrange()}} generic.
 See "Fallbacks" section for differences in implementation.
-\code{arrange()} orders the rows of a data frame by the values of selected
-columns.
+\code{arrange()} orders the rows of a data frame by the values of selected columns.
 
-Unlike other dplyr verbs, \code{arrange()} largely ignores grouping; you
-need to explicitly mention grouping variables (or use  \code{.by_group = TRUE})
-in order to group by them, and functions of variables are evaluated
-once per data frame, not once per group.
+Unlike other dplyr verbs, \code{arrange()} largely ignores grouping;
+you need to explicitly mention grouping variables (or use  \code{.by_group = TRUE}) in order to group by them,
+and functions of variables are evaluated once per data frame, not once per group.
 }
 \section{Fallbacks}{
 
-You cannot use \code{arrange.duckplyr_df()}
+There is no DuckDB translation in \code{arrange.duckplyr_df()}
 \itemize{
 \item with \code{.by_group = TRUE},
 \item providing a value for the \code{.locale} argument,
 \item providing a value for the \code{dplyr.legacy_locale} option.
 }
 
-If you do the code will fall back to \code{dplyr::arrange()} without any error.
+These features fall back to \code{\link[dplyr:arrange]{dplyr::arrange()}}, see \code{vignette("fallback")} for details.
 }
 
 \examples{

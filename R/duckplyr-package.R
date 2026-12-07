@@ -5,8 +5,7 @@
 # an alternative for importing nearly everything from vctrs
 # https://github.com/tidyverse/dplyr/blob/16b472fb2afc50a87502c2b4ed803e2f5f82b9d6/R/dplyr.R#L7
 #
-# Can't use blanket cli import, imports must align with dplyr's imports
-# (except we can import all of dplyr)
+# Can't use blanket cli import, imports must align with dplyr's imports (except we can import all of dplyr)
 #
 #' @import rlang
 ## usethis namespace: start
@@ -54,6 +53,7 @@
 #' @importFrom dplyr summarise_at
 #' @importFrom dplyr vars
 #' @importFrom glue glue
+#' @importFrom glue glue_collapse
 #' @importFrom lifecycle deprecated
 #' @importFrom tibble as_tibble
 #' @importFrom tibble deframe
@@ -79,11 +79,13 @@
 #' @importFrom vctrs vec_count
 #' @importFrom vctrs vec_data
 #' @importFrom vctrs vec_detect_complete
+#' @importFrom vctrs vec_equal
 #' @importFrom vctrs vec_in
 #' @importFrom vctrs vec_init
 #' @importFrom vctrs vec_match
 #' @importFrom vctrs vec_ptype
 #' @importFrom vctrs vec_ptype_finalise
+#' @importFrom vctrs vec_ptype_full
 #' @importFrom vctrs vec_ptype2
 #' @importFrom vctrs vec_rbind
 #' @importFrom vctrs vec_recycle_common
@@ -141,6 +143,7 @@ magrittr::"%>%"
 #' @importFrom dplyr distinct
 #' @importFrom dplyr explain
 #' @importFrom dplyr filter
+#' @importFrom dplyr filter_out
 #' @importFrom dplyr first
 #' @importFrom dplyr full_join
 #' @importFrom dplyr if_any

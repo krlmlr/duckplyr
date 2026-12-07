@@ -10,10 +10,10 @@ summarise.duckplyr_df <- function(.data, ..., .by = NULL, .groups = NULL) {
 
   duckplyr_error <- rel_try(list(name = "summarise", x = .data, args = try_list(dots = enquos(...), by = syms(by), .groups = .groups)),
     #' @section Fallbacks:
-    #' You cannot use `summarise.duckplyr_df()`
+    #' There is no DuckDB translation in `summarise.duckplyr_df()`
     #' - with `.groups = "rowwise"`.
     #'
-    #' If you do the code will fall back to `dplyr::summarise()` without any error.
+    #' These features fall back to [dplyr::summarise()], see `vignette("fallback")` for details.
     '{.code summarise()} with {.arg .groups} = {.value "rowwise")} not supported' = identical(.groups, "rowwise"),
     {
       rel <- duckdb_rel_from_df(.data)
@@ -75,11 +75,7 @@ summarise.duckplyr_df <- function(.data, ..., .by = NULL, .groups = NULL) {
   by <- compute_by({{ .by }}, .data, by_arg = ".by", data_arg = ".data")
 
   cols <- summarise_cols(.data, dplyr_quosures(...), by, "summarise")
-  out <- summarise_build(by, cols)
-
-  if (!cols$all_one) {
-    summarise_deprecate_variable_size()
-  }
+  out <- summarise_build(by, cols, "summarise")
 
   if (!is_tibble(.data)) {
     # The `by` group data we build from is always a tibble,

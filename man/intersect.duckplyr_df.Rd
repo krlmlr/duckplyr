@@ -14,19 +14,19 @@ orders) and compatible types.}
 \item{...}{These dots are for future extensions and must be empty.}
 }
 \description{
-This is a method for the \code{\link[dplyr:setops]{dplyr::intersect()}} generic.
+This is a method for the \code{\link[dplyr:intersect]{dplyr::intersect()}} generic.
 See "Fallbacks" section for differences in implementation.
 \code{intersect(x, y)} finds all rows in both \code{x} and \code{y}.
 }
 \section{Fallbacks}{
 
-You cannot use \code{intersect.duckplyr_df()}
+There is no DuckDB translation in \code{intersect.duckplyr_df()}
 \itemize{
 \item if column names are duplicated in one of the tables,
 \item if column names are different in both tables.
 }
 
-If you do the code will fall back to \code{dplyr::intersect()} without any error.
+These features fall back to \code{\link[dplyr:intersect]{dplyr::intersect()}}, see \code{vignette("fallback")} for details.
 }
 
 \examples{
@@ -35,5 +35,5 @@ df2 <- duckdb_tibble(x = 3:5)
 intersect(df1, df2)
 }
 \seealso{
-\code{\link[dplyr:setops]{dplyr::intersect()}}
+\code{\link[dplyr:intersect]{dplyr::intersect()}}
 }

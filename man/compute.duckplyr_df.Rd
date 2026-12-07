@@ -14,39 +14,31 @@
 )
 }
 \arguments{
-\item{x}{A data frame, data frame extension (e.g. a tibble), or a lazy
-data frame (e.g. from dbplyr or dtplyr). See \emph{Methods}, below, for more
-details.}
+\item{x}{A duckplyr frame.}
 
 \item{...}{Arguments passed on to methods}
 
-\item{prudence}{Either a string:
+\item{prudence}{Memory protection,
+controls if DuckDB may convert intermediate results in DuckDB-managed memory to data frames in R memory.
 \itemize{
-\item \code{"frugal"}:  a frugal data frame,
-\item \code{"lavish"}: a lavish data frame,
-\item \code{"thrifty"}: allow the materialization up to a maximum size of 1 million cells.
+\item \code{"lavish"}: regardless of size,
+\item \code{"stingy"}: never,
+\item \code{"thrifty"}: up to a maximum size of 1 million cells.
 }
 
-Or a named vector with at least one of
-\itemize{
-\item \code{cells} (numeric)
-\item \code{rows} (numeric)
-}
-
-to allow materialization for data up to a certain size,
-measured in cells (values) and rows in the resulting data frame.
-The equivalent of \code{"thrifty"} is \code{c(cells = 1e6)}.
-
-If \code{cells} is specified but not \code{rows}, \code{rows} is \code{Inf}.
-If \code{rows} is specified but not \code{cells}, \code{cells} is \code{Inf}.
-
-The default is to inherit the prudence of the input.}
+The default is to inherit from the input.
+This argument is provided here only for convenience.
+The same effect can be achieved by forwarding the output to \code{\link[=as_duckdb_tibble]{as_duckdb_tibble()}} with the desired prudence.
+See \code{vignette("prudence")} for more information.}
 
 \item{name}{The name of the table to store the result in.}
 
 \item{schema_name}{The schema to store the result in, defaults to the current schema.}
 
 \item{temporary}{Set to \code{FALSE} to store the result in a permanent table.}
+}
+\value{
+A duckplyr frame.
 }
 \description{
 This is a method for the \code{\link[dplyr:compute]{dplyr::compute()}} generic.
@@ -64,5 +56,5 @@ df <- compute(df)
 explain(df)
 }
 \seealso{
-\code{\link[dplyr:compute]{dplyr::collect()}}
+\code{\link[dplyr:collect]{dplyr::collect()}}
 }

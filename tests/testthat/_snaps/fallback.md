@@ -76,7 +76,7 @@
       # A duckplyr data frame: 2 variables
     Message
       i dplyr fallback recorded
-        {"version":"0.3.1","message":"Can't convert columns of class <ordered/factor> to relational. Affected column: `...2`.","name":"head","x":{"...1":"Date","...2":"ordered/factor"},"args":{"n":11}}
+        {"version":"0.3.1","message":"Can't convert column `...2` to relational.","name":"head","x":{"...1":"Date","...2":"ordered/factor"},"args":{"n":21}}
     Output
         a          b    
         <date>     <ord>
@@ -115,7 +115,7 @@
       duckdb_tibble(a = 1, b = 2) %>% mutate(c = .env$x)
     Message
       i dplyr fallback recorded
-        {"version":"0.3.1","message":"internal: object not found, should also be triggered by the dplyr fallback","name":"mutate","x":{"...1":"numeric","...2":"numeric"},"args":{"dots":{"...3":"...4$...5"},".by":"NULL",".keep":["all","used","unused","none"]}}
+        {"version":"0.3.1","message":"object not found, should also be triggered by the dplyr fallback","name":"mutate","x":{"...1":"numeric","...2":"numeric"},"args":{"dots":{"...3":"...4$...5"},".by":"NULL",".keep":["all","used","unused","none"]}}
     Condition
       Error in `mutate()`:
       i In argument: `c = .env$x`.
@@ -128,7 +128,7 @@
       duckdb_tibble(a = 1, b = 2) %>% mutate(c = foo(a, b))
     Message
       i dplyr fallback recorded
-        {"version":"0.3.1","message":"No translation for function `foo`.","name":"mutate","x":{"...1":"numeric","...2":"numeric"},"args":{"dots":{"...3":"foo(...1, ...2)"},".by":"NULL",".keep":["all","used","unused","none"]}}
+        {"version":"0.3.1","message":"Can't translate function `foo()`.","name":"mutate","x":{"...1":"numeric","...2":"numeric"},"args":{"dots":{"...3":"foo(...1, ...2)"},".by":"NULL",".keep":["all","used","unused","none"]}}
     Output
       # A duckplyr data frame: 3 variables
             a     b     c
@@ -151,7 +151,7 @@
     Code
       duckdb_tibble(a = c(x = 1))
     Condition
-      Error in `duckdb_tibble()`:
+      Error in `duckdb_rel_from_df()`:
       ! Can't convert named vectors to relational. Affected column: `a`.
 
 ---
@@ -159,16 +159,8 @@
     Code
       duckdb_tibble(a = matrix(1:4, ncol = 2))
     Condition
-      Error in `duckdb_tibble()`:
+      Error in `duckdb_rel_from_df()`:
       ! Can't convert arrays or matrices to relational. Affected column: `a`.
-
-# list column
-
-    Code
-      duckdb_tibble(a = 1, b = 2, c = list(3))
-    Condition
-      Error in `duckdb_tibble()`:
-      ! Can't convert columns of class <list> to relational. Affected column: `c`.
 
 # __row_number
 

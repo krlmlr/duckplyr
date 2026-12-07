@@ -27,7 +27,7 @@ rel_try <- function(call, rel, ...) {
 
   if (Sys.getenv("DUCKPLYR_FALLBACK_FORCE") == "TRUE") {
     stats$fallback <- stats$fallback + 1L
-    return()
+    return("Fallback enforced")
   }
 
   dots <- list(...)
@@ -41,10 +41,12 @@ rel_try <- function(call, rel, ...) {
         }
 
         if (Sys.getenv("DUCKPLYR_FALLBACK_INFO") == "TRUE") {
-          inform(message = c(
-            "Cannot process duckplyr query with DuckDB, falling back to dplyr.",
-            i = message
-          ))
+          inform(
+            message = c(
+              "Cannot process duckplyr query with DuckDB, falling back to dplyr.",
+              i = cli::format_inline(message)
+            )
+          )
         }
         if (Sys.getenv("DUCKPLYR_FORCE") == "TRUE") {
           cli::cli_abort(c(
@@ -60,7 +62,10 @@ rel_try <- function(call, rel, ...) {
 
   if (Sys.getenv("DUCKPLYR_FORCE") == "TRUE") {
     force(rel)
-    cli::cli_abort("Must use a {.code return()} in {.code rel_try()}.", .internal = TRUE)
+    cli::cli_abort(
+      "Must use a {.code return()} in {.code rel_try()}.",
+      .internal = TRUE
+    )
   }
 
   out <- rlang::try_fetch(rel, error = identity)
@@ -68,27 +73,33 @@ rel_try <- function(call, rel, ...) {
     tel_collect(out, call)
 
     if (Sys.getenv("DUCKPLYR_FALLBACK_INFO") == "TRUE") {
-      rlang::cnd_signal(rlang::message_cnd(message = "Error processing duckplyr query with DuckDB, falling back to dplyr.", parent = out))
+      rlang::cnd_signal(rlang::message_cnd(
+        message = "Error processing duckplyr query with DuckDB, falling back to dplyr.",
+        parent = out
+      ))
     }
     stats$fallback <- stats$fallback + 1L
     return(out)
   }
 
   # Never reached due to return() in code
-  cli::cli_abort("Must use a {.code return()} in {.code rel_try()}.", .internal = TRUE)
+  cli::cli_abort(
+    "Must use a {.code return()} in {.code rel_try()}.",
+    .internal = TRUE
+  )
 }
 
-rel_translate_dots <- function(dots, data) {
+rel_translate_dots <- function(dots, data, call = caller_env()) {
   if (is.null(names(dots))) {
-    map(dots, rel_translate, data)
+    map(dots, rel_translate, data, call = call)
   } else {
-    imap(dots, rel_translate, data = data)
+    imap(dots, rel_translate, data = data, call = call)
   }
 }
 
 # Currently does not support referring to names created during the `summarise()` call.
 # Also has specific support for `across()`.
-rel_translate_dots_summarise <- function(dots, data) {
+rel_translate_dots_summarise <- function(dots, data, call = caller_env()) {
   stopifnot(
     !is.null(names(dots))
   )
@@ -97,14 +108,28 @@ rel_translate_dots_summarise <- function(dots, data) {
     current_names <- c(names(data), .x$new)
 
     dot <- dots[[.y]]
-    expanded <- duckplyr_expand_across(current_names, dot)
+    expanded <- duckplyr_expand_across(data, dot)
 
     if (is.null(expanded)) {
       new <- names(dots)[[.y]]
-      translation <- list(rel_translate(dots[[.y]], alias = new, data, names_forbidden = .x$new))
+      translation <- list(rel_translate(
+        dots[[.y]],
+        alias = new,
+        data,
+        names_forbidden = .x$new,
+        call = call
+      ))
     } else {
       new <- names(expanded)
-      translation <- imap(expanded, function(expr, name) rel_translate(expr, alias = name, data, names_forbidden = .x$new))
+      translation <- imap(expanded, function(expr, name) {
+        rel_translate(
+          expr,
+          alias = name,
+          data,
+          names_forbidden = .x$new,
+          call = call
+        )
+      })
     }
 
     list(
@@ -117,7 +142,10 @@ rel_translate_dots_summarise <- function(dots, data) {
 
 new_failing_mask <- function(names_data) {
   env <- new_environment()
-  walk(names_data, ~ env_bind_lazy(env, !!.x := stop("Can't access data in this context")))
+  walk(
+    names_data,
+    ~ env_bind_lazy(env, !!.x := stop("Can't access data in this context"))
+  )
   new_data_mask(env)
 }
 
@@ -128,11 +156,15 @@ check_prudence <- function(x, duckplyr_error, call = caller_env()) {
   if (is.character(msg)) {
     duckplyr_error_msg <- if (is.character(duckplyr_error)) duckplyr_error
     duckplyr_error_parent <- if (is_condition(duckplyr_error)) duckplyr_error
-    cli::cli_abort(parent = duckplyr_error_parent, call = call, c(
-      "This operation cannot be carried out by DuckDB, and the input is a frugal duckplyr frame.",
-      "*" = duckplyr_error_msg,
-      "i" = 'Use {.code compute(prudence = "lavish")} to materialize to temporary storage and continue with {.pkg duckplyr}.',
-      "i" = 'See {.run vignette("funnel")} for other options.'
-    ))
+    cli::cli_abort(
+      parent = duckplyr_error_parent,
+      call = call,
+      c(
+        "This operation cannot be carried out by DuckDB, and the input is a stingy duckplyr frame.",
+        "*" = duckplyr_error_msg,
+        "i" = 'Use {.code compute(prudence = "lavish")} to materialize to temporary storage and continue with {.pkg duckplyr}.',
+        "i" = 'See {.run vignette("prudence")} for other options.'
+      )
+    )
   }
 }

@@ -19,17 +19,16 @@ For \code{rename_with()}: additional arguments passed onto \code{.fn}.}
 \description{
 This is a method for the \code{\link[dplyr:rename]{dplyr::rename()}} generic.
 See "Fallbacks" section for differences in implementation.
-\code{rename()} changes the names of individual variables
-using \code{new_name = old_name} syntax.
+\code{rename()} changes the names of individual variables using \code{new_name = old_name} syntax.
 }
 \section{Fallbacks}{
 
-You cannot use \code{rename.duckplyr_df()}
+There is no DuckDB translation in \code{rename.duckplyr_df()}
 \itemize{
 \item with a selection that returns no columns.
 }
 
-If you do the code will fall back to \code{dplyr::rename()} without any error.
+These features fall back to \code{\link[dplyr:rename]{dplyr::rename()}}, see \code{vignette("fallback")} for details.
 }
 
 \examples{

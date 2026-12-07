@@ -17,10 +17,10 @@ diff --git b/R/summarise.R a/R/summarise.R
 +
 +  duckplyr_error <- rel_try(list(name = "summarise", x = .data, args = try_list(dots = enquos(...), by = syms(by), .groups = .groups)),
 +    #' @section Fallbacks:
-+    #' You cannot use `summarise.duckplyr_df()`
++    #' There is no DuckDB translation in `summarise.duckplyr_df()`
 +    #' - with `.groups = "rowwise"`.
 +    #'
-+    #' If you do the code will fall back to `dplyr::summarise()` without any error.
++    #' These features fall back to [dplyr::summarise()], see `vignette("fallback")` for details.
 +    '{.code summarise()} with {.arg .groups} = {.value "rowwise")} not supported' = identical(.groups, "rowwise"),
      {
 +      rel <- duckdb_rel_from_df(.data)
@@ -58,9 +58,9 @@ diff --git b/R/summarise.R a/R/summarise.R
 +        out_rel <- oo_restore(out_rel, "___row_number")
 +      }
 +
-+      out <- rel_to_df(out_rel)
++      out <- rel_to_df(out_rel, prudence = get_prudence_duckplyr_df(.data))
 +      # https://github.com/tidyverse/dplyr/pull/6988
-+      class(out) <- intersect(c("duckplyr_df", "tbl_df", "tbl", "data.frame"), class(.data))
++      class(out) <- intersect(c("prudent_duckplyr_df", "duckplyr_df", "tbl_df", "tbl", "data.frame"), class(.data))
 +
        return(out)
      }

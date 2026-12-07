@@ -20,20 +20,19 @@ be used to select a range of variables.}
 This is a method for the \code{\link[dplyr:select]{dplyr::select()}} generic.
 See "Fallbacks" section for differences in implementation.
 Select (and optionally rename) variables in a data frame,
-using a concise mini-language that makes it easy to refer to variables
-based on their name (e.g. \code{a:f} selects all columns from a on the left
-to f on the right) or type
-(e.g. \code{where(is.numeric)} selects all numeric columns).
+using a concise mini-language that makes it easy to refer to variables based on their name
+(e.g. \code{a:f} selects all columns from a on the left to f on the right)
+or type (e.g. \code{where(is.numeric)} selects all numeric columns).
 }
 \section{Fallbacks}{
 
-You cannot use \code{select.duckplyr_df()}
+There is no DuckDB translation in \code{select.duckplyr_df()}
 \itemize{
 \item with no expression,
 \item nor with a selection that returns no columns.
 }
 
-If you do the code will fall back to \code{dplyr::select()} without any error.
+These features fall back to \code{\link[dplyr:select]{dplyr::select()}}, see \code{vignette("fallback")} for details.
 }
 
 \examples{

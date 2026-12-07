@@ -52,7 +52,7 @@ Fallback is silent by default, but can be made verbose.
 ```{r}
 Sys.setenv(DUCKPLYR_FALLBACK_INFO = TRUE)
 out <-
-  flights_df() %>%
+  flights_df() |>
   summarize(.by = origin, paste(dest, collapse = " "))
 ```
 
@@ -63,3 +63,5 @@ duckplyr:::fallback_autoupload()
 ```
 
 The `fallback_sitrep()` function describes the current configuration and the available options.
+
+See `vignette("fallback")` for details on the fallback mechanism.
