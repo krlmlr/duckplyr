@@ -480,7 +480,7 @@ rel_translate_lang <- function(
         }
         expr$digits <- as.integer(digits)
       }
-    },
+    }
   )
 
   aliases <- c(
