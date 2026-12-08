@@ -68,7 +68,8 @@ the trick [`dplyr-alignment/rigged-dplyr/`](/handbook/dplyr-alignment/rigged-dpl
 * [`release-gate.yaml`](/.github/workflows/release-gate.yaml),
   whose soft job and Documentation job never fail by design, so their logs are read rather than their status;
 * the `rcc` `R CMD check` and its versions matrix;
-* [`winbuilder.yaml`](/.github/workflows/winbuilder.yaml) on R-devel, release, and oldrelease;
+* win-builder on R-devel, release, and oldrelease,
+  through `winbuilder.yaml` for 1.2.2 and through [`builders.yaml`](/.github/workflows/builders.yaml) since;
 * [`revdep4.yaml`](/.github/workflows/revdep4.yaml) with `which=strong` and depth 1.
 
 **`revdep4.yaml` commits its report back to the checked ref.**
@@ -76,12 +77,14 @@ Dispatch it with `ref=<sha>` rather than the branch name, so the head of the rel
 
 ## Submitting and tagging
 
-**[`cran-submission.yaml`](/.github/workflows/cran-submission.yaml) tags and drafts the GitHub release in the repository it runs in.**
+**[`cran-submission.yaml`](/.github/workflows/cran-submission.yaml) drafts the GitHub release in the repository it runs in.**
 It submits to CRAN,
-and [`cran-release.yaml`](/.github/workflows/cran-release.yaml) publishes the draft once Posit's package manager serves the version.
+and [`release-status.yaml`](/.github/workflows/release-status.yaml) tags the commit and publishes the draft
+once Posit's package manager serves the version.
 Run in a fork, both leave the tag and the GitHub release in the fork.
-The release workflows call the actions `cran-submit`, `cran-release`, and `release-report` under [`.github/actions/`](/.github/actions/),
-and the scripts of the first two share the shell library in `cran-lib/`.
+For 1.2.2 the submission workflow tagged as well, `cran-release.yaml` published the draft,
+and both called actions kept under `.github/actions/`;
+the release workflows now call the reusable workflows of [`krlmlr/r-release-actions`](https://github.com/krlmlr/r-release-actions).
 
 ## After the release
 

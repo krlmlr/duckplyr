@@ -52,7 +52,8 @@ and a README saying what they are ([`dplyr-alignment/setup/`](/handbook/dplyr-al
 **`README.Rmd`** renders to `README.md` and `index.md`, replaying recorded output from `README-fixtures/`;
 how to re-record it is the comment inside `README.Rmd`.
 
-**`NEWS.md`** is maintained by [fledge](https://fledge.cynkra.com) from commit messages, and is not edited by hand.
+**`NEWS.md`** was written by [fledge](https://fledge.cynkra.com) from commit messages and still carries its marker line.
+No workflow bumps it any more, and it is edited by hand only for a release.
 
 **`touchstone/` and the `res-*.csv` files** are benchmark scripts and results ([`benchmarks/`](/handbook/benchmarks/README.md)).
 

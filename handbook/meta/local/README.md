@@ -19,7 +19,7 @@ and [`benchmarks/`](/handbook/benchmarks/README.md) says what produces them.
 Generated code and tests, the vendored dplyr tests, and the dplyr method sources are written by the scripts under `tools/`,
 and [`layout/`](/handbook/layout/README.md) names each generator and its output.
 `man/` and `NAMESPACE` are roxygen2's, `README.md` and `index.md` are rendered from `README.Rmd`,
-`NEWS.md` is maintained by [fledge](https://fledge.cynkra.com),
+`NEWS.md` was written by [fledge](https://fledge.cynkra.com) and is edited by hand only for a release,
 `tests/testthat/_snaps/` is testthat's, and `.github/CODE_OF_CONDUCT.md` is third-party text.
 [`.handbook-ignore`](/.handbook-ignore) exempts the Markdown among them from the orphan check, with the reason beside each pattern.
 
