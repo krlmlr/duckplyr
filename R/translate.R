@@ -125,6 +125,7 @@ rel_find_packages <- function(name) {
     #
     "any" = "base",
     "all" = "base",
+    "anyNA" = "base",
     "suppressWarnings" = "base",
     "lag" = "dplyr",
     "lead" = "dplyr",
@@ -192,8 +193,17 @@ rel_find_call_candidates <- function(fun, call = caller_env()) {
     }
   }
 
+  # No hint for a malformed `::` call, the escape hatch cannot help there
+  malformed <- is_call(fun, "::") &&
+    !(is.symbol(fun[[2]]) && is.symbol(fun[[3]]))
+
   cli::cli_abort(
-    "Can't translate function {.code {expr_deparse(fun)}()}.",
+    c(
+      "Can't translate function {.code {expr_deparse(fun)}()}.",
+      i = if (!malformed) {
+        'If DuckDB has an equivalent function, call it with the {.code dd$} escape hatch, e.g. {.code dd$fun(...)}; see {.run vignette("duckdb")}.'
+      }
+    ),
     call = call
   )
 }
@@ -437,6 +447,89 @@ rel_translate_lang <- function(
         }
       }
     },
+    "anyNA" = {
+      # call_match() already applied above
+      args <- as.list(expr[-1])
+      bad <- !(names2(args) %in% c("x"))
+      if (any(bad)) {
+        cli::cli_abort(
+          "{.code {name}({names(args)[which(bad)[[1]]]} = )} not supported",
+          call = call
+        )
+      }
+      if (length(args) != 1) {
+        cli::cli_abort("{.fun {name}} needs exactly one argument", call = call)
+      }
+
+      # Missingness depends on the type: NaN is missing in R but not in DuckDB.
+      # Only bare columns of a known type are translated, everything else falls back.
+      x_expr <- args[[1]]
+      if (
+        (is_call(x_expr, "$", n = 2) || is_call(x_expr, "[[", n = 2)) &&
+          identical(x_expr[[2]], quote(.data)) &&
+          (is.symbol(x_expr[[3]]) || is_string(x_expr[[3]]))
+      ) {
+        # .data$x and .data[["x"]] refer to the column x
+        x_expr <- sym(as.character(x_expr[[3]]))
+      }
+      if (!is.symbol(x_expr) || !(as.character(x_expr) %in% names(data))) {
+        cli::cli_abort(
+          "{.fun {name}} can only be translated for a column, not for an expression",
+          call = call
+        )
+      }
+      # Extracting a nested column from a lazy data frame can fail,
+      # these columns are not supported anyway
+      col <- tryCatch(data[[as.character(x_expr)]], error = function(e) NULL)
+      if (is.null(col)) {
+        cli::cli_abort(
+          "{.fun {name}} can't be translated for column {.var {as.character(x_expr)}}, its type is not supported",
+          call = call
+        )
+      }
+      if (is.double(col) && !is.object(col)) {
+        check_nan <- TRUE
+      } else if (
+        (is.atomic(col) &&
+          !is.object(col) &&
+          !is.complex(col) &&
+          !is.raw(col)) ||
+          is.factor(col) ||
+          inherits(col, c("Date", "POSIXct"))
+      ) {
+        check_nan <- FALSE
+      } else {
+        cli::cli_abort(
+          "{.fun {name}} can't be translated for a column of class {.cls {class(col)}}",
+          call = call
+        )
+      }
+
+      # Like any(is.na(x)), but is.na() never returns a missing value,
+      # so the aggregate needs no handling of na.rm and works as a window function.
+      x <- do_translate(x_expr, in_window = in_window || need_window)
+      missing <- relexpr_function("is.na", list(x))
+      if (check_nan) {
+        missing <- relexpr_function(
+          "|",
+          list(missing, relexpr_function("isnan", list(x)))
+        )
+      }
+      fun <- relexpr_function("bool_or", list(missing))
+
+      if (need_window) {
+        if (!is.null(record_window)) {
+          record_window()
+        }
+        return(relexpr_window(fun, map(partition, relexpr_reference)))
+      }
+
+      # An aggregate over zero rows is NULL, anyNA() of an empty vector is FALSE
+      return(relexpr_function(
+        "___coalesce",
+        list(fun, relexpr_constant(FALSE))
+      ))
+    },
     "coalesce" = {
       if (length(expr) != 3) {
         cli::cli_abort(
@@ -481,6 +574,7 @@ rel_translate_lang <- function(
         expr$digits <- as.integer(digits)
       }
     },
+    NULL
   )
 
   aliases <- c(
