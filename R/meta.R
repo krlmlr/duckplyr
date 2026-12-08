@@ -209,10 +209,25 @@ if (Sys.getenv("DUCKPLYR_META_ENABLE") == "TRUE") {
         if (!is.data.frame(global_df)) {
           next
         }
+        if (!identical(names(global_df), names(df))) {
+          next
+        }
+
+        # Never materialize a lazy frame for the comparison,
+        # this also skips a frame that cannot be materialized.
+        still_lazy <- !is.null(duckdb$rel_from_altrep_df(
+          global_df,
+          strict = FALSE,
+          allow_materialized = FALSE
+        ))
+        if (still_lazy) {
+          next
+        }
 
         # Compare with the class scrubbed on both sides:
-        # the global object can be a data frame, a tibble, or a duckplyr frame,
+        # the global object can be a data frame, a tibble, or a materialized duckplyr frame,
         # and `df` arrives here as a tibble in all three cases.
+        # A global duckplyr frame that is still lazy, or stingy, is not matched.
         class(global_df) <- "data.frame"
 
         # FIXME: Does this also work with pointer comparison?
