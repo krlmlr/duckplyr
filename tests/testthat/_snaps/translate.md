@@ -802,3 +802,29 @@
        - attr(*, "used")= chr [1:2] "a" "b"
        - attr(*, "has_window")= logi FALSE
 
+# %in% with a list or with NA on the comparison path falls back
+
+    Code
+      rel_translate(quo(a %in% list(1, NaN)), df)
+    Condition
+      Error:
+      ! Can't translate `%in%` with a list of values.
+    Code
+      rel_translate(quo((a + 1) %in% c(2, NA)), df)
+    Condition
+      Error:
+      ! Can't translate `%in%` with `NA` in the values if the left-hand side is not a column of the same class.
+    Code
+      rel_translate(quo(.data$a %in% c(1, NA)), df)
+    Condition
+      Error:
+      ! Can't translate `%in%` with `NA` in the values if the left-hand side is not a column of the same class.
+
+# %in% with numbers, factors and other classes matches dplyr
+
+    Code
+      rel_translate(quo(d %in% dates), data)
+    Condition
+      Error:
+      ! Can't translate `%in%` with more than 100 values of a class that differs from the left-hand side.
+

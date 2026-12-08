@@ -90,21 +90,19 @@
     Condition
       Error in `relexpr_operator()`:
       ! `exprs` must contain the left-hand side and at least one value, not 1 expression.
-
-# relexpr_operator() and recording
-
     Code
-      code
-    Output
-      duckdb$expr_operator("IN", list(duckdb$expr_reference("a"), duckdb$expr_constant(1), 
-          duckdb$expr_constant(3)))
+      relexpr_operator(1, list(relexpr_reference("a"), relexpr_constant(1)))
+    Condition
+      Error in `relexpr_operator()`:
+      ! `op` must be a string, not a number.
     Code
-      to_duckdb_expr_meta(relexpr_set_alias(expr, "b"))
-    Output
-      {
-          tmp_expr <- duckdb$expr_operator("IN", list(duckdb$expr_reference("a"), 
-              duckdb$expr_constant(1), duckdb$expr_constant(3)))
-          duckdb$expr_set_alias(tmp_expr, "b")
-          tmp_expr
-      }
+      relexpr_operator("IN", relexpr_reference("a"))
+    Condition
+      Error in `relexpr_operator()`:
+      ! `exprs` must be a list of relational expressions.
+    Code
+      relexpr_operator("IN", list(relexpr_reference("a"), 1))
+    Condition
+      Error in `relexpr_operator()`:
+      ! `exprs` must be a list of relational expressions.
 

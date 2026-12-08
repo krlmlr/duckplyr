@@ -410,18 +410,18 @@ rel_translate_lang <- function(
         return(relexpr_constant(FALSE))
       }
 
-      # `NaN` is not `NA` for `%in%`, DuckDB compares it differently from R.
-      if (is.double(values) && any(is.nan(values))) {
+      # The elements of a list can be of different types and can hide a `NaN`.
+      if (is.list(values)) {
         cli::cli_abort(
-          "Can't translate {.code {name}} with {.code NaN} in the values.",
+          "Can't translate {.code {name}} with a list of values.",
           call = call
         )
       }
 
-      # R compares the numbers of a difftime regardless of the units, DuckDB compares the durations.
-      if (inherits(values, "difftime")) {
+      # `NaN` is not `NA` for `%in%`, DuckDB compares it differently from R.
+      if (is.double(values) && any(is.nan(values))) {
         cli::cli_abort(
-          "Can't translate {.code {name}} with {.cls difftime} values.",
+          "Can't translate {.code {name}} with {.code NaN} in the values.",
           call = call
         )
       }
@@ -437,6 +437,16 @@ rel_translate_lang <- function(
       } else {
         has_na <- FALSE
       }
+
+      # R compares the numbers of a difftime regardless of the units, DuckDB compares the durations.
+      if (inherits(values, "difftime")) {
+        cli::cli_abort(
+          "Can't translate {.code {name}} with {.cls difftime} values.",
+          call = call
+        )
+      }
+
+      values <- unique(values)
 
       class_left <- infer_class_of_expr(expr[[2]], data)
       if (classes_are_comparable_in(class_left, class(values)[[1]])) {
@@ -454,6 +464,18 @@ rel_translate_lang <- function(
       } else {
         # `IN` casts both sides to a common type, R compares differently.
         # `r_base::==` fails for types that DuckDB can't compare, this triggers the fallback.
+
+        # `r_base::==` returns NULL for a `NaN` on the left-hand side,
+        # which can't be told from `NA` when the values contain `NA`.
+        left_never_nan <- class_left %in%
+          c("logical", "integer", "character", "factor")
+        if (has_na && !left_never_nan) {
+          cli::cli_abort(
+            "Can't translate {.code {name}} with {.code NA} in the values if the left-hand side is not a column of the same class.",
+            call = call
+          )
+        }
+
         if (length(values) > 100) {
           cli::cli_abort(
             "Can't translate {.code {name}} with more than 100 values of a class that differs from the left-hand side.",

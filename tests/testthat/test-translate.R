@@ -138,7 +138,15 @@ test_that("%in% translates to IN only up to the maximum number of values", {
     collect(mutate(duckdb_tibble(!!!data), d = a %in% at_max)),
     mutate(data, d = a %in% at_max)
   )
-  expect_error(mutate(duckdb_tibble(!!!data), d = a %in% above_max))
+  expect_error(
+    mutate(duckdb_tibble(!!!data), d = a %in% above_max),
+    "more than 1000 values"
+  )
+  # Duplicates do not count
+  expect_identical(
+    collect(mutate(duckdb_tibble(!!!data), d = a %in% c(at_max, 1, 1))),
+    mutate(data, d = a %in% c(at_max, 1, 1))
+  )
 
   withr::local_envvar(DUCKPLYR_FORCE = "FALSE")
   expect_identical(
@@ -650,4 +658,99 @@ test_that("coalesce with two arguments works", {
   expect_snapshot({
     rel_translate(quo(coalesce(a, b)), df)
   })
+})
+
+test_that("%in% with a list or with NA on the comparison path falls back", {
+  df <- data.frame(a = c(1, 2, NA, NaN), i = c(1L, 2L, NA, 4L))
+  expect_snapshot(error = TRUE, {
+    rel_translate(quo(a %in% list(1, NaN)), df)
+    rel_translate(quo((a + 1) %in% c(2, NA)), df)
+    rel_translate(quo(.data$a %in% c(1, NA)), df)
+  })
+  # No `NaN` in an integer column
+  expect_s3_class(
+    rel_translate(quo(i %in% c("1", NA)), df),
+    "relational_relexpr_function"
+  )
+  # Only `NA`, also for a difftime
+  expect_equal(
+    rel_translate(quo(a %in% as.difftime(NA_real_, units = "secs")), df)$name,
+    "is.na"
+  )
+  # A constant on the left-hand side
+  expect_s3_class(
+    rel_translate(quo(1 %in% 1:101), df)$args[[1]],
+    "relational_relexpr_operator"
+  )
+
+  withr::local_envvar(
+    DUCKPLYR_FORCE = "FALSE",
+    DUCKPLYR_FALLBACK_INFO = "FALSE"
+  )
+
+  data <- tibble(a = c(1, 2, NA, NaN))
+  out <-
+    duckdb_tibble(!!!data, .prudence = "lavish") |>
+    mutate(
+      in_list = a %in% list(1, NaN),
+      in_expr = (a + 1) %in% c(2, NA),
+      in_data = .data$a %in% c(1, NA),
+      in_col = a %in% c(1, NA),
+      in_const = 1 %in% 1:101
+    )
+  expect_identical(
+    collect(out),
+    mutate(
+      data,
+      in_list = a %in% list(1, NaN),
+      in_expr = (a + 1) %in% c(2, NA),
+      in_data = .data$a %in% c(1, NA),
+      in_col = a %in% c(1, NA),
+      in_const = 1 %in% 1:101
+    )
+  )
+  expect_identical(out$in_expr, c(TRUE, FALSE, TRUE, FALSE))
+})
+
+test_that("%in% with numbers, factors and other classes matches dplyr", {
+  withr::local_envvar(DUCKPLYR_FALLBACK_INFO = "FALSE")
+
+  data <- tibble(
+    i = c(1L, 2L, NA, .Machine$integer.max),
+    f = factor(c("a", "b", NA, "d")),
+    d = as.Date("2024-01-01") + c(0, 1, NA, 3)
+  )
+  other <- factor(c("b", "q", "d"), levels = c("q", "d", "b"))
+  beyond <- c(2, .Machine$integer.max, .Machine$integer.max + 1, -2^40)
+
+  withr::local_envvar(DUCKPLYR_FORCE = "TRUE")
+  expect_identical(
+    duckdb_tibble(!!!data) |>
+      mutate(
+        in_frac = i %in% c(1.5, 2, 2.5),
+        in_beyond = i %in% beyond,
+        in_factor = f %in% other
+      ) |>
+      collect(),
+    data |>
+      mutate(
+        in_frac = i %in% c(1.5, 2, 2.5),
+        in_beyond = i %in% beyond,
+        in_factor = f %in% other
+      )
+  )
+
+  # A class that is not listed for `IN`, with more than 100 values
+  dates <- as.character(as.Date("2024-01-02") + 0:100)
+  expect_snapshot(error = TRUE, {
+    rel_translate(quo(d %in% dates), data)
+  })
+  withr::local_envvar(DUCKPLYR_FORCE = "FALSE")
+  expect_identical(
+    collect(mutate(
+      duckdb_tibble(!!!data, .prudence = "lavish"),
+      in_d = d %in% dates
+    )),
+    mutate(data, in_d = d %in% dates)
+  )
 })

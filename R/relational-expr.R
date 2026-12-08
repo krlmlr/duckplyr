@@ -97,8 +97,14 @@ relexpr_function <- function(name, args, alias = NULL, order_bys = NULL) {
 #' @return an object of class `"relational_relexpr"`
 #' @export
 relexpr_operator <- function(op, exprs) {
-  stopifnot(is_string(op))
-  stopifnot(is.list(exprs))
+  if (!is_string(op)) {
+    cli::cli_abort("{.arg op} must be a string, not {.obj_type_friendly {op}}.")
+  }
+  if (
+    !is_bare_list(exprs) || !all(map_lgl(exprs, inherits, "relational_relexpr"))
+  ) {
+    cli::cli_abort("{.arg exprs} must be a list of relational expressions.")
+  }
   if (!(op %in% c("IN", "NOT IN"))) {
     cli::cli_abort(
       '{.arg op} must be {.val IN} or {.val NOT IN}, not {.val {op}}.'
