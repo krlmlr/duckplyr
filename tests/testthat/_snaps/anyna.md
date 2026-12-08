@@ -40,5 +40,5 @@
       i Use `compute(prudence = "lavish")` to materialize to temporary storage and continue with duckplyr.
       i See `vignette("prudence")` for other options.
       Caused by error in `summarise()`:
-      ! `anyNA()` can't be translated for column `l`, its type is not supported
+      ! `anyNA()` can't be translated for a column of class <list>
 
