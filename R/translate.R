@@ -455,13 +455,29 @@ rel_translate_lang <- function(
       # Missingness depends on the type: NaN is missing in R but not in DuckDB.
       # Only bare columns of a known type are translated, everything else falls back.
       x_expr <- args[[1]]
+      if (
+        (is_call(x_expr, "$", n = 2) || is_call(x_expr, "[[", n = 2)) &&
+          identical(x_expr[[2]], quote(.data)) &&
+          (is.symbol(x_expr[[3]]) || is_string(x_expr[[3]]))
+      ) {
+        # .data$x and .data[["x"]] refer to the column x
+        x_expr <- sym(as.character(x_expr[[3]]))
+      }
       if (!is.symbol(x_expr) || !(as.character(x_expr) %in% names(data))) {
         cli::cli_abort(
           "{.fun {name}} can only be translated for a column, not for an expression",
           call = call
         )
       }
-      col <- data[[as.character(x_expr)]]
+      # Extracting a nested column from a lazy data frame can fail,
+      # these columns are not supported anyway
+      col <- tryCatch(data[[as.character(x_expr)]], error = function(e) NULL)
+      if (is.null(col)) {
+        cli::cli_abort(
+          "{.fun {name}} can't be translated for column {.var {as.character(x_expr)}}, its type is not supported",
+          call = call
+        )
+      }
       if (is.double(col) && !is.object(col)) {
         check_nan <- TRUE
       } else if (
@@ -549,6 +565,8 @@ rel_translate_lang <- function(
         expr$digits <- as.integer(digits)
       }
     },
+    # An explicit default: an empty last argument fails in code that is not byte-compiled
+    NULL
   )
 
   aliases <- c(

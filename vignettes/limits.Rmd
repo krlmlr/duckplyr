@@ -374,19 +374,19 @@ In all cases, duckplyr returns `NA`, and the behavior of dplyr is different:
 
 `anyNA()` is the exception: it returns `FALSE` for an empty vector in both duckplyr and dplyr.
 
-### `anyNA()`
-
-`anyNA()` is translated only when its argument is a column, not an expression, and only for logical, integer, double, character, factor, `Date`, and `POSIXct` columns.
-For double columns, `NaN` counts as missing, as in R.
-All other uses, including `anyNA(a + 1)`, list columns, and `difftime` columns, fall back to dplyr.
-A `NaN` stored in a `Date` or `POSIXct` column is not detected: duckplyr returns `FALSE` where dplyr returns `TRUE`.
-
 ```{r}
 duckplyr::duckdb_tibble(a = integer(), b = logical()) |>
   summarize(sum(a), any(b), all(b), min(a), max(a))
 tibble(a = integer(), b = logical()) |>
   summarize(sum(a), any(b), all(b), min(a), max(a))
 ```
+
+### `anyNA()`
+
+`anyNA()` is translated only when its argument is a column (`a`, `.data$a`, or `.data[["a"]]`), not an expression, and only for logical, integer, double, character, factor, `Date`, and `POSIXct` columns.
+For double columns, `NaN` counts as missing, as in R.
+All other uses, including `anyNA(a + 1)`, list columns, and `difftime` columns, fall back to dplyr.
+A `NaN` stored in a `Date` or `POSIXct` column is not detected: duckplyr returns `FALSE` where dplyr returns `TRUE`.
 
 ### `min()` and `max()` for logical input
 
