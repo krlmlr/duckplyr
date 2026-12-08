@@ -309,3 +309,25 @@ test_that("fallback_config() failure", {
     fallback_config_load()
   })
 })
+
+test_that("the default log directory is not created before a report is written", {
+  cache_dir <- withr::local_tempdir()
+  withr::local_envvar(c(
+    "R_USER_CACHE_DIR" = cache_dir,
+    "DUCKPLYR_FALLBACK_AUTOUPLOAD" = NA_character_,
+    "DUCKPLYR_FALLBACK_LOG_DIR" = NA_character_,
+    "DUCKPLYR_TELEMETRY_FALLBACK_LOGS" = NA_character_
+  ))
+
+  log_dir <- tel_fallback_log_dir()
+  expect_identical(tel_fallback_logs(), set_names(character()))
+  suppressMessages(fallback_sitrep())
+  suppressMessages(fallback_purge())
+  fallback_autoupload()
+
+  expect_false(dir.exists(log_dir))
+  expect_identical(
+    list.files(cache_dir, all.files = TRUE, no.. = TRUE),
+    character()
+  )
+})
