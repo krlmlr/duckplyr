@@ -1,5 +1,5 @@
 test_that("attaching does not overwrite dplyr methods", {
-  skip_if_duckplyr_not_installed()
+  libpath <- skip_if_duckplyr_not_installed()
 
   owner <- callr::r(
     function() {
@@ -8,13 +8,14 @@ test_that("attaching does not overwrite dplyr methods", {
       method <- get("mutate.data.frame", envir = methods)
       environmentName(topenv(environment(method)))
     },
+    libpath = libpath,
     env = c(callr::rcmd_safe_env(), DUCKPLYR_METHODS_OVERWRITE = "")
   )
   expect_identical(owner, "dplyr")
 })
 
 test_that("DUCKPLYR_METHODS_OVERWRITE=TRUE overwrites dplyr methods on load", {
-  skip_if_duckplyr_not_installed()
+  libpath <- skip_if_duckplyr_not_installed()
 
   owner <- callr::r(
     function() {
@@ -23,13 +24,14 @@ test_that("DUCKPLYR_METHODS_OVERWRITE=TRUE overwrites dplyr methods on load", {
       method <- get("mutate.data.frame", envir = methods)
       environmentName(topenv(environment(method)))
     },
+    libpath = libpath,
     env = c(callr::rcmd_safe_env(), DUCKPLYR_METHODS_OVERWRITE = "TRUE")
   )
   expect_identical(owner, "duckplyr")
 })
 
 test_that("unloading restores dplyr methods", {
-  skip_if_duckplyr_not_installed()
+  libpath <- skip_if_duckplyr_not_installed()
 
   owner <- callr::r(
     function() {
@@ -40,6 +42,7 @@ test_that("unloading restores dplyr methods", {
       method <- get("mutate.data.frame", envir = methods)
       environmentName(topenv(environment(method)))
     },
+    libpath = libpath,
     env = c(callr::rcmd_safe_env(), DUCKPLYR_METHODS_OVERWRITE = "")
   )
   expect_identical(owner, "dplyr")

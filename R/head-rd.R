@@ -8,7 +8,8 @@
 #' @param n A positive integer, how many rows to return.
 #' @param ... Not used yet.
 #' @examples
-#' head(mtcars, 2)
+#' library(duckplyr)
+#' head(as_duckdb_tibble(mtcars), 2)
 #' @seealso [head()]
 #' @rdname head.duckplyr_df
 #' @name head.duckplyr_df

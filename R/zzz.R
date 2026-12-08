@@ -17,8 +17,10 @@ on_load({
 
 .onUnload <- function(libpath) {
   # Without this, dplyr keeps methods that point into the unloaded namespace.
-  if (isNamespaceLoaded("dplyr")) {
+  # Only after an overwrite, because each restore adds load hooks to dplyr.
+  if (isTRUE(duckplyr_the$methods_overwritten) && isNamespaceLoaded("dplyr")) {
     methods_restore_impl()
+    duckplyr_the$methods_overwritten <- FALSE
   }
 }
 

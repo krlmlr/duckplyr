@@ -1,17 +1,13 @@
 # For tests that attach duckplyr in a fresh process.
-# Under `load_all()`, the package is loaded but not necessarily installed,
-# and an installed copy may be an unrelated version.
+# They need the installed package to be the code under test,
+# which is not the case when the package is loaded with `load_all()`.
+# Returns the library to pass to `callr::r(libpath = )`,
+# so that the fresh process attaches the same build.
 skip_if_duckplyr_not_installed <- function() {
+  skip_on_cran()
   skip_if_not_installed("callr")
-  path <- find.package("duckplyr", lib.loc = .libPaths(), quiet = TRUE)
-  if (length(path) == 0) {
-    skip("duckplyr is not installed in a library")
+  if (!is.null(asNamespace("duckplyr")[[".__DEVTOOLS__"]])) {
+    skip("duckplyr is loaded with `load_all()`, not installed")
   }
-  installed <- read.dcf(
-    file.path(path[[1]], "DESCRIPTION"),
-    fields = "Version"
-  )[[1]]
-  if (installed != as.character(utils::packageVersion("duckplyr"))) {
-    skip("The installed duckplyr is not the version under test")
-  }
+  c(dirname(getNamespaceInfo("duckplyr", "path")), .libPaths())
 }
