@@ -15,25 +15,12 @@ on_load({
   run_on_load()
 }
 
-.onAttach <- function(lib, pkg) {
-  if (!exists(".__DEVTOOLS__", asNamespace("duckplyr"))) {
-    msg <- character()
-    suppressMessages(try_fetch(methods_overwrite(), message = function(cond) {
-      msg <<- c(msg, conditionMessage(cond))
-      zap()
-    }))
-    packageStartupMessage(msg)
-  }
-}
-
-.onDetach <- function(lib) {
-  if (!exists(".__DEVTOOLS__", asNamespace("duckplyr"))) {
-    msg <- character()
-    suppressMessages(try_fetch(methods_restore(), message = function(cond) {
-      msg <<- c(msg, conditionMessage(cond))
-      zap()
-    }))
-    packageStartupMessage(msg)
+.onUnload <- function(libpath) {
+  # Without this, dplyr keeps methods that point into the unloaded namespace.
+  # Only after an overwrite, because each restore adds load hooks to dplyr.
+  if (isTRUE(duckplyr_the$methods_overwritten) && isNamespaceLoaded("dplyr")) {
+    methods_restore_impl()
+    duckplyr_the$methods_overwritten <- FALSE
   }
 }
 

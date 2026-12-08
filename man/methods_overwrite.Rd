@@ -18,6 +18,13 @@ all dplyr methods are redirected to duckplyr for the duraton of the session, or 
 The \code{methods_overwrite()} function is called automatically when the package is loaded
 if the environment variable \code{DUCKPLYR_METHODS_OVERWRITE} is set to \code{TRUE}.
 }
+\details{
+Attaching the package with \code{library(duckplyr)} does not overwrite the dplyr methods.
+Without a call to \code{methods_overwrite()}, duckplyr is used only for duckplyr frames,
+see \code{\link[=duckdb_tibble]{duckdb_tibble()}}.
+duckplyr 1.2.2 and earlier called \code{methods_overwrite()} when the package was attached.
+Unloading the package restores the dplyr methods, detaching it without unloading does not.
+}
 \examples{
 tibble(a = 1:3) \%>\%
   mutate(b = a + 1)

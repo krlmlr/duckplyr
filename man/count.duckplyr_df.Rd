@@ -66,7 +66,7 @@ These features fall back to \code{\link[dplyr:count]{dplyr::count()}}, see \code
 
 \examples{
 library(duckplyr)
-count(mtcars, am)
+count(as_duckdb_tibble(mtcars), am)
 }
 \seealso{
 \code{\link[dplyr:count]{dplyr::count()}}
