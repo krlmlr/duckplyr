@@ -78,3 +78,39 @@
       - a (DOUBLE)
       
 
+# relexpr_operator()
+
+    Code
+      relexpr_operator("LIKE", list(relexpr_reference("a"), relexpr_constant(1)))
+    Condition
+      Error in `relexpr_operator()`:
+      ! `op` must be "IN" or "NOT IN", not "LIKE".
+    Code
+      relexpr_operator("IN", list(relexpr_reference("a")))
+    Condition
+      Error in `relexpr_operator()`:
+      ! `exprs` must contain the left-hand side and at least one value, not 1 expression.
+    Code
+      relexpr_operator(1, list(relexpr_reference("a"), relexpr_constant(1)))
+    Condition
+      Error in `relexpr_operator()`:
+      ! `op` must be a string, not a number.
+    Code
+      relexpr_operator("IN", relexpr_reference("a"))
+    Condition
+      Error in `relexpr_operator()`:
+      ! `exprs` must be a list of relational expressions.
+    Code
+      relexpr_operator("IN", list(relexpr_reference("a"), 1))
+    Condition
+      Error in `relexpr_operator()`:
+      ! `exprs` must be a list of relational expressions.
+
+# DUCKPLYR_CHECK_ROUNDTRIP detects a lossy conversion
+
+    Code
+      duckdb_rel_from_df(lossy)
+    Condition
+      Error:
+      ! Imperfect roundtrip. Affected column: `time`.
+

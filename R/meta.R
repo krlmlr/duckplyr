@@ -201,10 +201,37 @@ if (Sys.getenv("DUCKPLYR_META_ENABLE") == "TRUE") {
         ifnotfound = list(NULL)
       )
 
+      bare_df <- df
+      class(bare_df) <- "data.frame"
+
       for (df_name in names(global_dfs)) {
         global_df <- global_dfs[[df_name]]
+        if (!is.data.frame(global_df)) {
+          next
+        }
+        if (!identical(names(global_df), names(df))) {
+          next
+        }
+
+        # Never materialize a lazy frame for the comparison,
+        # this also skips a frame that cannot be materialized.
+        still_lazy <- !is.null(duckdb$rel_from_altrep_df(
+          global_df,
+          strict = FALSE,
+          allow_materialized = FALSE
+        ))
+        if (still_lazy) {
+          next
+        }
+
+        # Compare with the class scrubbed on both sides:
+        # the global object can be a data frame, a tibble, or a materialized duckplyr frame,
+        # and `df` arrives here as a tibble in all three cases.
+        # A global duckplyr frame that is still lazy, or stingy, is not matched.
+        class(global_df) <- "data.frame"
+
         # FIXME: Does this also work with pointer comparison?
-        if (identical(df, global_df)) {
+        if (identical(bare_df, global_df)) {
           df_expr <- sym(df_name)
           break
         }
@@ -242,7 +269,16 @@ if (Sys.getenv("DUCKPLYR_META_ENABLE") == "TRUE") {
   }
 
   meta_rel_register <- function(rel, rel_expr) {
-    force(rel_expr)
+    if (is.null(rel)) {
+      # The computation failed, and its error is being signaled.
+      # An error in building the expression must never replace it.
+      rel_expr <- tryCatch(rel_expr, error = function(e) NULL)
+      if (is.null(rel_expr)) {
+        return(invisible())
+      }
+    } else {
+      force(rel_expr)
+    }
 
     count <- rel_cache$size()
     name <- sym(paste0("rel", count + 1))
@@ -253,13 +289,21 @@ if (Sys.getenv("DUCKPLYR_META_ENABLE") == "TRUE") {
       meta_record(constructive::deparse_call(expr(!!current_call)))
     }
 
-    # https://github.com/cynkra/constructive/issues/102
-    meta_record(constructive::deparse_call(expr(!!name <- !!rel_expr)))
+    # Will be NULL if the computation fails
+    if (is.null(rel)) {
+      # Multi-expressions not there yet:
+      # https://github.com/cynkra/constructive/issues/102
+      meta_record(
+        constructive::deparse_call(expr(try(!!name <- !!rel_expr)))
+      )
+    } else {
+      meta_record(constructive::deparse_call(expr(!!name <- !!rel_expr)))
 
-    obj <- list(rel = rel, name = name)
-    hash <- deparse(rel)
+      obj <- list(rel = rel, name = name)
+      hash <- deparse(rel)
 
-    rel_cache$set(hash, obj)
+      rel_cache$set(hash, obj)
+    }
     invisible()
   }
 

@@ -95,7 +95,7 @@ check_df_for_rel <- function(rel, df, call = caller_env()) {
     return()
   }
 
-  roundtrip <- duckdb$rapi_rel_to_altrep(rel)
+  roundtrip <- duckdb$rel_to_altrep(rel)
   rlang::with_options(duckdb.materialize_callback = NULL, {
     for (i in seq_along(df)) {
       if (!identical(df[[i]], roundtrip[[i]])) {
@@ -108,13 +108,92 @@ check_df_for_rel <- function(rel, df, call = caller_env()) {
   })
 }
 
-# https://github.com/r-lib/vctrs/issues/1956
-vec_ptype_safe <- function(x) {
+# Prototype of a column, computed from its type and attributes only.
+# The data is never touched, so that lazy (ALTREP) columns are not materialized.
+# See also https://github.com/r-lib/vctrs/issues/1956.
+vec_ptype_lazy <- function(x) {
+  if (!is.atomic(x)) {
+    # Lists and data frame columns: no data-free shortcut
+    return(vec_ptype(x))
+  }
+
   if (inherits(x, "Date")) {
+    # Integer dates have a double prototype in vctrs
     return(new_date())
   }
 
-  exec(structure, vec_ptype(unclass(x)), !!!attributes(x))
+  attrs <- attributes(x)
+  attrs[c("names", "dim", "dimnames")] <- NULL
+
+  out <- vector(typeof(x), 0L)
+  # Some attributes cannot be set on a zero-length vector, e.g., `tsp`
+  tryCatch(
+    {
+      attributes(out) <- attrs
+      out
+    },
+    error = function(e) vec_ptype(x)
+  )
+}
+
+# Prototypes of a pair of columns that are checked for compatibility.
+# A logical column that consists only of missing values is compatible
+# with any other type, but finding this out requires the data.
+# The data is only consulted if it can change the outcome:
+# if the prototypes are incompatible and exactly one of them is a bare logical.
+# If the data cannot be consulted (stingy frames, thrifty frames over their limit),
+# the lazy prototypes are kept,
+# and the `unread` component names the side that could not be read, `"x"` or `"y"`.
+vec_ptype_lazy2 <- function(x, y) {
+  x_ptype <- vec_ptype_lazy(x)
+  y_ptype <- vec_ptype_lazy(y)
+  unread <- NULL
+
+  x_lgl <- is_bare_logical(x_ptype)
+  y_lgl <- is_bare_logical(y_ptype)
+
+  if (x_lgl != y_lgl && !can_ptype2(x_ptype, y_ptype)) {
+    data_ptype <- tryCatch(
+      vec_ptype(if (x_lgl) x else y),
+      error = function(e) {
+        # Other errors, e.g., from running the query, are not ours to handle
+        if (!is_materialization_disabled_error(e)) {
+          stop(e)
+        }
+        NULL
+      }
+    )
+
+    if (is.null(data_ptype)) {
+      unread <- if (x_lgl) "x" else "y"
+    } else if (x_lgl) {
+      x_ptype <- data_ptype
+    } else {
+      y_ptype <- data_ptype
+    }
+  }
+
+  list(x = x_ptype, y = y_ptype, unread = unread)
+}
+
+# The error is raised by duckdb without a class, with one of the messages
+# "Materialization is disabled, ..." (stingy) or
+# "Materialization would result in more than ... rows. ..." (thrifty).
+is_materialization_disabled_error <- function(e) {
+  grepl(
+    "Materialization (is disabled|would result in more than)",
+    conditionMessage(e)
+  )
+}
+
+can_ptype2 <- function(x, y) {
+  tryCatch(
+    {
+      vec_ptype2(x, y)
+      TRUE
+    },
+    error = function(e) FALSE
+  )
 }
 
 #' @export
@@ -142,15 +221,23 @@ rel_to_df.duckdb_relation <- function(
 #' @export
 rel_filter.duckdb_relation <- function(rel, exprs, ...) {
   duckdb_exprs <- to_duckdb_exprs(exprs)
-  out <- duckdb$rel_filter(rel, duckdb_exprs)
 
-  meta_rel_register(
-    out,
-    expr(duckdb$rel_filter(
-      !!meta_rel_get(rel)$name,
-      list(!!!to_duckdb_exprs_meta(exprs))
-    ))
+  # Registered on exit, here and below, so that a failing call is recorded too.
+  # `out` is still `NULL` then.
+  # With the default no-op `meta_rel_register()`, nothing is evaluated.
+  out <- NULL
+  on.exit(
+    meta_rel_register(
+      out,
+      expr(duckdb$rel_filter(
+        !!meta_rel_get(rel)$name,
+        list(!!!to_duckdb_exprs_meta(exprs))
+      ))
+    ),
+    add = TRUE
   )
+
+  out <- duckdb$rel_filter(rel, duckdb_exprs)
 
   out
 }
@@ -159,15 +246,19 @@ rel_filter.duckdb_relation <- function(rel, exprs, ...) {
 rel_project.duckdb_relation <- function(rel, exprs, ...) {
   duckdb_exprs <- to_duckdb_exprs(exprs)
 
-  out <- duckdb$rel_project(rel, duckdb_exprs)
-
-  meta_rel_register(
-    out,
-    expr(duckdb$rel_project(
-      !!meta_rel_get(rel)$name,
-      list(!!!to_duckdb_exprs_meta(exprs))
-    ))
+  out <- NULL
+  on.exit(
+    meta_rel_register(
+      out,
+      expr(duckdb$rel_project(
+        !!meta_rel_get(rel)$name,
+        list(!!!to_duckdb_exprs_meta(exprs))
+      ))
+    ),
+    add = TRUE
   )
+
+  out <- duckdb$rel_project(rel, duckdb_exprs)
 
   check_duplicate_names(out)
 
@@ -179,19 +270,23 @@ rel_aggregate.duckdb_relation <- function(rel, groups, aggregates, ...) {
   duckdb_groups <- to_duckdb_exprs(groups)
   duckdb_aggregates <- to_duckdb_exprs(aggregates)
 
+  out <- NULL
+  on.exit(
+    meta_rel_register(
+      out,
+      expr(duckdb$rel_aggregate(
+        !!meta_rel_get(rel)$name,
+        groups = list(!!!to_duckdb_exprs_meta(groups)),
+        aggregates = list(!!!to_duckdb_exprs_meta(aggregates))
+      ))
+    ),
+    add = TRUE
+  )
+
   out <- duckdb$rel_aggregate(
     rel,
     groups = duckdb_groups,
     aggregates = duckdb_aggregates
-  )
-
-  meta_rel_register(
-    out,
-    expr(duckdb$rel_aggregate(
-      !!meta_rel_get(rel)$name,
-      groups = list(!!!to_duckdb_exprs_meta(groups)),
-      aggregates = list(!!!to_duckdb_exprs_meta(aggregates))
-    ))
   )
 
   check_duplicate_names(out)
@@ -203,15 +298,19 @@ rel_aggregate.duckdb_relation <- function(rel, groups, aggregates, ...) {
 rel_order.duckdb_relation <- function(rel, orders, ascending = NULL, ...) {
   duckdb_orders <- to_duckdb_exprs(orders)
 
-  out <- duckdb$rel_order(rel, duckdb_orders, ascending)
-
-  meta_rel_register(
-    out,
-    expr(duckdb$rel_order(
-      !!meta_rel_get(rel)$name,
-      list(!!!to_duckdb_exprs_meta(orders))
-    ))
+  out <- NULL
+  on.exit(
+    meta_rel_register(
+      out,
+      expr(duckdb$rel_order(
+        !!meta_rel_get(rel)$name,
+        list(!!!to_duckdb_exprs_meta(orders))
+      ))
+    ),
+    add = TRUE
   )
+
+  out <- duckdb$rel_order(rel, duckdb_orders, ascending)
 
   out
 }
@@ -232,30 +331,38 @@ rel_join.duckdb_relation <- function(
 
   if (join_ref_type == "regular") {
     # Compatibility with older duckdb versions
+    out <- NULL
+    on.exit(
+      meta_rel_register(
+        out,
+        expr(duckdb$rel_join(
+          !!meta_rel_get(left)$name,
+          !!meta_rel_get(right)$name,
+          list(!!!to_duckdb_exprs_meta(conds)),
+          !!join
+        ))
+      ),
+      add = TRUE
+    )
+
     out <- duckdb$rel_join(left, right, duckdb_conds, join)
-
-    meta_rel_register(
-      out,
-      expr(duckdb$rel_join(
-        !!meta_rel_get(left)$name,
-        !!meta_rel_get(right)$name,
-        list(!!!to_duckdb_exprs_meta(conds)),
-        !!join
-      ))
-    )
   } else {
-    out <- duckdb$rel_join(left, right, duckdb_conds, join, join_ref_type)
-
-    meta_rel_register(
-      out,
-      expr(duckdb$rel_join(
-        !!meta_rel_get(left)$name,
-        !!meta_rel_get(right)$name,
-        list(!!!to_duckdb_exprs_meta(conds)),
-        !!join,
-        !!join_ref_type
-      ))
+    out <- NULL
+    on.exit(
+      meta_rel_register(
+        out,
+        expr(duckdb$rel_join(
+          !!meta_rel_get(left)$name,
+          !!meta_rel_get(right)$name,
+          list(!!!to_duckdb_exprs_meta(conds)),
+          !!join,
+          !!join_ref_type
+        ))
+      ),
+      add = TRUE
     )
+
+    out <- duckdb$rel_join(left, right, duckdb_conds, join, join_ref_type)
   }
 
   check_duplicate_names(out)
@@ -265,89 +372,113 @@ rel_join.duckdb_relation <- function(
 
 #' @export
 rel_limit.duckdb_relation <- function(rel, n, ...) {
-  out <- duckdb$rel_limit(rel, n)
-
-  meta_rel_register(
-    out,
-    expr(duckdb$rel_limit(
-      !!meta_rel_get(rel)$name,
-      !!n
-    ))
+  out <- NULL
+  on.exit(
+    meta_rel_register(
+      out,
+      expr(duckdb$rel_limit(
+        !!meta_rel_get(rel)$name,
+        !!n
+      ))
+    ),
+    add = TRUE
   )
+
+  out <- duckdb$rel_limit(rel, n)
 
   out
 }
 
 #' @export
 rel_distinct.duckdb_relation <- function(rel, ...) {
-  out <- duckdb$rel_distinct(rel)
-
-  meta_rel_register(
-    out,
-    expr(duckdb$rel_distinct(
-      !!meta_rel_get(rel)$name
-    ))
+  out <- NULL
+  on.exit(
+    meta_rel_register(
+      out,
+      expr(duckdb$rel_distinct(
+        !!meta_rel_get(rel)$name
+      ))
+    ),
+    add = TRUE
   )
+
+  out <- duckdb$rel_distinct(rel)
 
   out
 }
 
 #' @export
 rel_set_intersect.duckdb_relation <- function(rel_a, rel_b, ...) {
-  out <- duckdb$rel_set_intersect(rel_a, rel_b)
-
-  meta_rel_register(
-    out,
-    expr(duckdb$rel_set_intersect(
-      !!meta_rel_get(rel_a)$name,
-      !!meta_rel_get(rel_b)$name
-    ))
+  out <- NULL
+  on.exit(
+    meta_rel_register(
+      out,
+      expr(duckdb$rel_set_intersect(
+        !!meta_rel_get(rel_a)$name,
+        !!meta_rel_get(rel_b)$name
+      ))
+    ),
+    add = TRUE
   )
+
+  out <- duckdb$rel_set_intersect(rel_a, rel_b)
 
   out
 }
 
 #' @export
 rel_set_diff.duckdb_relation <- function(rel_a, rel_b, ...) {
-  out <- duckdb$rel_set_diff(rel_a, rel_b)
-
-  meta_rel_register(
-    out,
-    expr(duckdb$rel_set_diff(
-      !!meta_rel_get(rel_a)$name,
-      !!meta_rel_get(rel_b)$name
-    ))
+  out <- NULL
+  on.exit(
+    meta_rel_register(
+      out,
+      expr(duckdb$rel_set_diff(
+        !!meta_rel_get(rel_a)$name,
+        !!meta_rel_get(rel_b)$name
+      ))
+    ),
+    add = TRUE
   )
+
+  out <- duckdb$rel_set_diff(rel_a, rel_b)
 
   out
 }
 
 #' @export
 rel_set_symdiff.duckdb_relation <- function(rel_a, rel_b, ...) {
-  out <- duckdb$rel_set_symdiff(rel_a, rel_b)
-
-  meta_rel_register(
-    out,
-    expr(duckdb$rel_set_symdiff(
-      !!meta_rel_get(rel_a)$name,
-      !!meta_rel_get(rel_b)$name
-    ))
+  out <- NULL
+  on.exit(
+    meta_rel_register(
+      out,
+      expr(duckdb$rel_set_symdiff(
+        !!meta_rel_get(rel_a)$name,
+        !!meta_rel_get(rel_b)$name
+      ))
+    ),
+    add = TRUE
   )
+
+  out <- duckdb$rel_set_symdiff(rel_a, rel_b)
 
   out
 }
 
 #' @export
 rel_union_all.duckdb_relation <- function(rel_a, rel_b, ...) {
-  out <- duckdb$rel_union_all(rel_a, rel_b)
-
-  meta_rel_register(
-    out,
-    expr(duckdb$rel_union_all(
-      !!meta_rel_get(rel_a)$name,
-      !!meta_rel_get(rel_b)$name
-    ))
+  out <- NULL
+  on.exit(
+    meta_rel_register(
+      out,
+      expr(duckdb$rel_union_all(
+        !!meta_rel_get(rel_a)$name,
+        !!meta_rel_get(rel_b)$name
+      ))
+    ),
+    add = TRUE
   )
+
+  out <- duckdb$rel_union_all(rel_a, rel_b)
 
   out
 }
@@ -362,15 +493,19 @@ rel_alias.duckdb_relation <- function(rel, ...) {}
 
 #' @export
 rel_set_alias.duckdb_relation <- function(rel, alias, ...) {
-  out <- duckdb$rel_set_alias(rel, alias)
-
-  meta_rel_register(
-    out,
-    expr(duckdb$rel_set_alias(
-      !!meta_rel_get(rel)$name,
-      !!alias
-    ))
+  out <- NULL
+  on.exit(
+    meta_rel_register(
+      out,
+      expr(duckdb$rel_set_alias(
+        !!meta_rel_get(rel)$name,
+        !!alias
+      ))
+    ),
+    add = TRUE
   )
+
+  out <- duckdb$rel_set_alias(rel, alias)
 
   out
 }
@@ -396,6 +531,13 @@ to_duckdb_expr <- function(x) {
     },
     relational_relexpr_comparison = {
       out <- duckdb$expr_comparison(x$cmp_op, to_duckdb_exprs(x$exprs))
+      if (!is.null(x$alias)) {
+        duckdb$expr_set_alias(out, x$alias)
+      }
+      out
+    },
+    relational_relexpr_operator = {
+      out <- duckdb$expr_operator(x$op, to_duckdb_exprs(x$exprs))
       if (!is.null(x$alias)) {
         duckdb$expr_set_alias(out, x$alias)
       }
@@ -462,6 +604,20 @@ to_duckdb_expr_meta <- function(x) {
     relational_relexpr_comparison = {
       out <- expr(duckdb$expr_comparison(
         !!x$cmp_op,
+        list(!!!to_duckdb_exprs_meta(x$exprs))
+      ))
+      if (!is.null(x$alias)) {
+        out <- expr({
+          tmp_expr <- !!out
+          duckdb$expr_set_alias(tmp_expr, !!x$alias)
+          tmp_expr
+        })
+      }
+      out
+    },
+    relational_relexpr_operator = {
+      out <- expr(duckdb$expr_operator(
+        !!x$op,
         list(!!!to_duckdb_exprs_meta(x$exprs))
       ))
       if (!is.null(x$alias)) {
