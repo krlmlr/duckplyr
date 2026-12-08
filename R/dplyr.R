@@ -82,7 +82,7 @@ rows_check_y_unmatched <- dplyr$rows_check_y_unmatched
 rows_df_in_place <- dplyr$rows_df_in_place
 rowwise_df <- dplyr$rowwise_df
 slice_rows <- dplyr$slice_rows
-stop_join <- dplyr$stop_join
+stop_join_matches_multiple <- dplyr$stop_join_matches_multiple
 summarise_build <- dplyr$summarise_build
 summarise_cols <- dplyr$summarise_cols
 the <- dplyr$the

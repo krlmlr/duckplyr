@@ -69,6 +69,10 @@ rel_try <- function(call, rel, ...) {
   }
 
   out <- rlang::try_fetch(rel, error = identity)
+  if (inherits(out, "duckplyr_error_no_fallback")) {
+    # The same error as in dplyr, found by DuckDB
+    cnd_signal(out)
+  }
   if (inherits(out, "error")) {
     tel_collect(out, call)
 

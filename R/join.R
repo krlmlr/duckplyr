@@ -77,16 +77,6 @@ rel_join_impl <- function(
     }
   }
 
-  x_rel <- oo_prep(x_rel, "___row_number_x")
-  if (mutating) {
-    y_rel <- oo_prep(y_rel, "___row_number_y")
-  }
-
-  x_by_names <- x_by
-  y_by_names <- y_by
-  x_by <- map(x_by, relexpr_reference, rel = x_rel)
-  y_by <- map(y_by, relexpr_reference, rel = y_rel)
-
   cond_by <- by$condition
 
   if (na_matches == "na") {
@@ -94,17 +84,26 @@ rel_join_impl <- function(
   }
 
   if (mutating) {
+    # Before the row numbers are added, which the check does not need
     rel_join_check_relationship(
       relationship,
       x_rel,
       y_rel,
-      x_by_names,
-      y_by_names,
+      x_by,
+      y_by,
       by,
       cond_by,
       error_call = error_call
     )
   }
+
+  x_rel <- oo_prep(x_rel, "___row_number_x")
+  if (mutating) {
+    y_rel <- oo_prep(y_rel, "___row_number_y")
+  }
+
+  x_by <- map(x_by, relexpr_reference, rel = x_rel)
+  y_by <- map(y_by, relexpr_reference, rel = y_rel)
 
   conds <- pmap(list(cond_by, x_by, y_by), function(...) {
     relexpr_function(..1, list(..2, ..3))
@@ -163,10 +162,22 @@ rel_join_impl <- function(
   return(out)
 }
 
+# Used as a fallback condition in the mutating joins:
+# the check below is only implemented for equality joins.
+join_relationship_needs_fallback <- function(relationship, by) {
+  if (is_null(relationship) || identical(relationship, "many-to-many")) {
+    return(FALSE)
+  }
+
+  # A character `by` is always an equality join
+  inherits(by, "dplyr_join_by") &&
+    (any(by$condition != "==") || any(by$filter != "none"))
+}
+
 # Checks an explicit `relationship` with DuckDB before the join is built.
 # `NULL` and `"many-to-many"` cost nothing.
-# All errors raised here are caught by `rel_try()`, which hands over to dplyr,
-# and dplyr then reports the violation in its own words, including the row.
+# An invalid value and a violation are errors that `rel_try()` does not catch,
+# they are the same as in dplyr.
 rel_join_check_relationship <- function(
   relationship,
   x_rel,
@@ -182,51 +193,105 @@ rel_join_check_relationship <- function(
     return(invisible())
   }
 
-  relationship <- check_join_relationship(relationship, error_call = error_call)
+  relationship <- rel_no_fallback(
+    check_join_relationship(relationship, error_call = error_call)
+  )
   if (relationship == "many-to-many") {
     return(invisible())
   }
 
-  if (
-    length(x_by) == 0 || any(by$condition != "==") || any(by$filter != "none")
-  ) {
-    cli::cli_abort(
-      "{.arg relationship} not supported for non-equi joins",
-      call = error_call
+  # Handled as a fallback condition by the callers
+  stopifnot(length(x_by) > 0, by$condition == "==", by$filter == "none")
+
+  # Each input is scanned once
+  if (relationship == "one-to-one") {
+    multiple <- rel_join_matches_multiple_both(
+      x_rel,
+      y_rel,
+      x_by,
+      y_by,
+      cond_by
+    )
+  } else if (relationship == "many-to-one") {
+    multiple <- c(
+      x = rel_join_matches_multiple(x_rel, y_rel, x_by, y_by, cond_by),
+      y = FALSE
+    )
+  } else {
+    multiple <- c(
+      x = FALSE,
+      y = rel_join_matches_multiple(y_rel, x_rel, y_by, x_by, cond_by)
     )
   }
 
   # Same order as in dplyr: first `x`, then `y`
-  if (relationship %in% c("one-to-one", "many-to-one")) {
-    if (rel_join_matches_multiple(x_rel, y_rel, x_by, y_by, cond_by)) {
-      stop_join_relationship(relationship, "x", "y", error_call)
-    }
+  if (multiple[["x"]]) {
+    i <- rel_join_first_multiple(x_rel, y_rel, x_by, y_by, cond_by)
+    stop_join_relationship(relationship, i, "x", "y", error_call)
   }
-
-  if (relationship %in% c("one-to-one", "one-to-many")) {
-    if (rel_join_matches_multiple(y_rel, x_rel, y_by, x_by, cond_by)) {
-      stop_join_relationship(relationship, "y", "x", error_call)
-    }
+  if (multiple[["y"]]) {
+    i <- rel_join_first_multiple(y_rel, x_rel, y_by, x_by, cond_by)
+    stop_join_relationship(relationship, i, "y", "x", error_call)
   }
 
   invisible()
 }
 
-stop_join_relationship <- function(relationship, x_name, y_name, error_call) {
-  stop_join(
-    message = glue(
-      "Each row in `{x_name}` must match at most 1 row in `{y_name}`."
+stop_join_relationship <- function(
+  relationship,
+  i,
+  x_name,
+  y_name,
+  error_call
+) {
+  rel_no_fallback(
+    stop_join_matches_multiple(
+      i = i,
+      x_name = x_name,
+      y_name = y_name,
+      class = paste0(
+        "dplyr_error_join_relationship_",
+        gsub("-", "_", relationship)
+      ),
+      call = error_call
+    )
+  )
+}
+
+# The keys that occur more than once in `rel`, with their count in `n_name`
+rel_join_dups <- function(rel, by, alias, n_name = "___n", min_n = 2L) {
+  dups <- rel_aggregate(
+    rel,
+    groups = map(by, relexpr_reference),
+    aggregates = list(relexpr_function("n", list(), alias = n_name))
+  )
+  if (min_n > 1L) {
+    dups <- rel_filter(
+      dups,
+      list(relexpr_function(
+        ">=",
+        list(relexpr_reference(n_name), relexpr_constant(min_n))
+      ))
+    )
+  }
+  rel_set_alias(dups, alias)
+}
+
+rel_join_conds <- function(cond_by, lhs_rel, lhs_by, rhs_rel, rhs_by) {
+  pmap(
+    list(
+      cond_by,
+      map(lhs_by, relexpr_reference, rel = lhs_rel),
+      map(rhs_by, relexpr_reference, rel = rhs_rel)
     ),
-    class = paste0(
-      "dplyr_error_join_relationship_",
-      gsub("-", "_", relationship)
-    ),
-    call = error_call
+    function(...) {
+      relexpr_function(..1, list(..2, ..3))
+    }
   )
 }
 
 # Is there a row in `needles_rel` that matches more than one row in `haystack_rel`?
-# For an equi-join, these are the rows whose key occurs more than once in the haystack,
+# For an equality join, these are the rows whose key occurs more than once in the haystack,
 # so that the join itself, which may explode, is never computed.
 rel_join_matches_multiple <- function(
   needles_rel,
@@ -235,35 +300,76 @@ rel_join_matches_multiple <- function(
   haystack_by,
   cond_by
 ) {
-  dups <- rel_aggregate(
-    haystack_rel,
-    groups = map(haystack_by, relexpr_reference),
-    aggregates = list(relexpr_function("n", list(), alias = "___n"))
-  )
-  dups <- rel_filter(
-    dups,
-    list(relexpr_function(
-      ">",
-      list(relexpr_reference("___n"), relexpr_constant(1L))
-    ))
-  )
-  dups <- rel_set_alias(dups, "dups")
-
-  conds <- pmap(
-    list(
-      cond_by,
-      map(needles_by, relexpr_reference, rel = needles_rel),
-      map(haystack_by, relexpr_reference, rel = dups)
-    ),
-    function(...) {
-      relexpr_function(..1, list(..2, ..3))
-    }
-  )
+  dups <- rel_join_dups(haystack_rel, haystack_by, "dups")
+  conds <- rel_join_conds(cond_by, needles_rel, needles_by, dups, haystack_by)
 
   multiple <- rel_join(needles_rel, dups, conds, "semi", "regular")
   multiple <- rel_limit(multiple, 1)
 
   nrow(rel_to_df(multiple, prudence = "lavish")) > 0
+}
+
+# The same in both directions with one query:
+# the keys of both inputs are counted, and the counts are joined.
+rel_join_matches_multiple_both <- function(x_rel, y_rel, x_by, y_by, cond_by) {
+  x_n <- rel_join_dups(x_rel, x_by, "dups_x", "___n_x", min_n = 1L)
+  y_n <- rel_join_dups(y_rel, y_by, "dups_y", "___n_y", min_n = 1L)
+  conds <- rel_join_conds(cond_by, x_n, x_by, y_n, y_by)
+
+  joined <- rel_join(x_n, y_n, conds, "inner", "regular")
+  max_n <- rel_aggregate(
+    joined,
+    groups = list(),
+    aggregates = list(
+      relexpr_function("max", list(relexpr_reference("___n_y")), alias = "x"),
+      relexpr_function("max", list(relexpr_reference("___n_x")), alias = "y")
+    )
+  )
+
+  max_n <- rel_to_df(max_n, prudence = "lavish")
+  # No match at all gives `NA`
+  c(x = isTRUE(max_n$x > 1), y = isTRUE(max_n$y > 1))
+}
+
+# The first row in `needles_rel` that matches more than one row in `haystack_rel`,
+# only computed for the error message
+rel_join_first_multiple <- function(
+  needles_rel,
+  haystack_rel,
+  needles_by,
+  haystack_by,
+  cond_by
+) {
+  needles_rel <- oo_prep(needles_rel, "___row_number", force = TRUE)
+  needles_rel <- rel_set_alias(needles_rel, "needles")
+  dups <- rel_join_dups(haystack_rel, haystack_by, "dups")
+  conds <- rel_join_conds(cond_by, needles_rel, needles_by, dups, haystack_by)
+
+  multiple <- rel_join(needles_rel, dups, conds, "semi", "regular")
+  first <- rel_aggregate(
+    multiple,
+    groups = list(),
+    aggregates = list(
+      relexpr_function(
+        "min",
+        list(relexpr_reference("___row_number")),
+        alias = "i"
+      )
+    )
+  )
+
+  as.integer(rel_to_df(first, prudence = "lavish")$i)
+}
+
+# Marks an error so that `rel_try()` raises it instead of falling back to dplyr
+rel_no_fallback <- function(expr) {
+  try_fetch(
+    expr,
+    error = function(cnd) {
+      class(cnd) <- c("duckplyr_error_no_fallback", class(cnd))
+      cnd_signal(cnd)
+    }
+  )
 }
 
 # Needed because dplyr::tbl_vars() calls dplyr::group_vars() which calls dplyr::group_data()

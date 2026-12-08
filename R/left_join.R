@@ -18,13 +18,16 @@ left_join.duckplyr_df <- function(x, y, by = NULL, copy = FALSE, suffix = c(".x"
     #' These features fall back to [dplyr::left_join()], see `vignette("fallback")` for details.
     #'
     #' A `relationship` of `"one-to-one"`, `"one-to-many"`, or `"many-to-one"` is checked by DuckDB
-    #' when the join is created, which runs a query on both inputs.
-    #' If the check fails, dplyr reports the violation.
+    #' when the join is created, with one extra query that scans both inputs once,
+    #' also for stingy inputs.
+    #' Each checked join in a chain runs this query again on its inputs.
+    #' A violation is the same error as in dplyr, found with a second query for the row.
     #' Unlike dplyr, the default `relationship = NULL` does not warn
     #' about an unexpected many-to-many relationship.
 
     "No implicit cross joins for {.code left_join()}" = is_cross_by(by),
     "{.arg multiple} not supported" = !identical(multiple, "all"),
+    "{.arg relationship} not supported for non-equality joins" = join_relationship_needs_fallback(relationship, by),
     "{.arg unmatched} not supported" = !identical(unmatched, "drop"),
     {
       out <- rel_join_impl(x, y, by, "left", na_matches, suffix, keep, relationship, error_call)

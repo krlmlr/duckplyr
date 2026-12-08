@@ -83,8 +83,16 @@ test_that("a violated relationship is detected without a fallback", {
   # No row of `y` matches more than one row of `x`:
   # the duplicates on both sides do not meet
   expect_identical(
-    collect(inner_join(x, y, by = "k", relationship = "one-to-many")),
-    tibble(k = c(2, 2), a = c(3L, 3L), b = 1:2)
+    inner_join(x, y, by = "k", relationship = "one-to-many") %>%
+      arrange(k, a, b) %>%
+      collect(),
+    dplyr::inner_join(
+      collect(x),
+      collect(y),
+      by = "k",
+      relationship = "one-to-many"
+    ) %>%
+      arrange(k, a, b)
   )
 
   expect_snapshot(error = TRUE, {
@@ -92,6 +100,33 @@ test_that("a violated relationship is detected without a fallback", {
     inner_join(x, y, by = "k", relationship = "many-to-one")
     inner_join(y, x, by = "k", relationship = "one-to-many")
   })
+})
+
+test_that("a violated relationship is the dplyr error for stingy frames", {
+  withr::local_envvar(DUCKPLYR_FORCE = "FALSE")
+
+  x <- duckdb_tibble(k = c(3, 1, 1, 2), a = 1:4, .prudence = "stingy")
+  y <- duckdb_tibble(k = c(2, 2, 3, 1), b = 1:4, .prudence = "stingy")
+
+  expect_error(
+    left_join(x, y, by = "k", relationship = "one-to-one"),
+    class = "dplyr_error_join_relationship_one_to_one"
+  )
+  expect_snapshot(error = TRUE, {
+    left_join(x, y, by = "k", relationship = "one-to-one")
+    left_join(x, y, by = "k", relationship = "one-to-many")
+    left_join(x, y, by = "k", relationship = "one-to-none")
+  })
+
+  # A relationship that holds keeps the result stingy
+  u <- duckdb_tibble(k = 1:2, .prudence = "stingy")
+  v <- duckdb_tibble(k = c(1L, 1L, 2L), b = 1:3, .prudence = "stingy")
+  out <- left_join(u, v, by = "k", relationship = "one-to-many")
+  expect_error(nrow(out))
+  expect_identical(
+    out %>% arrange(b) %>% collect(),
+    tibble(k = c(1L, 1L, 2L), b = 1:3)
+  )
 })
 
 test_that("relationship and na_matches", {
@@ -126,7 +161,7 @@ test_that("relationship is validated", {
   })
 })
 
-test_that("relationship in a non-equi join falls back to dplyr", {
+test_that("relationship in a non-equality join falls back to dplyr", {
   x <- duckdb_tibble(k = c(1, 1, 2, 3))
   y <- duckdb_tibble(k = c(1, 2, 3, 3))
 
@@ -140,20 +175,37 @@ test_that("relationship in a non-equi join falls back to dplyr", {
     inner_join(x, y, by = join_by(k >= k), relationship = "many-to-one"),
     class = "dplyr_error_join_relationship_many_to_one"
   )
+
+  u <- duckdb_tibble(k = c(1, 2))
+  v <- duckdb_tibble(k = c(1, 5))
   expect_identical(
-    collect(inner_join(
-      x,
-      y,
-      by = join_by(k >= k),
-      relationship = "many-to-many"
-    )),
+    inner_join(u, v, by = join_by(k >= k), relationship = "many-to-one") %>%
+      collect(),
     dplyr::inner_join(
-      collect(x),
-      collect(y),
+      collect(u),
+      collect(v),
       by = join_by(k >= k),
-      relationship = "many-to-many"
+      relationship = "many-to-one"
     )
   )
+})
+
+test_that("relationship in a non-equality join and stingy frames", {
+  withr::local_envvar(DUCKPLYR_FORCE = "FALSE")
+
+  x <- duckdb_tibble(k = c(1, 1, 2, 3), .prudence = "stingy")
+  y <- duckdb_tibble(k = c(1, 2, 3, 3), .prudence = "stingy")
+
+  # Reported as a fallback that is not possible, not as an error from DuckDB
+  expect_snapshot(error = TRUE, {
+    inner_join(x, y, by = join_by(k >= k), relationship = "one-to-many")
+  })
+
+  # No relationship to check: DuckDB
+  out <- inner_join(x, y, by = join_by(k >= k), relationship = "many-to-many")
+  expect_identical(nrow(collect(out)), 8L)
+  out <- inner_join(x, y, by = join_by(k >= k))
+  expect_identical(nrow(collect(out)), 8L)
 })
 
 test_that("no relationship and many-to-many are not checked", {
@@ -162,7 +214,7 @@ test_that("no relationship and many-to-many are not checked", {
   x <- duckdb_tibble(k = c(1, 1))
 
   local_mocked_bindings(
-    rel_join_matches_multiple = function(...) {
+    rel_join_dups = function(...) {
       cli::cli_abort("Unexpected check of the relationship.")
     }
   )

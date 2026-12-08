@@ -164,8 +164,10 @@ There is no DuckDB translation in \code{left_join.duckplyr_df()}
 These features fall back to \code{\link[dplyr:left_join]{dplyr::left_join()}}, see \code{vignette("fallback")} for details.
 
 A \code{relationship} of \code{"one-to-one"}, \code{"one-to-many"}, or \code{"many-to-one"} is checked by DuckDB
-when the join is created, which runs a query on both inputs.
-If the check fails, dplyr reports the violation.
+when the join is created, with one extra query that scans both inputs once,
+also for stingy inputs.
+Each checked join in a chain runs this query again on its inputs.
+A violation is the same error as in dplyr, found with a second query for the row.
 Unlike dplyr, the default \code{relationship = NULL} does not warn
 about an unexpected many-to-many relationship.
 }
