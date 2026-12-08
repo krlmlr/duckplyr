@@ -15,6 +15,13 @@ on_load({
   run_on_load()
 }
 
+.onUnload <- function(libpath) {
+  # Without this, dplyr keeps methods that point into the unloaded namespace.
+  if (isNamespaceLoaded("dplyr")) {
+    methods_restore_impl()
+  }
+}
+
 # Avoid R CMD check warning
 dummy <- function() {
   memoise::memoise()

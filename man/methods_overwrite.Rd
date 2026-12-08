@@ -22,7 +22,8 @@ if the environment variable \code{DUCKPLYR_METHODS_OVERWRITE} is set to \code{TR
 Attaching the package with \code{library(duckplyr)} does not overwrite the dplyr methods.
 Without a call to \code{methods_overwrite()}, duckplyr is used only for duckplyr frames,
 see \code{\link[=duckdb_tibble]{duckdb_tibble()}}.
-duckplyr 1.2.2 and earlier called \code{methods_overwrite()} when the package was attached.
+Before this change (up to duckplyr 1.2.2), attaching the package called \code{methods_overwrite()}.
+Unloading the package restores the dplyr methods, detaching it without unloading does not.
 }
 \examples{
 tibble(a = 1:3) \%>\%
