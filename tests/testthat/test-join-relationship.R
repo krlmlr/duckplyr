@@ -322,6 +322,12 @@ test_that("a violation without a fallback has the class and the call of dplyr", 
     full_join(x, y, by = "k", relationship = "many-to-one")
   })
 
+  # Disjoint column names: no suffixes, the row number column must avoid a name
+  z <- duckdb_tibble(j = c(6, 2, 3, 3, 1, 5, 5, 2), .prudence = "stingy")
+  expect_snapshot(error = TRUE, {
+    left_join(x, z, by = join_by(k == j), relationship = "many-to-one")
+  })
+
   withr::local_envvar(DUCKPLYR_FORCE = "TRUE")
   x <- duckdb_tibble(k = c(1, 1))
   wrapper <- function(...) {

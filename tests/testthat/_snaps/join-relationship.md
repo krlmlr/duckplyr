@@ -132,6 +132,15 @@
 ---
 
     Code
+      left_join(x, z, by = join_by(k == j), relationship = "many-to-one")
+    Condition
+      Error in `left_join()`:
+      ! Each row in `x` must match at most 1 row in `y`.
+      i Row 5 of `x` matches multiple rows in `y`.
+
+---
+
+    Code
       wrapper(relationship = "one-to-one")
     Condition
       Error in `left_join()`:
