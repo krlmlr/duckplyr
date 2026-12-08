@@ -5,6 +5,7 @@
     Condition
       Error:
       ! Can't translate function `c()`.
+      i If DuckDB has an equivalent function, call it with the `dd$` escape hatch, e.g. `dd$fun(...)`; see `vignette("duckdb")`.
 
 # a %in% b
 
@@ -851,6 +852,7 @@
     Condition
       Error:
       ! Can't translate function `unknown_function()`.
+      i If DuckDB has an equivalent function, call it with the `dd$` escape hatch, e.g. `dd$fun(...)`; see `vignette("duckdb")`.
 
 ---
 
@@ -860,6 +862,7 @@
     Condition
       Error:
       ! Can't translate function `somepkg::unknown_function()`.
+      i If DuckDB has an equivalent function, call it with the `dd$` escape hatch, e.g. `dd$fun(...)`; see `vignette("duckdb")`.
 
 ---
 

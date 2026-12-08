@@ -193,8 +193,17 @@ rel_find_call_candidates <- function(fun, call = caller_env()) {
     }
   }
 
+  # No hint for a malformed `::` call, the escape hatch cannot help there
+  malformed <- is_call(fun, "::") &&
+    !(is.symbol(fun[[2]]) && is.symbol(fun[[3]]))
+
   cli::cli_abort(
-    "Can't translate function {.code {expr_deparse(fun)}()}.",
+    c(
+      "Can't translate function {.code {expr_deparse(fun)}()}.",
+      i = if (!malformed) {
+        'If DuckDB has an equivalent function, call it with the {.code dd$} escape hatch, e.g. {.code dd$fun(...)}; see {.run vignette("duckdb")}.'
+      }
+    ),
     call = call
   )
 }
@@ -565,7 +574,6 @@ rel_translate_lang <- function(
         expr$digits <- as.integer(digits)
       }
     },
-    # An explicit default: an empty last argument fails in code that is not byte-compiled
     NULL
   )
 
