@@ -225,3 +225,123 @@ test_that("no relationship and many-to-many are not checked", {
     4L
   )
 })
+
+test_that("a violation names the same row as dplyr where dplyr takes over", {
+  withr::local_envvar(DUCKPLYR_FORCE = "FALSE")
+
+  # More than one key violates on the `y` side
+  x1 <- tibble(k = c(3, 1, 1, 2, 2, 2, 1), a = 1:7)
+  y1 <- tibble(k = c(2, 2, 3, 1, 1, 9), b = 1:6)
+  # Both sides violate, dplyr meets the `y` side first
+  x2 <- tibble(k = c(1, 4, NA, 1, 2, 5, NA, 3), a = 1:8)
+  y2 <- tibble(k = c(6, 2, 3, 3, 1, 5, 5, 2), b = 1:8)
+
+  cases <- list(
+    list(x1, y1, "one-to-many"),
+    list(x1, y1, "one-to-one"),
+    list(x2, y2, "one-to-one")
+  )
+
+  for (case in cases) {
+    expected <- rlang::catch_cnd(
+      dplyr::left_join(
+        case[[1]],
+        case[[2]],
+        by = "k",
+        relationship = case[[3]]
+      ),
+      "error"
+    )
+    actual <- rlang::catch_cnd(
+      left_join(
+        as_duckdb_tibble(case[[1]]),
+        as_duckdb_tibble(case[[2]]),
+        by = "k",
+        relationship = case[[3]]
+      ),
+      "error"
+    )
+    expect_identical(class(actual), class(expected))
+    expect_identical(conditionMessage(actual), conditionMessage(expected))
+  }
+
+  expect_snapshot(error = TRUE, {
+    left_join(
+      as_duckdb_tibble(x1),
+      as_duckdb_tibble(y1),
+      by = "k",
+      relationship = "one-to-many"
+    )
+    left_join(
+      as_duckdb_tibble(x2),
+      as_duckdb_tibble(y2),
+      by = "k",
+      relationship = "one-to-one"
+    )
+  })
+})
+
+test_that("a violation without a fallback has the class and the call of dplyr", {
+  withr::local_envvar(DUCKPLYR_FORCE = "FALSE")
+
+  # Both sides violate: dplyr names row 5 of `y`, the check names the `x` side
+  x <- duckdb_tibble(
+    k = c(1, 4, NA, 1, 2, 5, NA, 3),
+    `___row_number` = 1:8,
+    .prudence = "stingy"
+  )
+  y <- duckdb_tibble(
+    k = c(6, 2, 3, 3, 1, 5, 5, 2),
+    b = 1:8,
+    .prudence = "stingy"
+  )
+  wrapper <- function(...) {
+    left_join(x, y, by = "k", ...)
+  }
+
+  expected <- rlang::catch_cnd(
+    dplyr::left_join(
+      tibble(k = c(1, 4, NA, 1, 2, 5, NA, 3)),
+      tibble(k = c(6, 2, 3, 3, 1, 5, 5, 2)),
+      by = "k",
+      relationship = "one-to-one"
+    ),
+    "error"
+  )
+  actual <- rlang::catch_cnd(wrapper(relationship = "one-to-one"), "error")
+  expect_identical(class(actual), class(expected))
+  expect_identical(rlang::call_name(actual$call), "left_join")
+
+  expect_snapshot(error = TRUE, {
+    left_join(x, y, by = "k", relationship = "one-to-one")
+    wrapper(relationship = "one-to-one")
+    wrapper(relationship = "one-to-many")
+    wrapper(relationship = "one-to-none")
+    right_join(x, y, by = "k", relationship = "many-to-one")
+    inner_join(x, y, by = "k", relationship = "many-to-one")
+    full_join(x, y, by = "k", relationship = "many-to-one")
+  })
+
+  withr::local_envvar(DUCKPLYR_FORCE = "TRUE")
+  x <- duckdb_tibble(k = c(1, 1))
+  wrapper <- function(...) {
+    left_join(x, x, by = "k", ...)
+  }
+  actual <- rlang::catch_cnd(wrapper(relationship = "one-to-one"), "error")
+  expect_identical(class(actual), class(expected))
+  expect_snapshot(error = TRUE, {
+    wrapper(relationship = "one-to-one")
+    wrapper(relationship = "one-to-none")
+  })
+})
+
+test_that("an invalid relationship is reported before the join is looked at", {
+  withr::local_envvar(DUCKPLYR_FORCE = "FALSE")
+
+  x <- duckdb_tibble(k = 1, .prudence = "stingy")
+
+  expect_snapshot(error = TRUE, {
+    inner_join(x, x, by = join_by(k >= k), relationship = "one-to-none")
+    inner_join(x, x, by = join_by(k >= k), relationship = 1)
+  })
+})

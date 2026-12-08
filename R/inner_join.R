@@ -21,7 +21,9 @@ inner_join.duckplyr_df <- function(x, y, by = NULL, copy = FALSE, suffix = c(".x
     #' when the join is created, with one extra query that scans both inputs once,
     #' also for stingy inputs.
     #' Each checked join in a chain runs this query again on its inputs.
-    #' A violation is the same error as in dplyr, found with a second query for the row.
+    #' A violation is handed to dplyr, which reports it.
+    #' Where dplyr cannot take over, as for a stingy input, the error has the same class,
+    #' but can name another row than dplyr would.
     #' Unlike dplyr, the default `relationship = NULL` does not warn
     #' about an unexpected many-to-many relationship.
     "No implicit cross joins for {.code inner_join()}" = is_cross_by(by),
@@ -29,7 +31,7 @@ inner_join.duckplyr_df <- function(x, y, by = NULL, copy = FALSE, suffix = c(".x
     "{.arg relationship} not supported for non-equality joins" = join_relationship_needs_fallback(relationship, by),
     "{.arg unmatched} not supported" = !identical(unmatched, "drop"),
     {
-      out <- rel_join_impl(x, y, by, "inner", na_matches, suffix, keep, relationship, error_call)
+      out <- rel_join_impl(x, y, by, "inner", na_matches, suffix, keep, relationship, error_call, relationship_call = current_env())
       return(out)
     }
   )

@@ -7,7 +7,8 @@ rel_join_impl <- function(
   suffix = c(".x", ".y"),
   keep = NULL,
   relationship = NULL,
-  error_call = caller_env()
+  error_call = caller_env(),
+  relationship_call = error_call
 ) {
   mutating <- !(join %in% c("semi", "anti"))
 
@@ -93,7 +94,7 @@ rel_join_impl <- function(
       y_by,
       by,
       cond_by,
-      error_call = error_call
+      error_call = relationship_call
     )
   }
 
@@ -169,6 +170,12 @@ join_relationship_needs_fallback <- function(relationship, by) {
     return(FALSE)
   }
 
+  # An invalid value is reported by rel_join_check_relationship()
+  valid <- c("one-to-one", "one-to-many", "many-to-one")
+  if (!is_string(relationship) || !(relationship %in% valid)) {
+    return(FALSE)
+  }
+
   # A character `by` is always an equality join
   inherits(by, "dplyr_join_by") &&
     (any(by$condition != "==") || any(by$filter != "none"))
@@ -176,8 +183,11 @@ join_relationship_needs_fallback <- function(relationship, by) {
 
 # Checks an explicit `relationship` with DuckDB before the join is built.
 # `NULL` and `"many-to-many"` cost nothing.
-# An invalid value and a violation are errors that `rel_try()` does not catch,
-# they are the same as in dplyr.
+# An invalid value and a violation are errors marked with rel_no_fallback().
+# Where a fallback is possible, dplyr raises its own error for them.
+# Otherwise they are raised as they are: with the class of dplyr's error,
+# but for a violation the side and the row named can differ from dplyr's,
+# which reports the first violation it meets when it walks through `x`.
 rel_join_check_relationship <- function(
   relationship,
   x_rel,
@@ -224,7 +234,6 @@ rel_join_check_relationship <- function(
     )
   }
 
-  # Same order as in dplyr: first `x`, then `y`
   if (multiple[["x"]]) {
     i <- rel_join_first_multiple(x_rel, y_rel, x_by, y_by, cond_by)
     stop_join_relationship(relationship, i, "x", "y", error_call)
@@ -340,7 +349,11 @@ rel_join_first_multiple <- function(
   haystack_by,
   cond_by
 ) {
-  needles_rel <- oo_prep(needles_rel, "___row_number", force = TRUE)
+  row_number <- "___row_number"
+  while (row_number %in% rel_names(needles_rel)) {
+    row_number <- paste0(row_number, "_")
+  }
+  needles_rel <- oo_prep(needles_rel, row_number, force = TRUE)
   needles_rel <- rel_set_alias(needles_rel, "needles")
   dups <- rel_join_dups(haystack_rel, haystack_by, "dups")
   conds <- rel_join_conds(cond_by, needles_rel, needles_by, dups, haystack_by)
@@ -352,7 +365,7 @@ rel_join_first_multiple <- function(
     aggregates = list(
       relexpr_function(
         "min",
-        list(relexpr_reference("___row_number")),
+        list(relexpr_reference(row_number)),
         alias = "i"
       )
     )
@@ -361,7 +374,10 @@ rel_join_first_multiple <- function(
   as.integer(rel_to_df(first, prudence = "lavish")$i)
 }
 
-# Marks an error so that `rel_try()` raises it instead of falling back to dplyr
+# Marks an error that is also an error in dplyr.
+# With a fallback, dplyr raises its own error.
+# Without one, check_prudence() and rel_try() raise the marked error
+# instead of reporting that DuckDB cannot carry out the operation.
 rel_no_fallback <- function(expr) {
   try_fetch(
     expr,
@@ -370,6 +386,11 @@ rel_no_fallback <- function(expr) {
       cnd_signal(cnd)
     }
   )
+}
+
+rel_signal_no_fallback <- function(cnd) {
+  class(cnd) <- setdiff(class(cnd), "duckplyr_error_no_fallback")
+  cnd_signal(cnd)
 }
 
 # Needed because dplyr::tbl_vars() calls dplyr::group_vars() which calls dplyr::group_data()

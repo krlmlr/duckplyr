@@ -147,7 +147,9 @@ A \code{relationship} of \code{"one-to-one"}, \code{"one-to-many"}, or \code{"ma
 when the join is created, with one extra query that scans both inputs once,
 also for stingy inputs.
 Each checked join in a chain runs this query again on its inputs.
-A violation is the same error as in dplyr, found with a second query for the row.
+A violation is handed to dplyr, which reports it.
+Where dplyr cannot take over, as for a stingy input, the error has the same class,
+but can name another row than dplyr would.
 Unlike dplyr, the default \code{relationship = NULL} does not warn
 about an unexpected many-to-many relationship.
 }
