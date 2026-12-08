@@ -43,7 +43,7 @@ conflict_prefer("filter", "dplyr")
 Attaching duckplyr with `library(duckplyr)` makes its functions available, but leaves the dplyr methods for data frames untouched.
 duckplyr then takes over only for duckplyr frames, created with functions such as `duckdb_tibble()` or `as_duckdb_tibble()`.
 To enable duckplyr for all data frames in the session, call `methods_overwrite()`, and undo this with `methods_restore()`.
-duckplyr 1.2.2 and earlier called `methods_overwrite()` when the package was attached, later versions do not.
+Before this change (up to duckplyr 1.2.2), attaching the package called `methods_overwrite()`.
 It is not necessary to attach the package at all:
 to enable duckplyr for individual data frames, it is sufficient to prefix all calls to duckplyr functions with `duckplyr::`.
 
@@ -112,20 +112,28 @@ flights_df() |>
 ## Session-wide use
 
 After calling `methods_overwrite()`, duckplyr is used for all data frames in the session.
-The results are still plain data frames, computed by DuckDB where possible.
+The results are still plain data frames, computed by DuckDB where possible, and only when they are needed.
+Converting such a result to a duckplyr frame shows the pending computation.
 
 ```{r}
 methods_overwrite()
 
 flights_df() |>
   summarize(.by = origin, mean_arr_delay = mean(arr_delay, na.rm = TRUE)) |>
-  class()
+  as_duckdb_tibble() |>
+  explain()
 ```
 
 Call `methods_restore()` to go back to dplyr for plain data frames.
+The same pipeline is then computed by dplyr right away, and DuckDB only sees its result.
 
 ```{r}
 methods_restore()
+
+flights_df() |>
+  summarize(.by = origin, mean_arr_delay = mean(arr_delay, na.rm = TRUE)) |>
+  as_duckdb_tibble() |>
+  explain()
 ```
 
 ## Own data

@@ -6,7 +6,7 @@
 #' @inheritParams dplyr::slice_head
 #' @examples
 #' library(duckplyr)
-#' df <- data.frame(x = 1:3)
+#' df <- duckdb_tibble(x = 1:3)
 #' df <- slice_head(df, n = 2)
 #' df
 #' @seealso [dplyr::slice_head()]

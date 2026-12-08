@@ -52,7 +52,7 @@ These features fall back to \code{\link[dplyr:slice_head]{slice_head()}}, see \c
 
 \examples{
 library(duckplyr)
-df <- data.frame(x = 1:3)
+df <- duckdb_tibble(x = 1:3)
 df <- slice_head(df, n = 2)
 df
 }

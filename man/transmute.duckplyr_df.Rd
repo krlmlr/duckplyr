@@ -43,7 +43,7 @@ These features fall back to \code{\link[dplyr:transmute]{dplyr::transmute()}}, s
 
 \examples{
 library(duckplyr)
-transmute(mtcars, mpg2 = mpg*2)
+transmute(as_duckdb_tibble(mtcars), mpg2 = mpg * 2)
 }
 \seealso{
 \code{\link[dplyr:transmute]{dplyr::transmute()}}

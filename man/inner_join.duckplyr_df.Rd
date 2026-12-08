@@ -166,7 +166,7 @@ These features fall back to \code{\link[dplyr:inner_join]{dplyr::inner_join()}},
 
 \examples{
 library(duckplyr)
-inner_join(band_members, band_instruments)
+inner_join(as_duckdb_tibble(band_members), band_instruments)
 }
 \seealso{
 \code{\link[dplyr:inner_join]{dplyr::inner_join()}}

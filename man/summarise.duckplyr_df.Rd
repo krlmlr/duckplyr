@@ -62,7 +62,7 @@ These features fall back to \code{\link[dplyr:summarise]{dplyr::summarise()}}, s
 
 \examples{
 library(duckplyr)
-summarise(mtcars, mean = mean(disp), n = n())
+summarise(as_duckdb_tibble(mtcars), mean = mean(disp), n = n())
 }
 \seealso{
 \code{\link[dplyr:summarise]{dplyr::summarise()}}

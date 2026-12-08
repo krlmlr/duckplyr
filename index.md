@@ -120,7 +120,8 @@ out <-
     mean_inflight_delay = mean(inflight_delay),
     median_inflight_delay = median(inflight_delay),
   ) |>
-  filter(month <= 6)
+  filter(month <= 6) |>
+  arrange(month)
 ```
 
 The result is a plain tibble:
@@ -135,22 +136,23 @@ Querying the number of rows, or a column, starts the computation:
 
 ``` r
 out$month
-#> [1] 2 1 5 3 4 6
+#> [1] 1 2 3 4 5 6
 ```
 
-Note that, unlike dplyr, the results are not ordered, see `?config` for details.
-However, once materialized, the results are stable:
+Note that, unlike dplyr, duckplyr does not keep the rows in the order of the input,
+which is why the pipeline ends with `arrange()`, see `?config` for details.
+Once materialized, the results are stable:
 
 ``` r
 out
 #> [38;5;246m# A tibble: 6 × 4[39m
 #>    [1myear[22m [1mmonth[22m [1mmean_inflight_delay[22m [1mmedian_inflight_delay[22m
 #> [38;5;250m*[39m [3m[38;5;246m<int>[39m[23m [3m[38;5;246m<int>[39m[23m               [3m[38;5;246m<dbl>[39m[23m                 [3m[38;5;246m<dbl>[39m[23m
-#> [38;5;250m1[39m  [4m2[24m013     2               -[31m5[39m[31m.[39m[31m15[39m                    -[31m6[39m
-#> [38;5;250m2[39m  [4m2[24m013     1               -[31m3[39m[31m.[39m[31m86[39m                    -[31m5[39m
-#> [38;5;250m3[39m  [4m2[24m013     5               -[31m9[39m[31m.[39m[31m37[39m                   -[31m10[39m
-#> [38;5;250m4[39m  [4m2[24m013     3               -[31m7[39m[31m.[39m[31m36[39m                    -[31m9[39m
-#> [38;5;250m5[39m  [4m2[24m013     4               -[31m2[39m[31m.[39m[31m67[39m                    -[31m5[39m
+#> [38;5;250m1[39m  [4m2[24m013     1               -[31m3[39m[31m.[39m[31m86[39m                    -[31m5[39m
+#> [38;5;250m2[39m  [4m2[24m013     2               -[31m5[39m[31m.[39m[31m15[39m                    -[31m6[39m
+#> [38;5;250m3[39m  [4m2[24m013     3               -[31m7[39m[31m.[39m[31m36[39m                    -[31m9[39m
+#> [38;5;250m4[39m  [4m2[24m013     4               -[31m2[39m[31m.[39m[31m67[39m                    -[31m5[39m
+#> [38;5;250m5[39m  [4m2[24m013     5               -[31m9[39m[31m.[39m[31m37[39m                   -[31m10[39m
 #> [38;5;250m6[39m  [4m2[24m013     6               -[31m4[39m[31m.[39m[31m24[39m                    -[31m7[39m
 ```
 

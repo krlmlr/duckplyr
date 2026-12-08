@@ -62,7 +62,7 @@ This is a method for the \code{\link[dplyr:semi_join]{dplyr::semi_join()}} gener
 }
 \examples{
 library(duckplyr)
-band_members \%>\% semi_join(band_instruments)
+as_duckdb_tibble(band_members) \%>\% semi_join(band_instruments)
 }
 \seealso{
 \code{\link[dplyr:semi_join]{dplyr::semi_join()}}

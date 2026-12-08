@@ -145,7 +145,7 @@ These features fall back to \code{\link[dplyr:full_join]{dplyr::full_join()}}, s
 
 \examples{
 library(duckplyr)
-full_join(band_members, band_instruments)
+full_join(as_duckdb_tibble(band_members), band_instruments)
 }
 \seealso{
 \code{\link[dplyr:full_join]{dplyr::full_join()}}

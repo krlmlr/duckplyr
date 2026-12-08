@@ -119,7 +119,8 @@ out <-
     mean_inflight_delay = mean(inflight_delay),
     median_inflight_delay = median(inflight_delay),
   ) |>
-  filter(month <= 6)
+  filter(month <= 6) |>
+  arrange(month)
 ```
 
 The result is a plain tibble:
@@ -134,22 +135,23 @@ Querying the number of rows, or a column, starts the computation:
 
 ``` r
 out$month
-#> [1] 2 1 5 3 4 6
+#> [1] 1 2 3 4 5 6
 ```
 
-Note that, unlike dplyr, the results are not ordered, see [`?config`](https://duckplyr.tidyverse.org/reference/config.html) for details.
-However, once materialized, the results are stable:
+Note that, unlike dplyr, duckplyr does not keep the rows in the order of the input,
+which is why the pipeline ends with `arrange()`, see [`?config`](https://duckplyr.tidyverse.org/reference/config.html) for details.
+Once materialized, the results are stable:
 
 ``` r
 out
 #> # A tibble: 6 × 4
 #>    year month mean_inflight_delay median_inflight_delay
 #> * <int> <int>               <dbl>                 <dbl>
-#> 1  2013     2               -5.15                    -6
-#> 2  2013     1               -3.86                    -5
-#> 3  2013     5               -9.37                   -10
-#> 4  2013     3               -7.36                    -9
-#> 5  2013     4               -2.67                    -5
+#> 1  2013     1               -3.86                    -5
+#> 2  2013     2               -5.15                    -6
+#> 3  2013     3               -7.36                    -9
+#> 4  2013     4               -2.67                    -5
+#> 5  2013     5               -9.37                   -10
 #> 6  2013     6               -4.24                    -7
 ```
 

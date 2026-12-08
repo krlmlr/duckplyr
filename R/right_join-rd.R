@@ -7,7 +7,7 @@
 #' @inheritParams dplyr::right_join
 #' @examples
 #' library(duckplyr)
-#' right_join(band_members, band_instruments)
+#' right_join(as_duckdb_tibble(band_members), band_instruments)
 #' @seealso [dplyr::right_join()]
 #' @rdname right_join.duckplyr_df
 #' @name right_join.duckplyr_df

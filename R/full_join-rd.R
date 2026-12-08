@@ -7,7 +7,7 @@
 #' @inheritParams dplyr::full_join
 #' @examples
 #' library(duckplyr)
-#' full_join(band_members, band_instruments)
+#' full_join(as_duckdb_tibble(band_members), band_instruments)
 #' @seealso [dplyr::full_join()]
 #' @rdname full_join.duckplyr_df
 #' @name full_join.duckplyr_df
