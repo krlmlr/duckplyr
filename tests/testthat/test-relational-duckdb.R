@@ -40,9 +40,6 @@ test_that("duckdb_rel_from_df()", {
   )
   expect_identical(vec_ptype_lazy(df[["NA"]]), logical())
 
-  # FIXME: Test that vec_ptype_lazy() does not materialize (#149),
-  # remove test-altrep.R
-
   skip_if(Sys.getenv("DUCKPLYR_CHECK_ROUNDTRIP") == "TRUE")
 
   # If this is no longer an eror, we need to make sure that subsetting

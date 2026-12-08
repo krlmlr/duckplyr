@@ -125,3 +125,13 @@ test_that("vec_ptype_lazy() does not touch the data", {
     )
   )
 })
+
+test_that("joins explain unreadable all-NA logical keys", {
+  expect_snapshot(error = TRUE, {
+    left_join(
+      duckdb_tibble(a = NA, .prudence = "stingy"),
+      duckdb_tibble(a = "x", .prudence = "stingy"),
+      by = "a"
+    )
+  })
+})

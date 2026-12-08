@@ -19,11 +19,15 @@
       Error in `intersect()`:
       ! `x` and `y` are not compatible.
       x Incompatible types for column `a`: double vs character.
+
+# set operations explain unreadable all-NA logical columns
+
     Code
-      union_all(duckdb_tibble(a = TRUE, .prudence = "stingy"), duckdb_tibble(a = "x",
+      union_all(duckdb_tibble(a = NA, .prudence = "stingy"), duckdb_tibble(a = "x",
         .prudence = "stingy"))
     Condition
       Error in `union_all()`:
       ! `x` and `y` are not compatible.
       x Incompatible types for column `a`: logical vs character.
+      i The logical column `a` could not be read to check if it only contains missing values, because the input is a stingy duckplyr frame.
 

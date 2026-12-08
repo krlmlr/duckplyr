@@ -126,8 +126,14 @@ vec_ptype_lazy <- function(x) {
   attrs[c("names", "dim", "dimnames")] <- NULL
 
   out <- vector(typeof(x), 0L)
-  attributes(out) <- attrs
-  out
+  # Some attributes cannot be set on a zero-length vector, e.g., `tsp`
+  tryCatch(
+    {
+      attributes(out) <- attrs
+      out
+    },
+    error = function(e) vec_ptype(x)
+  )
 }
 
 # Prototypes of a pair of columns that are checked for compatibility.
@@ -135,23 +141,43 @@ vec_ptype_lazy <- function(x) {
 # with any other type, but finding this out requires the data.
 # The data is only consulted if it can change the outcome:
 # if the prototypes are incompatible and exactly one of them is a bare logical.
-# If the data cannot be consulted (stingy frames), the lazy prototypes are kept.
+# If the data cannot be consulted (stingy frames), the lazy prototypes are kept,
+# and the `unread` component is set to `TRUE`.
 vec_ptype_lazy2 <- function(x, y) {
   x_ptype <- vec_ptype_lazy(x)
   y_ptype <- vec_ptype_lazy(y)
+  unread <- FALSE
 
   x_lgl <- is_bare_logical(x_ptype)
   y_lgl <- is_bare_logical(y_ptype)
 
   if (x_lgl != y_lgl && !can_ptype2(x_ptype, y_ptype)) {
-    if (x_lgl) {
-      x_ptype <- tryCatch(vec_ptype(x), error = function(e) x_ptype)
+    data_ptype <- tryCatch(
+      vec_ptype(if (x_lgl) x else y),
+      error = function(e) {
+        # Other errors, e.g., from running the query, are not ours to handle
+        if (!is_materialization_disabled_error(e)) {
+          stop(e)
+        }
+        NULL
+      }
+    )
+
+    if (is.null(data_ptype)) {
+      unread <- TRUE
+    } else if (x_lgl) {
+      x_ptype <- data_ptype
     } else {
-      y_ptype <- tryCatch(vec_ptype(y), error = function(e) y_ptype)
+      y_ptype <- data_ptype
     }
   }
 
-  list(x = x_ptype, y = y_ptype)
+  list(x = x_ptype, y = y_ptype, unread = unread)
+}
+
+# The error is raised by duckdb without a class
+is_materialization_disabled_error <- function(e) {
+  grepl("Materialization is disabled", conditionMessage(e), fixed = TRUE)
 }
 
 can_ptype2 <- function(x, y) {

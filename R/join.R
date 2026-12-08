@@ -48,6 +48,17 @@ rel_join_impl <- function(
     as.list(y)[vars$y$key],
     vec_ptype_lazy2
   )
+  unread <- map_lgl(ptypes, function(.x) .x$unread)
+  if (any(unread)) {
+    cli::cli_abort(
+      c(
+        "Can't check if join keys are compatible.",
+        i = "The logical column{?s} {.var {names(vars$x$key)[unread]}} could not be read to check if {?it/they} only contain{?s/} missing values, because the input is a stingy duckplyr frame."
+      ),
+      call = error_call
+    )
+  }
+
   x_in <- map(ptypes, function(.x) .x$x)
   y_in <- map(ptypes, function(.x) .x$y)
 

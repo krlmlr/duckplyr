@@ -81,8 +81,29 @@ test_that("set operations still reject incompatible types", {
       duckdb_tibble(a = 1, .prudence = "stingy"),
       duckdb_tibble(a = "x", .prudence = "stingy")
     )
+  })
+})
+
+test_that("set operations work with ts columns", {
+  x_df <- tibble(a = 1:2, k = stats::ts(1:2))
+  x <- duckdb_tibble(a = 1:2) %>% mutate(k = stats::ts(a))
+
+  expect_equal(
+    collect(union_all(x, x))$a,
+    dplyr::union_all(x_df, x_df)$a
+  )
+  expect_equal(nrow(collect(union_all(x, x))), 4)
+  expect_equal(
+    collect(union(x, x))$a,
+    dplyr::union(x_df, x_df)$a
+  )
+  expect_equal(nrow(collect(union(x, x))), 2)
+})
+
+test_that("set operations explain unreadable all-NA logical columns", {
+  expect_snapshot(error = TRUE, {
     union_all(
-      duckdb_tibble(a = TRUE, .prudence = "stingy"),
+      duckdb_tibble(a = NA, .prudence = "stingy"),
       duckdb_tibble(a = "x", .prudence = "stingy")
     )
   })

@@ -68,6 +68,14 @@ is_compatible <- function(x, y, ignore_col_order = TRUE, convert = TRUE) {
             "Incompatible types for column `{name}`: {vec_ptype_full(x_i)} vs {vec_ptype_full(y_i)}."
           )
         )
+        if (ptypes$unread) {
+          msg <- c(
+            msg,
+            i = glue(
+              "The logical column `{name}` could not be read to check if it only contains missing values, because the input is a stingy duckplyr frame."
+            )
+          )
+        }
       }
     } else {
       if (!identical(vec_ptype(x_i), vec_ptype(y_i))) {
