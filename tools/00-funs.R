@@ -191,6 +191,12 @@ duckplyr_tests <- head(
     "test-data-mask.R" = c(
       "*" # internals
     ),
+    "test-defunct-each.R" = c(
+      "*" # deprecated
+    ),
+    "test-defunct-lazyeval.R" = c(
+      "*" # deprecated
+    ),
     "test-defunct.R" = c(
       "*" # deprecated
     ),
@@ -335,6 +341,9 @@ duckplyr_tests <- head(
     "test-rank.R" = c(
       NULL
     ),
+    "test-recode-values.R" = c(
+      NULL
+    ),
     "test-recode.R" = c(
       "*" # deprecated
     ),
@@ -400,6 +409,9 @@ duckplyr_tests <- head(
     ),
     "test-vec-case-when.R" = c(
       "*" # internals
+    ),
+    "test-when.R" = c(
+      NULL
     ),
     NULL
   )
@@ -662,12 +674,6 @@ non_force_only_tests <- head(
     ),
     `test-rename.R` = c(
       "can rename with duplicate columns",
-      "can select columns",
-      "passes ... along",
-      "can't create duplicated names",
-      "`.fn` result type is checked (#6561)",
-      "`.fn` result size is checked (#6561)",
-      "can't rename in `.cols`",
       NULL
     ),
     `test-select.R` = c(

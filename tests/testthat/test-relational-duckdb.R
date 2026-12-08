@@ -32,13 +32,13 @@ test_that("duckdb_rel_from_df()", {
 
   expect_silent(duckdb_rel_from_df(df))
 
+  # An all-NA logical is only known to be unspecified from its data
+  not_na <- setdiff(names(df), "NA")
   expect_identical(
-    map(df, vec_ptype_safe),
-    map(df, vec_ptype)
+    map(df[not_na], vec_ptype_lazy),
+    map(df[not_na], vec_ptype)
   )
-
-  # FIXME: Test that vec_ptype_safe() does not materialize (#149),
-  # remove test-altrep.R
+  expect_identical(vec_ptype_lazy(df[["NA"]]), logical())
 
   skip_if(Sys.getenv("DUCKPLYR_CHECK_ROUNDTRIP") == "TRUE")
 

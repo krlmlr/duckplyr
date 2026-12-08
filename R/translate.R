@@ -125,6 +125,7 @@ rel_find_packages <- function(name) {
     #
     "any" = "base",
     "all" = "base",
+    "anyNA" = "base",
     "suppressWarnings" = "base",
     "lag" = "dplyr",
     "lead" = "dplyr",
@@ -132,7 +133,8 @@ rel_find_packages <- function(name) {
     "last" = "dplyr",
     "nth" = "dplyr",
     # "rank" = "dplyr",
-    # "dense_rank" = "dplyr",
+    "min_rank" = "dplyr",
+    "dense_rank" = "dplyr",
     # "percent_rank" = "dplyr",
     # "cume_dist" = "dplyr",
     "log10" = "base",
@@ -192,8 +194,17 @@ rel_find_call_candidates <- function(fun, call = caller_env()) {
     }
   }
 
+  # No hint for a malformed `::` call, the escape hatch cannot help there
+  malformed <- is_call(fun, "::") &&
+    !(is.symbol(fun[[2]]) && is.symbol(fun[[3]]))
+
   cli::cli_abort(
-    "Can't translate function {.code {expr_deparse(fun)}()}.",
+    c(
+      "Can't translate function {.code {expr_deparse(fun)}()}.",
+      i = if (!malformed) {
+        'If DuckDB has an equivalent function, call it with the {.code dd$} escape hatch, e.g. {.code dd$fun(...)}; see {.run vignette("duckdb")}.'
+      }
+    ),
     call = call
   )
 }
@@ -515,6 +526,89 @@ rel_translate_lang <- function(
         }
       }
     },
+    "anyNA" = {
+      # call_match() already applied above
+      args <- as.list(expr[-1])
+      bad <- !(names2(args) %in% c("x"))
+      if (any(bad)) {
+        cli::cli_abort(
+          "{.code {name}({names(args)[which(bad)[[1]]]} = )} not supported",
+          call = call
+        )
+      }
+      if (length(args) != 1) {
+        cli::cli_abort("{.fun {name}} needs exactly one argument", call = call)
+      }
+
+      # Missingness depends on the type: NaN is missing in R but not in DuckDB.
+      # Only bare columns of a known type are translated, everything else falls back.
+      x_expr <- args[[1]]
+      if (
+        (is_call(x_expr, "$", n = 2) || is_call(x_expr, "[[", n = 2)) &&
+          identical(x_expr[[2]], quote(.data)) &&
+          (is.symbol(x_expr[[3]]) || is_string(x_expr[[3]]))
+      ) {
+        # .data$x and .data[["x"]] refer to the column x
+        x_expr <- sym(as.character(x_expr[[3]]))
+      }
+      if (!is.symbol(x_expr) || !(as.character(x_expr) %in% names(data))) {
+        cli::cli_abort(
+          "{.fun {name}} can only be translated for a column, not for an expression",
+          call = call
+        )
+      }
+      # Extracting a nested column from a lazy data frame can fail,
+      # these columns are not supported anyway
+      col <- tryCatch(data[[as.character(x_expr)]], error = function(e) NULL)
+      if (is.null(col)) {
+        cli::cli_abort(
+          "{.fun {name}} can't be translated for column {.var {as.character(x_expr)}}, its type is not supported",
+          call = call
+        )
+      }
+      if (is.double(col) && !is.object(col)) {
+        check_nan <- TRUE
+      } else if (
+        (is.atomic(col) &&
+          !is.object(col) &&
+          !is.complex(col) &&
+          !is.raw(col)) ||
+          is.factor(col) ||
+          inherits(col, c("Date", "POSIXct"))
+      ) {
+        check_nan <- FALSE
+      } else {
+        cli::cli_abort(
+          "{.fun {name}} can't be translated for a column of class {.cls {class(col)}}",
+          call = call
+        )
+      }
+
+      # Like any(is.na(x)), but is.na() never returns a missing value,
+      # so the aggregate needs no handling of na.rm and works as a window function.
+      x <- do_translate(x_expr, in_window = in_window || need_window)
+      missing <- relexpr_function("is.na", list(x))
+      if (check_nan) {
+        missing <- relexpr_function(
+          "|",
+          list(missing, relexpr_function("isnan", list(x)))
+        )
+      }
+      fun <- relexpr_function("bool_or", list(missing))
+
+      if (need_window) {
+        if (!is.null(record_window)) {
+          record_window()
+        }
+        return(relexpr_window(fun, map(partition, relexpr_reference)))
+      }
+
+      # An aggregate over zero rows is NULL, anyNA() of an empty vector is FALSE
+      return(relexpr_function(
+        "___coalesce",
+        list(fun, relexpr_constant(FALSE))
+      ))
+    },
     "coalesce" = {
       if (length(expr) != 3) {
         cli::cli_abort(
@@ -559,6 +653,7 @@ rel_translate_lang <- function(
         expr$digits <- as.integer(digits)
       }
     },
+    NULL
   )
 
   aliases <- c(
@@ -584,7 +679,7 @@ rel_translate_lang <- function(
     # Window-only functions (no aggregate form)
     row_number = c("row_number", NA_character_),
     ntile = c("ntile", NA_character_), # Not yet implemented
-    rank = c("rank", NA_character_), # Difficult to implement
+    min_rank = c("rank", NA_character_),
     dense_rank = c("dense_rank", NA_character_),
     percent_rank = c("percent_rank", NA_character_),
     cume_dist = c("cume_dist", NA_character_),
@@ -640,7 +735,45 @@ rel_translate_lang <- function(
   offset_expr <- NULL
   default_expr <- NULL
   nth_n <- NULL
-  if (name %in% c("lag", "lead", "first", "last", "nth")) {
+  rank_by <- NULL
+  if (name %in% c("min_rank", "dense_rank")) {
+    # call_match() already applied above; the only argument is x
+    if (!window) {
+      cli::cli_abort(
+        "{.fun {name}} can only be translated as a window function in {.fun mutate}.",
+        call = call
+      )
+    }
+
+    rank_by <- expr$x
+    if (!is.symbol(rank_by) || !(as.character(rank_by) %in% names(data))) {
+      cli::cli_abort(
+        "{.fun {name}} can only be translated if its argument is a column name.",
+        call = call
+      )
+    }
+
+    # Only types for which the order and the missing values in DuckDB
+    # are known to agree with dplyr.
+    # Classed doubles such as dates can hold NaN, which isn't detected.
+    rank_col <- data[[as.character(rank_by)]]
+    rank_col_ok <-
+      is.logical(rank_col) ||
+      is.character(rank_col) ||
+      is.factor(rank_col) ||
+      identical(class(rank_col), "integer") ||
+      identical(class(rank_col), "numeric")
+    if (!rank_col_ok) {
+      cli::cli_abort(
+        "{.fun {name}} can't be translated for columns of class {.cls {class(rank_col)}}.",
+        call = call
+      )
+    }
+
+    # The value to rank becomes the ordering of the window, not an argument
+    order_bys <- list(do_translate(rank_by, in_window = TRUE))
+    expr <- expr[1]
+  } else if (name %in% c("lag", "lead", "first", "last", "nth")) {
     # call_match() already applied above; extract special arguments
     # x, n = 1L, default = NULL, order_by = NULL
 
@@ -780,9 +913,27 @@ rel_translate_lang <- function(
       default_expr = default_expr
     )
 
-    if (name == "row_number" || name == "n") {
+    if (name %in% c("row_number", "n", "min_rank", "dense_rank")) {
       fun <- relexpr_function("r_base::as.integer", list(fun))
       meta_ext_register()
+    }
+
+    if (!is.null(rank_by)) {
+      # Missing values sort last and get a rank in DuckDB, but not in dplyr
+      rank_by_expr <- do_translate(rank_by, in_window = TRUE)
+      missing <- relexpr_function("is.na", list(rank_by_expr))
+      if (identical(class(data[[as.character(rank_by)]]), "numeric")) {
+        # NaN is a value in DuckDB that sorts after all others,
+        # isnan() is only defined for floating-point types
+        missing <- relexpr_function(
+          "|",
+          list(missing, relexpr_function("isnan", list(rank_by_expr)))
+        )
+      }
+      fun <- relexpr_function(
+        "if_else",
+        list(missing, relexpr_constant(NA_integer_), fun)
+      )
     }
   } else {
     # Special handling for nth() in aggregate context:
