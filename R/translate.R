@@ -478,29 +478,22 @@ rel_translate_lang <- function(
           call = call
         )
       }
-      # Extracting a nested column from a lazy data frame can fail,
-      # these columns are not supported anyway
+      # Extracting a nested column from a lazy data frame fails or succeeds
+      # depending on the R version, both cases are treated in the same way.
       col <- tryCatch(data[[as.character(x_expr)]], error = function(e) NULL)
-      if (is.null(col)) {
-        cli::cli_abort(
-          "{.fun {name}} can't be translated for column {.var {as.character(x_expr)}}, its type is not supported",
-          call = call
-        )
-      }
-      if (is.double(col) && !is.object(col)) {
+      col_bare <- !is.null(col) && is.atomic(col) && !is.object(col)
+      if (col_bare && is.double(col)) {
         check_nan <- TRUE
       } else if (
-        (is.atomic(col) &&
-          !is.object(col) &&
-          !is.complex(col) &&
-          !is.raw(col)) ||
+        (col_bare &&
+          (is.logical(col) || is.integer(col) || is.character(col))) ||
           is.factor(col) ||
           inherits(col, c("Date", "POSIXct"))
       ) {
         check_nan <- FALSE
       } else {
         cli::cli_abort(
-          "{.fun {name}} can't be translated for a column of class {.cls {class(col)}}",
+          "{.fun {name}} can't be translated for column {.var {as.character(x_expr)}}, its type is not supported",
           call = call
         )
       }
