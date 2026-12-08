@@ -48,3 +48,14 @@ diff --git b/R/rename_with.R a/R/rename_with.R
        return(out)
      }
    )
+@@ -12,8 +45,9 @@ rename_with.duckplyr_df <- function(.data, .fn, .cols = everything(), ...) {
+   # dplyr forward
+   check_prudence(.data, duckplyr_error)
+ 
++  # Reuse the names computed above, `.fn` and `.cols` must be evaluated only once
+   rename_with <- dplyr$rename_with.data.frame
+-  out <- rename_with(.data, .fn, {{ .cols }}, ...)
++  out <- rename_with(.data, function(x) names)
+   return(out)
+ 
+   # dplyr implementation

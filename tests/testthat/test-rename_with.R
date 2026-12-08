@@ -180,3 +180,45 @@ test_that("rename_with() falls back with DUCKPLYR_FALLBACK_FORCE", {
     df %>% rename_with(toupper)
   )
 })
+
+test_that("rename_with() with a type-only `where()` on a stingy frame", {
+  withr::local_envvar(DUCKPLYR_FORCE = "TRUE")
+
+  df <- duckdb_tibble(a = 1:3, b = c("x", "y", "z"), .prudence = "stingy")
+  out <- rename_with(df, toupper, where(is.numeric))
+
+  expect_named(out, c("A", "b"))
+  expect_error(nrow(out), "Materialization is disabled")
+  expect_identical(collect(out), tibble(A = 1:3, b = c("x", "y", "z")))
+})
+
+test_that("rename_with() evaluates `.fn` once when falling back", {
+  withr::local_envvar(DUCKPLYR_FALLBACK_FORCE = "TRUE")
+
+  calls <- 0L
+  fn <- function(x, suffix) {
+    calls <<- calls + 1L
+    paste0(x, suffix)
+  }
+
+  df <- tibble(a = 1, b = 2)
+  out <- df %>% as_duckdb_tibble() %>% rename_with(fn, b, suffix = "_z")
+
+  expect_identical(calls, 1L)
+  expect_identical(collect(out), tibble(a = 1, b_z = 2))
+})
+
+test_that("rename_with() evaluates `.fn` once when translated", {
+  withr::local_envvar(DUCKPLYR_FORCE = "TRUE")
+
+  calls <- 0L
+  fn <- function(x) {
+    calls <<- calls + 1L
+    toupper(x)
+  }
+
+  out <- duckdb_tibble(a = 1, b = 2) %>% rename_with(fn)
+
+  expect_identical(calls, 1L)
+  expect_named(out, c("A", "B"))
+})

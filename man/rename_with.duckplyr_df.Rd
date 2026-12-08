@@ -26,8 +26,9 @@ For \code{rename_with()}: additional arguments passed onto \code{.fn}.}
 This is a method for the \code{\link[dplyr:rename_with]{dplyr::rename_with()}} generic.
 See "Fallbacks" section for differences in implementation.
 \code{rename_with()} renames columns using a function.
-The new names are computed in R from the column names alone,
-the data is not materialized.
+The new names are computed in R from the column names.
+The data is not materialized,
+unless \code{.cols} uses a \code{where()} predicate that reads column values.
 }
 \section{Fallbacks}{
 
@@ -41,8 +42,10 @@ These features fall back to \code{\link[dplyr:rename_with]{dplyr::rename_with()}
 
 \examples{
 library(duckplyr)
-rename_with(mtcars, toupper)
-rename_with(mtcars, toupper, starts_with("d"))
+df <- duckdb_tibble(Alpha = 1:3, Beta = c("a", "b", "c"))
+rename_with(df, tolower)
+rename_with(df, toupper, starts_with("B"))
+rename_with(df, ~ paste0(.x, "_new"), where(is.numeric))
 }
 \seealso{
 \code{\link[dplyr:rename_with]{dplyr::rename_with()}}
