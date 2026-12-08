@@ -85,19 +85,30 @@ test_that("set operations still reject incompatible types", {
 })
 
 test_that("set operations work with ts columns", {
-  x_df <- tibble(a = 1:2, k = stats::ts(1:2))
-  x <- duckdb_tibble(a = 1:2) %>% mutate(k = stats::ts(a))
+  x_df <- tibble(a = 1:3, k = stats::ts(1:3))
+  y_df <- tibble(a = 2:4, k = stats::ts(2:4))
+  # A ts column cannot be converted to a relation
+  x <- x_df
+  class(x) <- c("duckplyr_df", class(x))
+  y <- y_df
+  class(y) <- c("duckplyr_df", class(y))
 
   expect_equal(
-    collect(union_all(x, x))$a,
-    dplyr::union_all(x_df, x_df)$a
+    collect(union_all(x, y)),
+    dplyr::union_all(x_df, y_df)
   )
-  expect_equal(nrow(collect(union_all(x, x))), 4)
   expect_equal(
-    collect(union(x, x))$a,
-    dplyr::union(x_df, x_df)$a
+    arrange(collect(union(x, y)), a),
+    arrange(dplyr::union(x_df, y_df), a)
   )
-  expect_equal(nrow(collect(union(x, x))), 2)
+  expect_equal(
+    arrange(collect(intersect(x, y)), a),
+    arrange(dplyr::intersect(x_df, y_df), a)
+  )
+  expect_equal(
+    arrange(collect(setdiff(x, y)), a),
+    arrange(dplyr::setdiff(x_df, y_df), a)
+  )
 })
 
 test_that("set operations explain unreadable all-NA logical columns", {
@@ -106,5 +117,16 @@ test_that("set operations explain unreadable all-NA logical columns", {
       duckdb_tibble(a = NA, .prudence = "stingy"),
       duckdb_tibble(a = "x", .prudence = "stingy")
     )
+  })
+})
+
+test_that("set operations explain all-NA logical columns over the thrifty limit", {
+  x <- duckdb_tibble(i = 1:10, .prudence = c(rows = 5)) %>%
+    mutate(a = NA) %>%
+    select(a)
+
+  expect_snapshot(error = TRUE, {
+    union_all(x, duckdb_tibble(a = "x"))
+    union_all(duckdb_tibble(a = "x"), x)
   })
 })

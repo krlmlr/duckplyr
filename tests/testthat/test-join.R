@@ -135,3 +135,13 @@ test_that("joins explain unreadable all-NA logical keys", {
     )
   })
 })
+
+test_that("joins name the side and column of unreadable logical keys", {
+  expect_snapshot(error = TRUE, {
+    left_join(
+      duckdb_tibble(k = "x", .prudence = "stingy"),
+      duckdb_tibble(z = NA, .prudence = "stingy"),
+      by = c("k" = "z")
+    )
+  })
+})

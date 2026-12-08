@@ -29,5 +29,22 @@
       Error in `union_all()`:
       ! `x` and `y` are not compatible.
       x Incompatible types for column `a`: logical vs character.
-      i The logical column `a` could not be read to check if it only contains missing values, because the input is a stingy duckplyr frame.
+      i The logical column `a` in `x` could not be read to check if it only contains missing values, because materialization is restricted for this duckplyr frame.
+
+# set operations explain all-NA logical columns over the thrifty limit
+
+    Code
+      union_all(x, duckdb_tibble(a = "x"))
+    Condition
+      Error in `union_all()`:
+      ! `x` and `y` are not compatible.
+      x Incompatible types for column `a`: logical vs character.
+      i The logical column `a` in `x` could not be read to check if it only contains missing values, because materialization is restricted for this duckplyr frame.
+    Code
+      union_all(duckdb_tibble(a = "x"), x)
+    Condition
+      Error in `union_all()`:
+      ! `x` and `y` are not compatible.
+      x Incompatible types for column `a`: character vs logical.
+      i The logical column `a` in `y` could not be read to check if it only contains missing values, because materialization is restricted for this duckplyr frame.
 

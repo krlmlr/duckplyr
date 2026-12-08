@@ -141,12 +141,13 @@ vec_ptype_lazy <- function(x) {
 # with any other type, but finding this out requires the data.
 # The data is only consulted if it can change the outcome:
 # if the prototypes are incompatible and exactly one of them is a bare logical.
-# If the data cannot be consulted (stingy frames), the lazy prototypes are kept,
-# and the `unread` component is set to `TRUE`.
+# If the data cannot be consulted (stingy frames, thrifty frames over their limit),
+# the lazy prototypes are kept,
+# and the `unread` component names the side that could not be read, `"x"` or `"y"`.
 vec_ptype_lazy2 <- function(x, y) {
   x_ptype <- vec_ptype_lazy(x)
   y_ptype <- vec_ptype_lazy(y)
-  unread <- FALSE
+  unread <- NULL
 
   x_lgl <- is_bare_logical(x_ptype)
   y_lgl <- is_bare_logical(y_ptype)
@@ -164,7 +165,7 @@ vec_ptype_lazy2 <- function(x, y) {
     )
 
     if (is.null(data_ptype)) {
-      unread <- TRUE
+      unread <- if (x_lgl) "x" else "y"
     } else if (x_lgl) {
       x_ptype <- data_ptype
     } else {
@@ -175,9 +176,14 @@ vec_ptype_lazy2 <- function(x, y) {
   list(x = x_ptype, y = y_ptype, unread = unread)
 }
 
-# The error is raised by duckdb without a class
+# The error is raised by duckdb without a class, with one of the messages
+# "Materialization is disabled, ..." (stingy) or
+# "Materialization would result in more than ... rows. ..." (thrifty).
 is_materialization_disabled_error <- function(e) {
-  grepl("Materialization is disabled", conditionMessage(e), fixed = TRUE)
+  grepl(
+    "Materialization (is disabled|would result in more than)",
+    conditionMessage(e)
+  )
 }
 
 can_ptype2 <- function(x, y) {
