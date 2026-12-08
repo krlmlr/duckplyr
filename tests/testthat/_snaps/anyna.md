@@ -16,7 +16,7 @@
       rel_translate(expr(anyNA(l)), df)
     Condition
       Error:
-      ! `anyNA()` can't be translated for a column of class <list>
+      ! `anyNA()` can't be translated for column `l`, its type is not supported
 
 # anyNA(recursive = ) is not translated
 
