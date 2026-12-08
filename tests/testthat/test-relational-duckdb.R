@@ -167,7 +167,12 @@ test_that("a failing relational call raises the DuckDB error and leaves the inpu
 test_that("a failing relational call is recorded for replay", {
   # Only with DUCKPLYR_META_ENABLE=TRUE when the package is loaded,
   # never in the built package
-  skip_if_not(exists("meta_replay", mode = "function"))
+  skip_if_not(exists(
+    "meta_replay",
+    asNamespace("duckplyr"),
+    mode = "function",
+    inherits = FALSE
+  ))
 
   meta_reset()
   withr::defer(meta_reset())
@@ -189,6 +194,33 @@ test_that("a failing relational call is recorded for replay", {
 
   # The recorded code runs past the failing call and gives the result
   withr::local_options(show.error.messages = FALSE)
-  replayed <- eval(parse(text = code), new.env())
+  env <- new.env()
+  withr::defer(
+    if (exists("con", env, inherits = FALSE)) {
+      DBI::dbDisconnect(env$con, shutdown = TRUE)
+    }
+  )
+  replayed <- eval(parse(text = code), env)
   expect_identical(replayed$a, 2:3)
+})
+
+test_that("an error in recording a failing relational call keeps the DuckDB error", {
+  # Only with DUCKPLYR_META_ENABLE=TRUE when the package is loaded,
+  # never in the built package
+  skip_if_not(exists(
+    "meta_replay",
+    asNamespace("duckplyr"),
+    mode = "function",
+    inherits = FALSE
+  ))
+
+  rel <- duckdb_rel_from_df(as_duckdb_tibble(data.frame(a = 1:3)))
+  bad <- list(relexpr_function("no_such_fn", list(relexpr_reference("a"))))
+
+  # The input relation is now unknown to the recording
+  meta_reset()
+  withr::defer(meta_reset())
+
+  expect_error(rel_filter(rel, bad), "no_such_fn")
+  expect_length(capture.output(meta_replay(add_pre_code = FALSE)), 2)
 })

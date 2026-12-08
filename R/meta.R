@@ -242,7 +242,16 @@ if (Sys.getenv("DUCKPLYR_META_ENABLE") == "TRUE") {
   }
 
   meta_rel_register <- function(rel, rel_expr) {
-    force(rel_expr)
+    if (is.null(rel)) {
+      # The computation failed, and its error is being signaled.
+      # An error in building the expression must never replace it.
+      rel_expr <- tryCatch(rel_expr, error = function(e) NULL)
+      if (is.null(rel_expr)) {
+        return(invisible())
+      }
+    } else {
+      force(rel_expr)
+    }
 
     count <- rel_cache$size()
     name <- sym(paste0("rel", count + 1))
