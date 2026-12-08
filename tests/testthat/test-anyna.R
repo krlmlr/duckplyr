@@ -62,6 +62,8 @@ test_that("anyNA() of a list column falls back and agrees with dplyr", {
     rel_translate(expr(anyNA(l)), df)
   })
 
+  # duckdb cannot hold list columns in lazy frames on R < 4.3
+  skip_if_not(getRversion() >= "4.3")
   out <- as_duckdb_tibble(df) |> summarise(x = anyNA(l)) |> collect()
   expect_identical(out, tibble(x = TRUE))
   expect_identical(out, df |> summarise(x = anyNA(l)))
@@ -198,6 +200,9 @@ test_that("anyNA() with both NA and NaN", {
 })
 
 test_that("anyNA() of a list column is refused on a stingy frame", {
+  # duckdb cannot hold list columns in lazy frames on R < 4.3
+  skip_if_not(getRversion() >= "4.3")
+
   duck <- duckdb_tibble(a = 1:3, .prudence = "stingy") |>
     mutate(l = dd$list_value(a))
 
