@@ -582,7 +582,7 @@
       rel_translate(expr(anyNA(a)), data.frame(a = as.difftime(1, units = "secs")))
     Condition
       Error:
-      ! `anyNA()` can't be translated for a column of class <difftime>
+      ! `anyNA()` can't be translated for column `a`, its type is not supported
 
 ---
 
