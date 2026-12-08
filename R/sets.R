@@ -56,17 +56,27 @@ is_compatible <- function(x, y, ignore_col_order = TRUE, convert = TRUE) {
     y_i <- y[[name]]
 
     if (convert) {
-      tryCatch(
-        vec_ptype2(x_i, y_i),
-        error = function(e) {
-          msg <<- c(
+      # Prototypes only, lazy columns must not be materialized
+      ptypes <- vec_ptype_lazy2(x_i, y_i)
+      x_i <- ptypes$x
+      y_i <- ptypes$y
+
+      if (!can_ptype2(x_i, y_i)) {
+        msg <- c(
+          msg,
+          x = glue(
+            "Incompatible types for column `{name}`: {vec_ptype_full(x_i)} vs {vec_ptype_full(y_i)}."
+          )
+        )
+        if (!is.null(ptypes$unread)) {
+          msg <- c(
             msg,
-            x = glue(
-              "Incompatible types for column `{name}`: {vec_ptype_full(x_i)} vs {vec_ptype_full(y_i)}."
+            i = glue(
+              "The logical column `{name}` in `{ptypes$unread}` could not be read to check if it only contains missing values, because materialization is restricted for this duckplyr frame."
             )
           )
         }
-      )
+      }
     } else {
       if (!identical(vec_ptype(x_i), vec_ptype(y_i))) {
         msg <- c(

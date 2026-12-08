@@ -67,6 +67,7 @@ reference:
   - transmute.duckplyr_df
   - select.duckplyr_df
   - rename.duckplyr_df
+  - rename_with.duckplyr_df
   - relocate.duckplyr_df
 
 - subtitle: Grouping and summarising verbs
@@ -117,6 +118,7 @@ development:
   mode: auto
 
 news:
+  cran_dates: false
   releases:
   - text: "Version 1.1.0"
     href: https://tidyverse.org/blog/2025/06/duckplyr-1-1-0/

@@ -5,6 +5,7 @@
     Condition
       Error:
       ! Can't translate function `c()`.
+      i If DuckDB has an equivalent function, call it with the `dd$` escape hatch, e.g. `dd$fun(...)`; see `vignette("duckdb")`.
 
 # a %in% b
 
@@ -432,6 +433,165 @@
       ! `mean(na.rm = FALSE)` not supported in window functions
       i Use `mean(na.rm = TRUE)` after checking for missing values
 
+# anyNA() translation
+
+    Code
+      # anyNA() as aggregate
+      rel_translate(expr(anyNA(a)), df)
+    Output
+      List of 4
+       $ name     : chr "___coalesce"
+       $ args     :List of 2
+        ..$ :List of 4
+        .. ..$ name     : chr "bool_or"
+        .. ..$ args     :List of 1
+        .. .. ..$ :List of 4
+        .. .. .. ..$ name     : chr "is.na"
+        .. .. .. ..$ args     :List of 1
+        .. .. .. .. ..$ :List of 3
+        .. .. .. .. .. ..$ name : chr "a"
+        .. .. .. .. .. ..$ rel  : NULL
+        .. .. .. .. .. ..$ alias: NULL
+        .. .. .. .. .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_reference" "relational_relexpr"
+        .. .. .. ..$ order_bys: NULL
+        .. .. .. ..$ alias    : NULL
+        .. .. .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_function" "relational_relexpr"
+        .. ..$ order_bys: NULL
+        .. ..$ alias    : NULL
+        .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_function" "relational_relexpr"
+        ..$ :List of 2
+        .. ..$ val  : logi FALSE
+        .. ..$ alias: NULL
+        .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_constant" "relational_relexpr"
+       $ order_bys: NULL
+       $ alias    : NULL
+       - attr(*, "class")= chr [1:2] "relational_relexpr_function" "relational_relexpr"
+       - attr(*, "used")= chr "a"
+       - attr(*, "has_window")= logi FALSE
+
+---
+
+    Code
+      # anyNA() as window function with partition
+      rel_translate(expr(anyNA(a)), df, need_window = TRUE, partition = "b")
+    Output
+      List of 6
+       $ expr        :List of 4
+        ..$ name     : chr "bool_or"
+        ..$ args     :List of 1
+        .. ..$ :List of 4
+        .. .. ..$ name     : chr "is.na"
+        .. .. ..$ args     :List of 1
+        .. .. .. ..$ :List of 3
+        .. .. .. .. ..$ name : chr "a"
+        .. .. .. .. ..$ rel  : NULL
+        .. .. .. .. ..$ alias: NULL
+        .. .. .. .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_reference" "relational_relexpr"
+        .. .. ..$ order_bys: NULL
+        .. .. ..$ alias    : NULL
+        .. .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_function" "relational_relexpr"
+        ..$ order_bys: NULL
+        ..$ alias    : NULL
+        ..- attr(*, "class")= chr [1:2] "relational_relexpr_function" "relational_relexpr"
+       $ partitions  :List of 1
+        ..$ :List of 3
+        .. ..$ name : chr "b"
+        .. ..$ rel  : NULL
+        .. ..$ alias: NULL
+        .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_reference" "relational_relexpr"
+       $ order_bys   : list()
+       $ offset_expr : NULL
+       $ default_expr: NULL
+       $ alias       : NULL
+       - attr(*, "class")= chr [1:2] "relational_relexpr_window" "relational_relexpr"
+       - attr(*, "used")= chr "a"
+       - attr(*, "has_window")= logi TRUE
+
+---
+
+    Code
+      rel_translate(expr(anyNA(a, recursive = TRUE)), df)
+    Condition
+      Error:
+      ! `anyNA(recursive = )` not supported
+
+---
+
+    Code
+      # anyNA() for a double column also checks for NaN
+      rel_translate(expr(anyNA(a)), data.frame(a = 1))
+    Output
+      List of 4
+       $ name     : chr "___coalesce"
+       $ args     :List of 2
+        ..$ :List of 4
+        .. ..$ name     : chr "bool_or"
+        .. ..$ args     :List of 1
+        .. .. ..$ :List of 4
+        .. .. .. ..$ name     : chr "|"
+        .. .. .. ..$ args     :List of 2
+        .. .. .. .. ..$ :List of 4
+        .. .. .. .. .. ..$ name     : chr "is.na"
+        .. .. .. .. .. ..$ args     :List of 1
+        .. .. .. .. .. .. ..$ :List of 3
+        .. .. .. .. .. .. .. ..$ name : chr "a"
+        .. .. .. .. .. .. .. ..$ rel  : NULL
+        .. .. .. .. .. .. .. ..$ alias: NULL
+        .. .. .. .. .. .. .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_reference" "relational_relexpr"
+        .. .. .. .. .. ..$ order_bys: NULL
+        .. .. .. .. .. ..$ alias    : NULL
+        .. .. .. .. .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_function" "relational_relexpr"
+        .. .. .. .. ..$ :List of 4
+        .. .. .. .. .. ..$ name     : chr "isnan"
+        .. .. .. .. .. ..$ args     :List of 1
+        .. .. .. .. .. .. ..$ :List of 3
+        .. .. .. .. .. .. .. ..$ name : chr "a"
+        .. .. .. .. .. .. .. ..$ rel  : NULL
+        .. .. .. .. .. .. .. ..$ alias: NULL
+        .. .. .. .. .. .. .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_reference" "relational_relexpr"
+        .. .. .. .. .. ..$ order_bys: NULL
+        .. .. .. .. .. ..$ alias    : NULL
+        .. .. .. .. .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_function" "relational_relexpr"
+        .. .. .. ..$ order_bys: NULL
+        .. .. .. ..$ alias    : NULL
+        .. .. .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_function" "relational_relexpr"
+        .. ..$ order_bys: NULL
+        .. ..$ alias    : NULL
+        .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_function" "relational_relexpr"
+        ..$ :List of 2
+        .. ..$ val  : logi FALSE
+        .. ..$ alias: NULL
+        .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_constant" "relational_relexpr"
+       $ order_bys: NULL
+       $ alias    : NULL
+       - attr(*, "class")= chr [1:2] "relational_relexpr_function" "relational_relexpr"
+       - attr(*, "used")= chr "a"
+       - attr(*, "has_window")= logi FALSE
+
+---
+
+    Code
+      rel_translate(expr(anyNA(a + 1L)), df)
+    Condition
+      Error:
+      ! `anyNA()` can only be translated for a column, not for an expression
+
+---
+
+    Code
+      rel_translate(expr(anyNA(a)), data.frame(a = as.difftime(1, units = "secs")))
+    Condition
+      Error:
+      ! `anyNA()` can't be translated for a column of class <difftime>
+
+---
+
+    Code
+      rel_translate(expr(anyNA()), df)
+    Condition
+      Error:
+      ! `anyNA()` needs exactly one argument
+
 # aggregation primitives with na.rm and window functions
 
     Code
@@ -692,6 +852,7 @@
     Condition
       Error:
       ! Can't translate function `unknown_function()`.
+      i If DuckDB has an equivalent function, call it with the `dd$` escape hatch, e.g. `dd$fun(...)`; see `vignette("duckdb")`.
 
 ---
 
@@ -701,6 +862,7 @@
     Condition
       Error:
       ! Can't translate function `somepkg::unknown_function()`.
+      i If DuckDB has an equivalent function, call it with the `dd$` escape hatch, e.g. `dd$fun(...)`; see `vignette("duckdb")`.
 
 ---
 
