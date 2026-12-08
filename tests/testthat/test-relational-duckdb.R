@@ -32,13 +32,13 @@ test_that("duckdb_rel_from_df()", {
 
   expect_silent(duckdb_rel_from_df(df))
 
+  # An all-NA logical is only known to be unspecified from its data
+  not_na <- setdiff(names(df), "NA")
   expect_identical(
-    map(df, vec_ptype_safe),
-    map(df, vec_ptype)
+    map(df[not_na], vec_ptype_lazy),
+    map(df[not_na], vec_ptype)
   )
-
-  # FIXME: Test that vec_ptype_safe() does not materialize (#149),
-  # remove test-altrep.R
+  expect_identical(vec_ptype_lazy(df[["NA"]]), logical())
 
   skip_if(Sys.getenv("DUCKPLYR_CHECK_ROUNDTRIP") == "TRUE")
 
@@ -145,4 +145,89 @@ test_that("duckdb_rel_from_df() uses materialized results", {
   })
 
   expect_equal(n_calls, 1)
+})
+
+test_that("relexpr_operator()", {
+  expr <- relexpr_operator(
+    "NOT IN",
+    list(relexpr_reference("a"), relexpr_constant(1), relexpr_constant(3))
+  )
+  expect_s3_class(
+    expr,
+    c("relational_relexpr_operator", "relational_relexpr"),
+    exact = TRUE
+  )
+
+  expect_snapshot(error = TRUE, {
+    relexpr_operator("LIKE", list(relexpr_reference("a"), relexpr_constant(1)))
+    relexpr_operator("IN", list(relexpr_reference("a")))
+    relexpr_operator(1, list(relexpr_reference("a"), relexpr_constant(1)))
+    relexpr_operator("IN", relexpr_reference("a"))
+    relexpr_operator("IN", list(relexpr_reference("a"), 1))
+  })
+
+  rel <- duckdb_rel_from_df(data.frame(a = c(1, 2, 3, 4)))
+  expect_equal(
+    rel_to_df(rel_filter(rel, list(expr)), prudence = "lavish")$a,
+    c(2, 4)
+  )
+
+  expr_in <- relexpr_operator("IN", expr$exprs)
+  expect_equal(
+    rel_to_df(rel_filter(rel, list(expr_in)), prudence = "lavish")$a,
+    c(1, 3)
+  )
+})
+
+test_that("relexpr_operator() and recording", {
+  expr <- relexpr_operator(
+    "IN",
+    list(relexpr_reference("a"), relexpr_constant(1), relexpr_constant(3))
+  )
+  # No snapshot of the code with an alias:
+  # it holds a block from the package's source, which changes under coverage instrumentation.
+  code <- to_duckdb_expr_meta(expr)
+  expect_identical(
+    code,
+    quote(duckdb$expr_operator(
+      "IN",
+      list(
+        duckdb$expr_reference("a"),
+        duckdb$expr_constant(1),
+        duckdb$expr_constant(3)
+      )
+    ))
+  )
+
+  # The recorded code builds an expression that gives the same result
+  env <- list(duckdb = asNamespace("duckdb"))
+  rel <- duckdb_rel_from_df(data.frame(a = c(1, 2, 3, 4)))
+  replayed <- eval(code, env)
+  expect_equal(
+    as.data.frame(duckdb$rel_filter(rel, list(replayed)))$a,
+    rel_to_df(rel_filter(rel, list(expr)), prudence = "lavish")$a
+  )
+
+  code_alias <- to_duckdb_expr_meta(relexpr_set_alias(expr, "b"))
+  replayed_alias <- eval(code_alias, env)
+  expect_named(
+    as.data.frame(duckdb$rel_project(rel, list(replayed_alias))),
+    "b"
+  )
+})
+
+test_that("DUCKPLYR_CHECK_ROUNDTRIP detects a lossy conversion", {
+  withr::local_envvar(DUCKPLYR_CHECK_ROUNDTRIP = "TRUE")
+
+  exact <- data.frame(
+    a = 1:3,
+    time = as.POSIXct("2024-01-01", tz = "UTC") + 1:3
+  )
+  expect_silent(duckdb_rel_from_df(exact))
+
+  # duckdb stores timestamps with microsecond resolution
+  lossy <- data.frame(time = .POSIXct(0.12345678, tz = "UTC"))
+  expect_snapshot(error = TRUE, {
+    duckdb_rel_from_df(lossy)
+  })
 })

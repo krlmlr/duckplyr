@@ -61,7 +61,7 @@ rel_try <- function(call, rel, ...) {
   }
 
   if (Sys.getenv("DUCKPLYR_FORCE") == "TRUE") {
-    force(rel)
+    try_fetch(rel, duckplyr_error_no_fallback = rel_signal_no_fallback)
     cli::cli_abort(
       "Must use a {.code return()} in {.code rel_try()}.",
       .internal = TRUE
@@ -154,6 +154,11 @@ new_failing_mask <- function(names_data) {
 check_prudence <- function(x, duckplyr_error, call = caller_env()) {
   msg <- tryCatch(nrow(x), error = conditionMessage)
   if (is.character(msg)) {
+    if (inherits(duckplyr_error, "duckplyr_error_no_fallback")) {
+      # Also an error in dplyr, which cannot be asked
+      rel_signal_no_fallback(duckplyr_error)
+    }
+
     duckplyr_error_msg <- if (is.character(duckplyr_error)) duckplyr_error
     duckplyr_error_parent <- if (is_condition(duckplyr_error)) duckplyr_error
     cli::cli_abort(
