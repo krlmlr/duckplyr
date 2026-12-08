@@ -21,6 +21,9 @@ orphan: README.md
 orphan: index.md
 orphan: tests/testthat/_snaps/
 
+# The reverse-dependency reports are written by the revdep workflows.
+orphan: revdep/
+
 # Shipped on the pkgdown site, whose readers do not have the tree, so a link
 # into it would be broken for them.
 orphan: .github/CONTRIBUTING.md
