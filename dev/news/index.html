@@ -10,7 +10,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">duckplyr</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.2.2.9002</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.2.2.9003</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -52,6 +52,106 @@
       <small>Source: <a href="https://github.com/tidyverse/duckplyr/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.2.2.9003" id="duckplyr-1229003-2026-12-08">duckplyr 1.2.2.9003 (2026-12-08)<a class="anchor" aria-label="anchor" href="#duckplyr-1229003-2026-12-08"></a></h2>
+<div class="section level3">
+<h3 id="chore-1-2-2-9003">Chore<a class="anchor" aria-label="anchor" href="#chore-1-2-2-9003"></a></h3>
+<ul><li>
+<p>Declare every vignette builder in DESCRIPTION.</p>
+<ul><li>chore: Tidy DESCRIPTION with usethis::use_tidy_description()</li>
+</ul><p>Co-Authored-By: Claude Opus 5.5 <a href="mailto:noreply@anthropic.com" class="email">noreply@anthropic.com</a> Claude-Session: <a href="https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X" class="external-link uri">https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X</a></p>
+<ul><li>chore: Run use_tidy_description() until DESCRIPTION is stable</li>
+</ul><p>Co-Authored-By: Claude Opus 5.5 <a href="mailto:noreply@anthropic.com" class="email">noreply@anthropic.com</a> Claude-Session: <a href="https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X" class="external-link uri">https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X</a></p>
+<ul><li>chore: Declare every vignette builder in DESCRIPTION</li>
+</ul><p>Co-Authored-By: Claude Opus 5.5 <a href="mailto:noreply@anthropic.com" class="email">noreply@anthropic.com</a> Claude-Session: <a href="https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X" class="external-link uri">https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X</a></p>
+</li>
+<li>
+<p>Tidy DESCRIPTION with usethis::use_tidy_description().</p>
+<ul><li>chore: Tidy DESCRIPTION with usethis::use_tidy_description()</li>
+</ul><p>Co-Authored-By: Claude Opus 5.5 <a href="mailto:noreply@anthropic.com" class="email">noreply@anthropic.com</a> Claude-Session: <a href="https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X" class="external-link uri">https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X</a></p>
+<ul><li>chore: Run use_tidy_description() until DESCRIPTION is stable</li>
+</ul><p>Co-Authored-By: Claude Opus 5.5 <a href="mailto:noreply@anthropic.com" class="email">noreply@anthropic.com</a> Claude-Session: <a href="https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X" class="external-link uri">https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X</a></p>
+</li>
+</ul></div>
+<div class="section level3">
+<h3 id="continuous-integration-1-2-2-9003">Continuous integration<a class="anchor" aria-label="anchor" href="#continuous-integration-1-2-2-9003"></a></h3>
+<ul><li>
+<p>Move the release workflows to the shared reusable workflows.</p>
+<ul><li>feat(ci): Render the README by default, with <code>false</code> to opt out (<a href="https://github.com/cynkra/cynkratemplate/issues/153" class="external-link uri">https://github.com/cynkra/cynkratemplate/issues/153</a>)</li>
+</ul><p>From <a href="https://github.com/cynkra/cynkratemplate/commit/c2f5a4897aefe3c549aa0339dd8f2e6eb264c164" class="external-link uri">https://github.com/cynkra/cynkratemplate/commit/c2f5a4897aefe3c549aa0339dd8f2e6eb264c164</a>.</p>
+<p>Co-Authored-By: Claude Opus 5.5 <a href="mailto:noreply@anthropic.com" class="email">noreply@anthropic.com</a> Claude-Session: <a href="https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X" class="external-link uri">https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X</a></p>
+<ul><li>ci: Check pull requests against release branches (<a href="https://github.com/cynkra/cynkratemplate/issues/163" class="external-link uri">https://github.com/cynkra/cynkratemplate/issues/163</a>)</li>
+</ul><p>From <a href="https://github.com/cynkra/cynkratemplate/commit/f158c527768fd1218518def0d550c926d924eff4" class="external-link uri">https://github.com/cynkra/cynkratemplate/commit/f158c527768fd1218518def0d550c926d924eff4</a>.</p>
+<p>Co-Authored-By: Claude Opus 5.5 <a href="mailto:noreply@anthropic.com" class="email">noreply@anthropic.com</a> Claude-Session: <a href="https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X" class="external-link uri">https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X</a></p>
+<ul><li>ci: Skip checks for documentation-only pull requests (<a href="https://github.com/cynkra/cynkratemplate/issues/101" class="external-link uri">https://github.com/cynkra/cynkratemplate/issues/101</a>)</li>
+</ul><p>From <a href="https://github.com/cynkra/cynkratemplate/commit/f9a6eea8eda08c44621cd2df1ebd90f5a69cd1c8" class="external-link uri">https://github.com/cynkra/cynkratemplate/commit/f9a6eea8eda08c44621cd2df1ebd90f5a69cd1c8</a>.</p>
+<p>Co-Authored-By: Claude Opus 5.5 <a href="mailto:noreply@anthropic.com" class="email">noreply@anthropic.com</a> Claude-Session: <a href="https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X" class="external-link uri">https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X</a></p>
+<ul><li>feat(ci): Build the source tarball once per check run, check that file, and upload it (<a href="https://github.com/cynkra/cynkratemplate/issues/162" class="external-link uri">https://github.com/cynkra/cynkratemplate/issues/162</a>)</li>
+</ul><p>From <a href="https://github.com/cynkra/cynkratemplate/commit/68604c08be50ce55d9323a04535c58e20ce48e2f" class="external-link uri">https://github.com/cynkra/cynkratemplate/commit/68604c08be50ce55d9323a04535c58e20ce48e2f</a>.</p>
+<p>Co-Authored-By: Claude Opus 5.5 <a href="mailto:noreply@anthropic.com" class="email">noreply@anthropic.com</a> Claude-Session: <a href="https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X" class="external-link uri">https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X</a></p>
+<ul><li>ci: Call the shared tarball actions at <code>@main</code> (<a href="https://github.com/cynkra/cynkratemplate/issues/167" class="external-link uri">https://github.com/cynkra/cynkratemplate/issues/167</a>)</li>
+</ul><p>From <a href="https://github.com/cynkra/cynkratemplate/commit/c476eb732f3b9d2dc386cacff76aecd055c6ecef" class="external-link uri">https://github.com/cynkra/cynkratemplate/commit/c476eb732f3b9d2dc386cacff76aecd055c6ecef</a>.</p>
+<p>Co-Authored-By: Claude Opus 5.5 <a href="mailto:noreply@anthropic.com" class="email">noreply@anthropic.com</a> Claude-Session: <a href="https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X" class="external-link uri">https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X</a></p>
+<ul><li>feat(ci): Delete a PR’s head branch once the PR is closed (<a href="https://github.com/cynkra/cynkratemplate/issues/169" class="external-link uri">https://github.com/cynkra/cynkratemplate/issues/169</a>)</li>
+</ul><p>From <a href="https://github.com/cynkra/cynkratemplate/commit/70dc358d85e0353c36d4b9c1eb74d76a9bb1622f" class="external-link uri">https://github.com/cynkra/cynkratemplate/commit/70dc358d85e0353c36d4b9c1eb74d76a9bb1622f</a>.</p>
+<p>Co-Authored-By: Claude Opus 5.5 <a href="mailto:noreply@anthropic.com" class="email">noreply@anthropic.com</a> Claude-Session: <a href="https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X" class="external-link uri">https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X</a></p>
+<ul><li>ci: Move the common actions to their latest major versions (<a href="https://github.com/cynkra/cynkratemplate/issues/171" class="external-link uri">https://github.com/cynkra/cynkratemplate/issues/171</a>)</li>
+</ul><p>From <a href="https://github.com/cynkra/cynkratemplate/commit/57432b7ee34e2950bae656e165b26b96236a200d" class="external-link uri">https://github.com/cynkra/cynkratemplate/commit/57432b7ee34e2950bae656e165b26b96236a200d</a>.</p>
+<p>Co-Authored-By: Claude Opus 5.5 <a href="mailto:noreply@anthropic.com" class="email">noreply@anthropic.com</a> Claude-Session: <a href="https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X" class="external-link uri">https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X</a></p>
+<ul><li>ci: Remove reverse dependencies recursively before checking (<a href="https://github.com/cynkra/cynkratemplate/issues/173" class="external-link uri">https://github.com/cynkra/cynkratemplate/issues/173</a>)</li>
+</ul><p>From <a href="https://github.com/cynkra/cynkratemplate/commit/a97b3a52619ab1f64149ec33eb4b11ec282526e5" class="external-link uri">https://github.com/cynkra/cynkratemplate/commit/a97b3a52619ab1f64149ec33eb4b11ec282526e5</a>.</p>
+<p>Co-Authored-By: Claude Opus 5.5 <a href="mailto:noreply@anthropic.com" class="email">noreply@anthropic.com</a> Claude-Session: <a href="https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X" class="external-link uri">https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X</a></p>
+<ul><li>ci: Accept snapshots even when the package masks base functions (<a href="https://github.com/cynkra/cynkratemplate/issues/174" class="external-link uri">https://github.com/cynkra/cynkratemplate/issues/174</a>)</li>
+</ul><p>From <a href="https://github.com/cynkra/cynkratemplate/commit/20697980d741596fe7d02d1baf9563dc96f85130" class="external-link uri">https://github.com/cynkra/cynkratemplate/commit/20697980d741596fe7d02d1baf9563dc96f85130</a>.</p>
+<p>Co-Authored-By: Claude Opus 5.5 <a href="mailto:noreply@anthropic.com" class="email">noreply@anthropic.com</a> Claude-Session: <a href="https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X" class="external-link uri">https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X</a></p>
+<ul><li>ci: Call the reusable release workflows of r-release-actions</li>
+</ul><p>The CRAN submission, release gate, builder checks and release status are now thin callers of krlmlr/r-release-actions at <code>@main</code>, and the local release actions they used are gone. The submission and the builders take the tarball that a green run of R-CMD-check.yaml on the same commit built, recompressed with pigz -11, checked and uploaded, dispatched with <code>cran-submission=true</code>, instead of building their own. <code>builders.yaml</code> replaces <code>winbuilder.yaml</code> and adds macbuilder, and <code>release-status.yaml</code> replaces <code>cran-release.yaml</code>. The release process in the header of <code>cran-submission.yaml</code> now uses <code>vX.Y-&lt;name&gt;</code> release branches, a checklist pull request instead of a checklist issue, and a tag written at acceptance. Each caller runs only on tidyverse/duckplyr.</p>
+<p>Co-Authored-By: Claude Opus 5.5 <a href="mailto:noreply@anthropic.com" class="email">noreply@anthropic.com</a> Claude-Session: <a href="https://claude.ai/code/session_01Hr1rd3asJu3Hf5g1358trq" class="external-link uri">https://claude.ai/code/session_01Hr1rd3asJu3Hf5g1358trq</a> (cherry picked from commit 64f1bed55f6d036061fb5a1f273ff6cef976e63c) Co-Authored-By: Claude Sonnet 5.5 <a href="mailto:noreply@anthropic.com" class="email">noreply@anthropic.com</a> Claude-Session: <a href="https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X" class="external-link uri">https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X</a></p>
+<ul><li>ci: Run the release workflows in the fork that releases duckplyr</li>
+</ul><p>The callers of r-release-actions now run on krlmlr/duckplyr, where duckplyr’s releases are submitted, and their dispatch commands name it. The header of <code>cran-submission.yaml</code> adds what the reusable workflow expects from a fork: the branch head, a check run and the checklist pull request in the fork, and the printed commands that bring tidyverse/duckplyr in line by hand.</p>
+<p>Co-Authored-By: Claude Opus 5.5 <a href="mailto:noreply@anthropic.com" class="email">noreply@anthropic.com</a> Claude-Session: <a href="https://claude.ai/code/session_01Hr1rd3asJu3Hf5g1358trq" class="external-link uri">https://claude.ai/code/session_01Hr1rd3asJu3Hf5g1358trq</a> (cherry picked from commit 20806e6a6b1aa1c7d911894f87de88d6974176fd) Co-Authored-By: Claude Sonnet 5.5 <a href="mailto:noreply@anthropic.com" class="email">noreply@anthropic.com</a> Claude-Session: <a href="https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X" class="external-link uri">https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X</a></p>
+</li>
+<li>
+<p>Sync workflows with cynkra/cynkratemplate.</p>
+<ul><li>feat(ci): Render the README by default, with <code>false</code> to opt out (<a href="https://github.com/cynkra/cynkratemplate/issues/153" class="external-link uri">https://github.com/cynkra/cynkratemplate/issues/153</a>)</li>
+</ul><p>From <a href="https://github.com/cynkra/cynkratemplate/commit/c2f5a4897aefe3c549aa0339dd8f2e6eb264c164" class="external-link uri">https://github.com/cynkra/cynkratemplate/commit/c2f5a4897aefe3c549aa0339dd8f2e6eb264c164</a>.</p>
+<p>Co-Authored-By: Claude Opus 5.5 <a href="mailto:noreply@anthropic.com" class="email">noreply@anthropic.com</a> Claude-Session: <a href="https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X" class="external-link uri">https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X</a></p>
+<ul><li>ci: Check pull requests against release branches (<a href="https://github.com/cynkra/cynkratemplate/issues/163" class="external-link uri">https://github.com/cynkra/cynkratemplate/issues/163</a>)</li>
+</ul><p>From <a href="https://github.com/cynkra/cynkratemplate/commit/f158c527768fd1218518def0d550c926d924eff4" class="external-link uri">https://github.com/cynkra/cynkratemplate/commit/f158c527768fd1218518def0d550c926d924eff4</a>.</p>
+<p>Co-Authored-By: Claude Opus 5.5 <a href="mailto:noreply@anthropic.com" class="email">noreply@anthropic.com</a> Claude-Session: <a href="https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X" class="external-link uri">https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X</a></p>
+<ul><li>ci: Skip checks for documentation-only pull requests (<a href="https://github.com/cynkra/cynkratemplate/issues/101" class="external-link uri">https://github.com/cynkra/cynkratemplate/issues/101</a>)</li>
+</ul><p>From <a href="https://github.com/cynkra/cynkratemplate/commit/f9a6eea8eda08c44621cd2df1ebd90f5a69cd1c8" class="external-link uri">https://github.com/cynkra/cynkratemplate/commit/f9a6eea8eda08c44621cd2df1ebd90f5a69cd1c8</a>.</p>
+<p>Co-Authored-By: Claude Opus 5.5 <a href="mailto:noreply@anthropic.com" class="email">noreply@anthropic.com</a> Claude-Session: <a href="https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X" class="external-link uri">https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X</a></p>
+<ul><li>feat(ci): Build the source tarball once per check run, check that file, and upload it (<a href="https://github.com/cynkra/cynkratemplate/issues/162" class="external-link uri">https://github.com/cynkra/cynkratemplate/issues/162</a>)</li>
+</ul><p>From <a href="https://github.com/cynkra/cynkratemplate/commit/68604c08be50ce55d9323a04535c58e20ce48e2f" class="external-link uri">https://github.com/cynkra/cynkratemplate/commit/68604c08be50ce55d9323a04535c58e20ce48e2f</a>.</p>
+<p>Co-Authored-By: Claude Opus 5.5 <a href="mailto:noreply@anthropic.com" class="email">noreply@anthropic.com</a> Claude-Session: <a href="https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X" class="external-link uri">https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X</a></p>
+<ul><li>ci: Call the shared tarball actions at <code>@main</code> (<a href="https://github.com/cynkra/cynkratemplate/issues/167" class="external-link uri">https://github.com/cynkra/cynkratemplate/issues/167</a>)</li>
+</ul><p>From <a href="https://github.com/cynkra/cynkratemplate/commit/c476eb732f3b9d2dc386cacff76aecd055c6ecef" class="external-link uri">https://github.com/cynkra/cynkratemplate/commit/c476eb732f3b9d2dc386cacff76aecd055c6ecef</a>.</p>
+<p>Co-Authored-By: Claude Opus 5.5 <a href="mailto:noreply@anthropic.com" class="email">noreply@anthropic.com</a> Claude-Session: <a href="https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X" class="external-link uri">https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X</a></p>
+<ul><li>feat(ci): Delete a PR’s head branch once the PR is closed (<a href="https://github.com/cynkra/cynkratemplate/issues/169" class="external-link uri">https://github.com/cynkra/cynkratemplate/issues/169</a>)</li>
+</ul><p>From <a href="https://github.com/cynkra/cynkratemplate/commit/70dc358d85e0353c36d4b9c1eb74d76a9bb1622f" class="external-link uri">https://github.com/cynkra/cynkratemplate/commit/70dc358d85e0353c36d4b9c1eb74d76a9bb1622f</a>.</p>
+<p>Co-Authored-By: Claude Opus 5.5 <a href="mailto:noreply@anthropic.com" class="email">noreply@anthropic.com</a> Claude-Session: <a href="https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X" class="external-link uri">https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X</a></p>
+<ul><li>ci: Move the common actions to their latest major versions (<a href="https://github.com/cynkra/cynkratemplate/issues/171" class="external-link uri">https://github.com/cynkra/cynkratemplate/issues/171</a>)</li>
+</ul><p>From <a href="https://github.com/cynkra/cynkratemplate/commit/57432b7ee34e2950bae656e165b26b96236a200d" class="external-link uri">https://github.com/cynkra/cynkratemplate/commit/57432b7ee34e2950bae656e165b26b96236a200d</a>.</p>
+<p>Co-Authored-By: Claude Opus 5.5 <a href="mailto:noreply@anthropic.com" class="email">noreply@anthropic.com</a> Claude-Session: <a href="https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X" class="external-link uri">https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X</a></p>
+<ul><li>ci: Remove reverse dependencies recursively before checking (<a href="https://github.com/cynkra/cynkratemplate/issues/173" class="external-link uri">https://github.com/cynkra/cynkratemplate/issues/173</a>)</li>
+</ul><p>From <a href="https://github.com/cynkra/cynkratemplate/commit/a97b3a52619ab1f64149ec33eb4b11ec282526e5" class="external-link uri">https://github.com/cynkra/cynkratemplate/commit/a97b3a52619ab1f64149ec33eb4b11ec282526e5</a>.</p>
+<p>Co-Authored-By: Claude Opus 5.5 <a href="mailto:noreply@anthropic.com" class="email">noreply@anthropic.com</a> Claude-Session: <a href="https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X" class="external-link uri">https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X</a></p>
+<ul><li>ci: Accept snapshots even when the package masks base functions (<a href="https://github.com/cynkra/cynkratemplate/issues/174" class="external-link uri">https://github.com/cynkra/cynkratemplate/issues/174</a>)</li>
+</ul><p>From <a href="https://github.com/cynkra/cynkratemplate/commit/20697980d741596fe7d02d1baf9563dc96f85130" class="external-link uri">https://github.com/cynkra/cynkratemplate/commit/20697980d741596fe7d02d1baf9563dc96f85130</a>.</p>
+<p>Co-Authored-By: Claude Opus 5.5 <a href="mailto:noreply@anthropic.com" class="email">noreply@anthropic.com</a> Claude-Session: <a href="https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X" class="external-link uri">https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X</a></p>
+</li>
+</ul></div>
+<div class="section level3">
+<h3 id="testing-1-2-2-9003">Testing<a class="anchor" aria-label="anchor" href="#testing-1-2-2-9003"></a></h3>
+<ul><li>
+<p>Compare the fallback config snapshots as text.</p>
+<p>fallback_config() writes the config with write.dcf() in text mode, so Windows writes CRLF line endings, while the stored snapshots, as shipped in a source tarball built on Linux, have LF. Comparing them with compare_file_text() ignores the line endings.</p>
+<p>Claude-Session: <a href="https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X" class="external-link uri">https://claude.ai/code/session_01Hr1rd66LQMzkECnwuMqg3X</a></p>
+<p>Staged-in: <a href="https://github.com/krlmlr/duckplyr/pull/60" class="external-link uri">https://github.com/krlmlr/duckplyr/pull/60</a></p>
+</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.2.2.9002" id="duckplyr-1229002-2026-12-03">duckplyr 1.2.2.9002 (2026-12-03)<a class="anchor" aria-label="anchor" href="#duckplyr-1229002-2026-12-03"></a></h2>
 <div class="section level3">
