@@ -62,13 +62,11 @@ tel_fallback_log_dir <- function() {
   }
 
   cache_path <- tools::R_user_dir("duckplyr", "cache")
-  telemetry_path <- file.path(cache_path, "telemetry")
 
-  # We do not distinguish between an empty an a missing directory.
-  # From that perspective, this is still a pure function.
-  dir.create(telemetry_path, recursive = TRUE, showWarnings = FALSE)
-
-  telemetry_path
+  # Only compute the path here: the directory is created by tel_collect()
+  # when the first report is written, so that loading the package
+  # or querying the configuration never writes to the user's cache directory.
+  file.path(cache_path, "telemetry")
 }
 
 tel_fallback_logs <- function(
@@ -124,6 +122,7 @@ tel_collect <- function(cnd, call) {
   call_json <- call_to_json(cnd, call)
 
   telemetry_path <- tel_fallback_log_dir()
+  dir.create(telemetry_path, recursive = TRUE, showWarnings = FALSE)
   telemetry_file <- file.path(telemetry_path, paste0(Sys.getpid(), ".ndjson"))
 
   cat(call_json, "\n", sep = "", file = telemetry_file, append = TRUE)
