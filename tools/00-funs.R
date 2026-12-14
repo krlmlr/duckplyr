@@ -900,6 +900,9 @@ test_extra_arg_map <- list(
 
     # %in% with NA
     "d = a %in% NA_real_",
+    "d = a %in% c(2, NA)",
+    "d = a %in% 2:3",
+    "d = a %in% (1:200 * 2)",
     # https://github.com/hannes/duckdb-rfuns/issues/89
     # "c = NA_character_, d = c %in% NA_character_",
 

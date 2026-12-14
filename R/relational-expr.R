@@ -86,6 +86,41 @@ relexpr_function <- function(name, args, alias = NULL, order_bys = NULL) {
   )
 }
 
+#' relexpr_operator
+#'
+#' `relexpr_operator()` wraps an operator expression.
+#'
+#' @param op Operator, `"IN"` or `"NOT IN"`.
+#'   For these, the first element of `exprs` is the left-hand side,
+#'   the remaining elements are the values to match against.
+#' @rdname new_relexpr
+#' @return an object of class `"relational_relexpr"`
+#' @export
+relexpr_operator <- function(op, exprs) {
+  if (!is_string(op)) {
+    cli::cli_abort("{.arg op} must be a string, not {.obj_type_friendly {op}}.")
+  }
+  if (
+    !is_bare_list(exprs) || !all(map_lgl(exprs, inherits, "relational_relexpr"))
+  ) {
+    cli::cli_abort("{.arg exprs} must be a list of relational expressions.")
+  }
+  if (!(op %in% c("IN", "NOT IN"))) {
+    cli::cli_abort(
+      '{.arg op} must be {.val IN} or {.val NOT IN}, not {.val {op}}.'
+    )
+  }
+  if (length(exprs) < 2) {
+    cli::cli_abort(
+      "{.arg exprs} must contain the left-hand side and at least one value, not {length(exprs)} expression{?s}."
+    )
+  }
+  new_relexpr(
+    list(op = op, exprs = exprs),
+    class = "relational_relexpr_operator"
+  )
+}
+
 #' relexpr_comparison
 #'
 #' `relexpr_comparison()` wraps a comparison expression.
