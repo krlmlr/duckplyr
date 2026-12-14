@@ -221,15 +221,23 @@ rel_to_df.duckdb_relation <- function(
 #' @export
 rel_filter.duckdb_relation <- function(rel, exprs, ...) {
   duckdb_exprs <- to_duckdb_exprs(exprs)
-  out <- duckdb$rel_filter(rel, duckdb_exprs)
 
-  meta_rel_register(
-    out,
-    expr(duckdb$rel_filter(
-      !!meta_rel_get(rel)$name,
-      list(!!!to_duckdb_exprs_meta(exprs))
-    ))
+  # Registered on exit, here and below, so that a failing call is recorded too.
+  # `out` is still `NULL` then.
+  # With the default no-op `meta_rel_register()`, nothing is evaluated.
+  out <- NULL
+  on.exit(
+    meta_rel_register(
+      out,
+      expr(duckdb$rel_filter(
+        !!meta_rel_get(rel)$name,
+        list(!!!to_duckdb_exprs_meta(exprs))
+      ))
+    ),
+    add = TRUE
   )
+
+  out <- duckdb$rel_filter(rel, duckdb_exprs)
 
   out
 }
@@ -238,15 +246,19 @@ rel_filter.duckdb_relation <- function(rel, exprs, ...) {
 rel_project.duckdb_relation <- function(rel, exprs, ...) {
   duckdb_exprs <- to_duckdb_exprs(exprs)
 
-  out <- duckdb$rel_project(rel, duckdb_exprs)
-
-  meta_rel_register(
-    out,
-    expr(duckdb$rel_project(
-      !!meta_rel_get(rel)$name,
-      list(!!!to_duckdb_exprs_meta(exprs))
-    ))
+  out <- NULL
+  on.exit(
+    meta_rel_register(
+      out,
+      expr(duckdb$rel_project(
+        !!meta_rel_get(rel)$name,
+        list(!!!to_duckdb_exprs_meta(exprs))
+      ))
+    ),
+    add = TRUE
   )
+
+  out <- duckdb$rel_project(rel, duckdb_exprs)
 
   check_duplicate_names(out)
 
@@ -258,19 +270,23 @@ rel_aggregate.duckdb_relation <- function(rel, groups, aggregates, ...) {
   duckdb_groups <- to_duckdb_exprs(groups)
   duckdb_aggregates <- to_duckdb_exprs(aggregates)
 
+  out <- NULL
+  on.exit(
+    meta_rel_register(
+      out,
+      expr(duckdb$rel_aggregate(
+        !!meta_rel_get(rel)$name,
+        groups = list(!!!to_duckdb_exprs_meta(groups)),
+        aggregates = list(!!!to_duckdb_exprs_meta(aggregates))
+      ))
+    ),
+    add = TRUE
+  )
+
   out <- duckdb$rel_aggregate(
     rel,
     groups = duckdb_groups,
     aggregates = duckdb_aggregates
-  )
-
-  meta_rel_register(
-    out,
-    expr(duckdb$rel_aggregate(
-      !!meta_rel_get(rel)$name,
-      groups = list(!!!to_duckdb_exprs_meta(groups)),
-      aggregates = list(!!!to_duckdb_exprs_meta(aggregates))
-    ))
   )
 
   check_duplicate_names(out)
@@ -282,15 +298,19 @@ rel_aggregate.duckdb_relation <- function(rel, groups, aggregates, ...) {
 rel_order.duckdb_relation <- function(rel, orders, ascending = NULL, ...) {
   duckdb_orders <- to_duckdb_exprs(orders)
 
-  out <- duckdb$rel_order(rel, duckdb_orders, ascending)
-
-  meta_rel_register(
-    out,
-    expr(duckdb$rel_order(
-      !!meta_rel_get(rel)$name,
-      list(!!!to_duckdb_exprs_meta(orders))
-    ))
+  out <- NULL
+  on.exit(
+    meta_rel_register(
+      out,
+      expr(duckdb$rel_order(
+        !!meta_rel_get(rel)$name,
+        list(!!!to_duckdb_exprs_meta(orders))
+      ))
+    ),
+    add = TRUE
   )
+
+  out <- duckdb$rel_order(rel, duckdb_orders, ascending)
 
   out
 }
@@ -311,30 +331,38 @@ rel_join.duckdb_relation <- function(
 
   if (join_ref_type == "regular") {
     # Compatibility with older duckdb versions
+    out <- NULL
+    on.exit(
+      meta_rel_register(
+        out,
+        expr(duckdb$rel_join(
+          !!meta_rel_get(left)$name,
+          !!meta_rel_get(right)$name,
+          list(!!!to_duckdb_exprs_meta(conds)),
+          !!join
+        ))
+      ),
+      add = TRUE
+    )
+
     out <- duckdb$rel_join(left, right, duckdb_conds, join)
-
-    meta_rel_register(
-      out,
-      expr(duckdb$rel_join(
-        !!meta_rel_get(left)$name,
-        !!meta_rel_get(right)$name,
-        list(!!!to_duckdb_exprs_meta(conds)),
-        !!join
-      ))
-    )
   } else {
-    out <- duckdb$rel_join(left, right, duckdb_conds, join, join_ref_type)
-
-    meta_rel_register(
-      out,
-      expr(duckdb$rel_join(
-        !!meta_rel_get(left)$name,
-        !!meta_rel_get(right)$name,
-        list(!!!to_duckdb_exprs_meta(conds)),
-        !!join,
-        !!join_ref_type
-      ))
+    out <- NULL
+    on.exit(
+      meta_rel_register(
+        out,
+        expr(duckdb$rel_join(
+          !!meta_rel_get(left)$name,
+          !!meta_rel_get(right)$name,
+          list(!!!to_duckdb_exprs_meta(conds)),
+          !!join,
+          !!join_ref_type
+        ))
+      ),
+      add = TRUE
     )
+
+    out <- duckdb$rel_join(left, right, duckdb_conds, join, join_ref_type)
   }
 
   check_duplicate_names(out)
@@ -344,89 +372,113 @@ rel_join.duckdb_relation <- function(
 
 #' @export
 rel_limit.duckdb_relation <- function(rel, n, ...) {
-  out <- duckdb$rel_limit(rel, n)
-
-  meta_rel_register(
-    out,
-    expr(duckdb$rel_limit(
-      !!meta_rel_get(rel)$name,
-      !!n
-    ))
+  out <- NULL
+  on.exit(
+    meta_rel_register(
+      out,
+      expr(duckdb$rel_limit(
+        !!meta_rel_get(rel)$name,
+        !!n
+      ))
+    ),
+    add = TRUE
   )
+
+  out <- duckdb$rel_limit(rel, n)
 
   out
 }
 
 #' @export
 rel_distinct.duckdb_relation <- function(rel, ...) {
-  out <- duckdb$rel_distinct(rel)
-
-  meta_rel_register(
-    out,
-    expr(duckdb$rel_distinct(
-      !!meta_rel_get(rel)$name
-    ))
+  out <- NULL
+  on.exit(
+    meta_rel_register(
+      out,
+      expr(duckdb$rel_distinct(
+        !!meta_rel_get(rel)$name
+      ))
+    ),
+    add = TRUE
   )
+
+  out <- duckdb$rel_distinct(rel)
 
   out
 }
 
 #' @export
 rel_set_intersect.duckdb_relation <- function(rel_a, rel_b, ...) {
-  out <- duckdb$rel_set_intersect(rel_a, rel_b)
-
-  meta_rel_register(
-    out,
-    expr(duckdb$rel_set_intersect(
-      !!meta_rel_get(rel_a)$name,
-      !!meta_rel_get(rel_b)$name
-    ))
+  out <- NULL
+  on.exit(
+    meta_rel_register(
+      out,
+      expr(duckdb$rel_set_intersect(
+        !!meta_rel_get(rel_a)$name,
+        !!meta_rel_get(rel_b)$name
+      ))
+    ),
+    add = TRUE
   )
+
+  out <- duckdb$rel_set_intersect(rel_a, rel_b)
 
   out
 }
 
 #' @export
 rel_set_diff.duckdb_relation <- function(rel_a, rel_b, ...) {
-  out <- duckdb$rel_set_diff(rel_a, rel_b)
-
-  meta_rel_register(
-    out,
-    expr(duckdb$rel_set_diff(
-      !!meta_rel_get(rel_a)$name,
-      !!meta_rel_get(rel_b)$name
-    ))
+  out <- NULL
+  on.exit(
+    meta_rel_register(
+      out,
+      expr(duckdb$rel_set_diff(
+        !!meta_rel_get(rel_a)$name,
+        !!meta_rel_get(rel_b)$name
+      ))
+    ),
+    add = TRUE
   )
+
+  out <- duckdb$rel_set_diff(rel_a, rel_b)
 
   out
 }
 
 #' @export
 rel_set_symdiff.duckdb_relation <- function(rel_a, rel_b, ...) {
-  out <- duckdb$rel_set_symdiff(rel_a, rel_b)
-
-  meta_rel_register(
-    out,
-    expr(duckdb$rel_set_symdiff(
-      !!meta_rel_get(rel_a)$name,
-      !!meta_rel_get(rel_b)$name
-    ))
+  out <- NULL
+  on.exit(
+    meta_rel_register(
+      out,
+      expr(duckdb$rel_set_symdiff(
+        !!meta_rel_get(rel_a)$name,
+        !!meta_rel_get(rel_b)$name
+      ))
+    ),
+    add = TRUE
   )
+
+  out <- duckdb$rel_set_symdiff(rel_a, rel_b)
 
   out
 }
 
 #' @export
 rel_union_all.duckdb_relation <- function(rel_a, rel_b, ...) {
-  out <- duckdb$rel_union_all(rel_a, rel_b)
-
-  meta_rel_register(
-    out,
-    expr(duckdb$rel_union_all(
-      !!meta_rel_get(rel_a)$name,
-      !!meta_rel_get(rel_b)$name
-    ))
+  out <- NULL
+  on.exit(
+    meta_rel_register(
+      out,
+      expr(duckdb$rel_union_all(
+        !!meta_rel_get(rel_a)$name,
+        !!meta_rel_get(rel_b)$name
+      ))
+    ),
+    add = TRUE
   )
+
+  out <- duckdb$rel_union_all(rel_a, rel_b)
 
   out
 }
@@ -441,15 +493,19 @@ rel_alias.duckdb_relation <- function(rel, ...) {}
 
 #' @export
 rel_set_alias.duckdb_relation <- function(rel, alias, ...) {
-  out <- duckdb$rel_set_alias(rel, alias)
-
-  meta_rel_register(
-    out,
-    expr(duckdb$rel_set_alias(
-      !!meta_rel_get(rel)$name,
-      !!alias
-    ))
+  out <- NULL
+  on.exit(
+    meta_rel_register(
+      out,
+      expr(duckdb$rel_set_alias(
+        !!meta_rel_get(rel)$name,
+        !!alias
+      ))
+    ),
+    add = TRUE
   )
+
+  out <- duckdb$rel_set_alias(rel, alias)
 
   out
 }
