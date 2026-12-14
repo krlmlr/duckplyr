@@ -29,7 +29,6 @@ For these verbs, duckplyr will fall back to dplyr.
 \item \code{\link[dplyr:nest_by]{nest_by()}}
 \item \code{\link[dplyr:nest_join]{nest_join()}}
 \item \code{\link[dplyr:reframe]{reframe()}}
-\item \code{\link[dplyr:rename_with]{rename_with()}}
 \item \code{\link[dplyr:rows_append]{rows_append()}}
 \item \code{\link[dplyr:rows_delete]{rows_delete()}}
 \item \code{\link[dplyr:rows_insert]{rows_insert()}}

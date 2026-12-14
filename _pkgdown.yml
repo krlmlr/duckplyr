@@ -67,6 +67,7 @@ reference:
   - transmute.duckplyr_df
   - select.duckplyr_df
   - rename.duckplyr_df
+  - rename_with.duckplyr_df
   - relocate.duckplyr_df
 
 - subtitle: Grouping and summarising verbs

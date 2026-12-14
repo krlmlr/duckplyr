@@ -24,7 +24,6 @@
 #' - [nest_by()]
 #' - [nest_join()]
 #' - [reframe()]
-#' - [rename_with()]
 #' - [rows_append()]
 #' - [rows_delete()]
 #' - [rows_insert()]

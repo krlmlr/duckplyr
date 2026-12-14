@@ -198,6 +198,13 @@ test_that("telemetry and rename()", {
   })
 })
 
+test_that("telemetry and rename_with()", {
+  expect_snapshot(error = TRUE, {
+    duckdb_tibble(a = 1:3, b = 4:6) %>%
+      rename_with(toupper, a)
+  })
+})
+
 test_that("telemetry and right_join()", {
   expect_snapshot(error = TRUE, {
     duckdb_tibble(a = 1:3, b = 4:6) %>%

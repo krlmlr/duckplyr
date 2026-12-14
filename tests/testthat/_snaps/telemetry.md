@@ -217,6 +217,14 @@
       Error in `rel_try()`:
       ! rename: {"version":"0.3.1","message":"Error in rename","name":"rename","x":{"...1":"integer","...2":"integer"},"args":{"dots":{"...3":"...1"}}}
 
+# telemetry and rename_with()
+
+    Code
+      duckdb_tibble(a = 1:3, b = 4:6) %>% rename_with(toupper, a)
+    Condition
+      Error in `rel_try()`:
+      ! rename_with: {"version":"0.3.1","message":"Error in rename_with","name":"rename_with","x":{"...1":"integer","...2":"integer"},"args":{".cols":"...1"}}
+
 # telemetry and right_join()
 
     Code
