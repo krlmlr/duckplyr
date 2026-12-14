@@ -146,3 +146,101 @@ test_that("duckdb_rel_from_df() uses materialized results", {
 
   expect_equal(n_calls, 1)
 })
+
+test_that("duckdb_rel_from_df() uses materialized intermediate results", {
+  skip_if(identical(Sys.getenv("R_COVR"), "true"))
+
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = FALSE)
+
+  df1 <- duckdb_tibble(a = 1)
+  df2 <- df1 |> arrange(a)
+  df3 <- df2 |> mutate(b = 2)
+
+  rel2 <- duckdb:::rel_from_altrep_df(df2, wrap = TRUE)
+  expect_length(strsplit(duckdb:::rel_tostring(rel2, "tree"), "\n")[[1]], 4)
+
+  rel3 <- duckdb:::rel_from_altrep_df(df3, wrap = TRUE)
+  expect_length(strsplit(duckdb:::rel_tostring(rel3, "tree"), "\n")[[1]], 6)
+
+  # Side effect: trigger intermediate materialization
+  nrow(df2)
+
+  # The depth of the rel2 tree is shorter thanks to `wrap = TRUE`
+  expect_length(strsplit(duckdb:::rel_tostring(rel2, "tree"), "\n")[[1]], 2)
+
+  # The depth of the rel3 tree is shorter now too
+  expect_length(strsplit(duckdb:::rel_tostring(rel3, "tree"), "\n")[[1]], 4)
+})
+
+test_that("duckdb_rel_from_df() keeps renamed columns apart after materialization", {
+  skip_if(identical(Sys.getenv("R_COVR"), "true"))
+
+  df <- duckdb_tibble(a = 1, b = 2) |> select(a, b)
+  names(df) <- c("b", "a")
+  out <- df |> mutate(z = a * 10)
+
+  # Side effect: trigger materialization of the renamed parent
+  nrow(df)
+
+  expect_identical(collect(out), tibble(b = 1, a = 2, z = 20))
+
+  df <- duckdb_tibble(a = 1, b = 2) |> select(a, b)
+  names(df) <- c("c", "d")
+  out <- df |> mutate(z = c * 10)
+
+  nrow(df)
+
+  expect_identical(collect(out), tibble(c = 1, d = 2, z = 10))
+})
+
+test_that("duckdb_rel_from_df() does not materialize the parent of a derived frame", {
+  skip_if(identical(Sys.getenv("R_COVR"), "true"))
+
+  n_calls <- 0
+  withr::local_options(duckdb.materialize_callback = function(...) {
+    n_calls <<- n_calls + 1
+  })
+
+  df1 <- duckdb_tibble(a = 1:3) |> filter(a > 1)
+  df2 <- df1 |> mutate(b = a + 1L)
+
+  expect_identical(collect(df2), tibble(a = 2:3, b = 3:4))
+  expect_equal(n_calls, 1)
+
+  nrow(df1)
+  expect_equal(n_calls, 2)
+
+  df3 <- df1 |> mutate(b = a + 1L)
+  expect_identical(collect(df3), tibble(a = 2:3, b = 3:4))
+  expect_equal(n_calls, 3)
+})
+
+test_that("duckdb_rel_from_df() reuses a materialized parent under each prudence", {
+  skip_if(identical(Sys.getenv("R_COVR"), "true"))
+
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = FALSE)
+
+  tree_depth <- function(df) {
+    rel <- duckdb_rel_from_df(df)
+    length(strsplit(duckdb$rel_tostring(rel, "tree"), "\n")[[1]])
+  }
+
+  for (prudence in c("lavish", "thrifty")) {
+    df1 <- duckdb_tibble(a = 1:3, .prudence = prudence) |> filter(a > 1)
+    df2 <- df1 |> mutate(b = a + 1L)
+    expect_equal(tree_depth(df2), 6)
+
+    nrow(df1)
+    expect_equal(tree_depth(df2), 4)
+    expect_identical(collect(df2), tibble(a = 2:3, b = 3:4))
+    expect_identical(get_prudence_duckplyr_df(df2), prudence)
+  }
+
+  # A stingy frame never materializes, the child keeps the full tree
+  df1 <- duckdb_tibble(a = 1:3, .prudence = "stingy") |> filter(a > 1)
+  df2 <- df1 |> mutate(b = a + 1L)
+  expect_error(nrow(df1))
+  expect_equal(tree_depth(df2), 6)
+  expect_error(nrow(df2))
+  expect_identical(collect(df2), tibble(a = 2:3, b = 3:4))
+})
