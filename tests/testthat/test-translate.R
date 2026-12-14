@@ -129,6 +129,53 @@ test_that("aggregation primitives", {
   })
 })
 
+test_that("anyNA() translation", {
+  df <- data.frame(a = 1L, b = 1L)
+
+  expect_snapshot({
+    "anyNA() as aggregate"
+    rel_translate(expr(anyNA(a)), df)
+  })
+
+  expect_snapshot({
+    "anyNA() as window function with partition"
+    rel_translate(expr(anyNA(a)), df, need_window = TRUE, partition = "b")
+  })
+
+  expect_true(attr(
+    rel_translate(expr(anyNA(a)), df, need_window = TRUE),
+    "has_window"
+  ))
+
+  expect_identical(
+    rel_translate(expr(anyNA(x = a)), df),
+    rel_translate(expr(anyNA(a)), df)
+  )
+
+  expect_snapshot(error = TRUE, {
+    rel_translate(expr(anyNA(a, recursive = TRUE)), df)
+  })
+
+  expect_snapshot({
+    "anyNA() for a double column also checks for NaN"
+    rel_translate(expr(anyNA(a)), data.frame(a = 1))
+  })
+
+  expect_snapshot(error = TRUE, {
+    rel_translate(expr(anyNA(a + 1L)), df)
+  })
+
+  expect_snapshot(error = TRUE, {
+    rel_translate(
+      expr(anyNA(a)),
+      data.frame(a = as.difftime(1, units = "secs"))
+    )
+  })
+  expect_snapshot(error = TRUE, {
+    rel_translate(expr(anyNA()), df)
+  })
+})
+
 test_that("aggregation primitives with na.rm and window functions", {
   df <- data.frame(a = 1L, b = TRUE)
 
