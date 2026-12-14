@@ -61,7 +61,8 @@ and [`touchstone-comment.yaml`](/.github/workflows/touchstone-comment.yaml) post
 ([`benchmarks/`](/handbook/benchmarks/README.md)).
 
 **Everything else.**
-[`pkgdown.yaml`](/.github/workflows/pkgdown.yaml) builds the website from `docs*` branches and on demand,
+[`pkgdown.yaml`](/.github/workflows/pkgdown.yaml) builds the website from `docs*` branches,
+from release branches named `release-X.Y.Z`, also under `claude/`, and on demand,
 as `rcc` does from the default branch;
 [`delete-branch.yaml`](/.github/workflows/delete-branch.yaml) deletes the head branch of a closed pull request on demand;
 [`lock.yaml`](/.github/workflows/lock.yaml) locks stale issue threads;
