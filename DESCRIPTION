@@ -1,8 +1,8 @@
 Type: Package
 Package: duckplyr
 Title: A 'DuckDB'-Backed Version of 'dplyr'
-Version: 1.2.2.9002
-Date: 2026-12-03
+Version: 1.2.2.9003
+Date: 2026-12-08
 Authors@R: c(
     person("Hannes", "Mühleisen", role = "aut",
            comment = c(ORCID = "0000-0001-8552-0029")),
