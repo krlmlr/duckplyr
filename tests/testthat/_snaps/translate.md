@@ -922,3 +922,67 @@
        - attr(*, "used")= chr [1:2] "a" "b"
        - attr(*, "has_window")= logi FALSE
 
+# min_rank() and dense_rank() fail for unsupported input
+
+    Code
+      # Outside of mutate()
+      rel_translate(quo(min_rank(a)), df)
+    Condition
+      Error:
+      ! `min_rank()` can only be translated as a window function in `mutate()`.
+
+---
+
+    Code
+      # Not a column
+      rel_translate(quo(min_rank(b)), df, need_window = TRUE)
+    Condition
+      Error:
+      ! `min_rank()` can only be translated if its argument is a column name.
+
+---
+
+    Code
+      # Expression
+      rel_translate(quo(dense_rank(a + 1L)), df, need_window = TRUE)
+    Condition
+      Error:
+      ! `dense_rank()` can only be translated if its argument is a column name.
+
+---
+
+    Code
+      # Descending
+      rel_translate(quo(dense_rank(desc(a))), df, need_window = TRUE)
+    Condition
+      Error:
+      ! `dense_rank()` can only be translated if its argument is a column name.
+
+---
+
+    Code
+      # Classed doubles can hold NaN that DuckDB does not see as missing
+      df_date <- data.frame(a = as.Date("2024-01-01") + c(1, NaN))
+      rel_translate(quo(min_rank(a)), df_date, need_window = TRUE)
+    Condition
+      Error:
+      ! `min_rank()` can't be translated for columns of class <Date>.
+
+---
+
+    Code
+      df_difftime <- data.frame(a = as.difftime(c(1, NaN), units = "secs"))
+      rel_translate(quo(dense_rank(a)), df_difftime, need_window = TRUE)
+    Condition
+      Error:
+      ! `dense_rank()` can't be translated for columns of class <difftime>.
+
+---
+
+    Code
+      # No argument
+      rel_translate(quo(min_rank()), df, need_window = TRUE)
+    Condition
+      Error:
+      ! `min_rank()` can only be translated if its argument is a column name.
+
