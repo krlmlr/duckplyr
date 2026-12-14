@@ -39,3 +39,4 @@
 ^CLAUDE\.md$
 ^\.handbook-ignore$
 ^\.handbook-source$
+^revdep$
