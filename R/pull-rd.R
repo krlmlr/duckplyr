@@ -9,8 +9,9 @@
 #' @inheritParams dplyr::pull
 #' @examples
 #' library(duckplyr)
-#' pull(mtcars, cyl)
-#' pull(mtcars, 1)
+#' df <- as_duckdb_tibble(mtcars)
+#' pull(df, cyl)
+#' pull(df, 1)
 #' @seealso [dplyr::pull()]
 #' @rdname pull.duckplyr_df
 #' @name pull.duckplyr_df

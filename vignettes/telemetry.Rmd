@@ -53,6 +53,7 @@ Fallback is silent by default, but can be made verbose.
 Sys.setenv(DUCKPLYR_FALLBACK_INFO = TRUE)
 out <-
   flights_df() |>
+  as_duckdb_tibble() |>
   summarize(.by = origin, paste(dest, collapse = " "))
 ```
 

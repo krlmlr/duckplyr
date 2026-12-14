@@ -5,6 +5,12 @@
 #' The `methods_overwrite()` function is called automatically when the package is loaded
 #' if the environment variable `DUCKPLYR_METHODS_OVERWRITE` is set to `TRUE`.
 #'
+#' Attaching the package with `library(duckplyr)` does not overwrite the dplyr methods.
+#' Without a call to `methods_overwrite()`, duckplyr is used only for duckplyr frames,
+#' see [duckdb_tibble()].
+#' duckplyr 1.2.2 and earlier called `methods_overwrite()` when the package was attached.
+#' Unloading the package restores the dplyr methods, detaching it without unloading does not.
+#'
 #' @return Called for their side effects.
 #' @export
 #' @examples
@@ -27,6 +33,7 @@ methods_overwrite <- function() {
       i = "Turn off with {.run duckplyr::methods_restore()}."
     )
   )
+  duckplyr_the$methods_overwritten <- TRUE
   methods_overwrite_impl()
 }
 
@@ -35,4 +42,5 @@ methods_overwrite <- function() {
 methods_restore <- function() {
   cli::cli_inform(c(i = "Restoring {.pkg dplyr} methods."))
   methods_restore_impl()
+  duckplyr_the$methods_overwritten <- FALSE
 }

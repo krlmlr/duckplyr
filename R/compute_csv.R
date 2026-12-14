@@ -15,7 +15,7 @@
 #' @export
 #' @examples
 #' library(duckplyr)
-#' df <- data.frame(x = c(1, 2))
+#' df <- duckdb_tibble(x = c(1, 2))
 #' df <- mutate(df, y = 2)
 #' path <- tempfile(fileext = ".csv")
 #' df <- compute_csv(df, path)

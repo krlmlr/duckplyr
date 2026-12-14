@@ -7,7 +7,7 @@
 #' @inheritParams dplyr::rename
 #' @examples
 #' library(duckplyr)
-#' rename(mtcars, thing = mpg)
+#' rename(as_duckdb_tibble(mtcars), thing = mpg)
 #' @seealso [dplyr::rename()]
 #' @rdname rename.duckplyr_df
 #' @name rename.duckplyr_df

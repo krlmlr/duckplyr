@@ -6,7 +6,7 @@
 #' @inheritParams dplyr::semi_join
 #' @examples
 #' library(duckplyr)
-#' band_members %>% semi_join(band_instruments)
+#' as_duckdb_tibble(band_members) %>% semi_join(band_instruments)
 #' @seealso [dplyr::semi_join()]
 #' @rdname semi_join.duckplyr_df
 #' @name semi_join.duckplyr_df

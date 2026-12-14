@@ -29,7 +29,8 @@ These features fall back to \code{\link[=head]{head()}}, see \code{vignette("fal
 }
 
 \examples{
-head(mtcars, 2)
+library(duckplyr)
+head(as_duckdb_tibble(mtcars), 2)
 }
 \seealso{
 \code{\link[=head]{head()}}

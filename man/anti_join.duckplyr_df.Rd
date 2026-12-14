@@ -62,7 +62,7 @@ This is a method for the \code{\link[dplyr:anti_join]{dplyr::anti_join()}} gener
 }
 \examples{
 library(duckplyr)
-band_members \%>\% anti_join(band_instruments)
+as_duckdb_tibble(band_members) \%>\% anti_join(band_instruments)
 }
 \seealso{
 \code{\link[dplyr:anti_join]{dplyr::anti_join()}}

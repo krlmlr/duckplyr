@@ -62,12 +62,17 @@ pak::pak("tidyverse/duckplyr")
 
 ## Drop-in replacement for dplyr
 
-Calling [`library(duckplyr)`](https://duckplyr.tidyverse.org) overwrites dplyr methods, enabling duckplyr for the entire session.
+Calling [`methods_overwrite()`](https://duckplyr.tidyverse.org/reference/methods_overwrite.html) after [`library(duckplyr)`](https://duckplyr.tidyverse.org) overwrites dplyr methods, enabling duckplyr for the entire session.
+Attaching the package alone does not do this.
 
 ``` r
 library(conflicted)
 library(duckplyr)
 #> Loading required package: dplyr
+```
+
+``` r
+methods_overwrite()
 #> ✔ Overwriting dplyr methods with duckplyr methods.
 #> ℹ Turn off with `duckplyr::methods_restore()`.
 ```
@@ -114,7 +119,8 @@ out <-
     mean_inflight_delay = mean(inflight_delay),
     median_inflight_delay = median(inflight_delay),
   ) |>
-  filter(month <= 6)
+  filter(month <= 6) |>
+  arrange(month)
 ```
 
 The result is a plain tibble:
@@ -132,14 +138,15 @@ out$month
 #> [1] 1 2 3 4 5 6
 ```
 
-Note that, unlike dplyr, the results are not ordered, see [`?config`](https://duckplyr.tidyverse.org/reference/config.html) for details.
-However, once materialized, the results are stable:
+Note that, unlike dplyr, duckplyr does not keep the rows in the order of the input,
+which is why the pipeline ends with `arrange()`, see [`?config`](https://duckplyr.tidyverse.org/reference/config.html) for details.
+Once materialized, the results are stable:
 
 ``` r
 out
 #> # A tibble: 6 × 4
 #>    year month mean_inflight_delay median_inflight_delay
-#>   <int> <int>               <dbl>                 <dbl>
+#> * <int> <int>               <dbl>                 <dbl>
 #> 1  2013     1               -3.86                    -5
 #> 2  2013     2               -5.15                    -6
 #> 3  2013     3               -7.36                    -9

@@ -25,6 +25,8 @@ The default is to check roundtrip of attributes.
 
 \code{DUCKPLYR_METHODS_OVERWRITE}: If \code{TRUE}, call \code{methods_overwrite()}
 when the package is loaded.
+With any other value, or if unset, the dplyr methods are left untouched,
+also when the package is attached with \code{library(duckplyr)}.
 
 See \link{fallback} for more options related to printing, logging, and uploading of fallback events.
 }

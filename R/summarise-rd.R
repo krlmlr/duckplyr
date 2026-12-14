@@ -12,7 +12,7 @@
 #' @inheritParams dplyr::summarise
 #' @examples
 #' library(duckplyr)
-#' summarise(mtcars, mean = mean(disp), n = n())
+#' summarise(as_duckdb_tibble(mtcars), mean = mean(disp), n = n())
 #' @seealso [dplyr::summarise()]
 #' @rdname summarise.duckplyr_df
 #' @name summarise.duckplyr_df

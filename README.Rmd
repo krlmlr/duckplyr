@@ -209,7 +209,8 @@ pak::pak("tidyverse/duckplyr")
 
 ## Drop-in replacement for dplyr
 
-Calling `library(duckplyr)` overwrites dplyr methods, enabling duckplyr for the entire session.
+Calling `methods_overwrite()` after `library(duckplyr)` overwrites dplyr methods, enabling duckplyr for the entire session.
+Attaching the package alone does not do this.
 
 ```{r dropin-attach}
 library(conflicted)
@@ -221,8 +222,12 @@ library(duckplyr)
 pkgload::load_all()
 ```
 
-```{r dropin-simulate-library, echo = FALSE}
+```{r dropin-fallback-collect, echo = FALSE}
 Sys.setenv(DUCKPLYR_FALLBACK_COLLECT = 0)
+```
+
+```{r dropin-overwrite}
+methods_overwrite()
 ```
 
 ```{r dropin-dplyr}
@@ -246,7 +251,8 @@ out <-
     mean_inflight_delay = mean(inflight_delay),
     median_inflight_delay = median(inflight_delay),
   ) |>
-  filter(month <= 6)
+  filter(month <= 6) |>
+  arrange(month)
 ```
 
 The result is a plain tibble:
@@ -262,8 +268,9 @@ Querying the number of rows, or a column, starts the computation:
 out$month
 ```
 
-Note that, unlike dplyr, the results are not ordered, see `?config` for details.
-However, once materialized, the results are stable:
+Note that, unlike dplyr, duckplyr does not keep the rows in the order of the input,
+which is why the pipeline ends with `arrange()`, see `?config` for details.
+Once materialized, the results are stable:
 
 ```{r dropin-stable, cache = TRUE}
 out

@@ -33,7 +33,7 @@ These features fall back to \code{\link[dplyr:rename]{dplyr::rename()}}, see \co
 
 \examples{
 library(duckplyr)
-rename(mtcars, thing = mpg)
+rename(as_duckdb_tibble(mtcars), thing = mpg)
 }
 \seealso{
 \code{\link[dplyr:rename]{dplyr::rename()}}

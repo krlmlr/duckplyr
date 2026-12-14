@@ -46,11 +46,6 @@ conflict_prefer("filter", "dplyr")
 library(duckplyr)
 ```
 
-
-```{r overwrite, echo = FALSE}
-methods_overwrite()
-```
-
 ```{r extensibility2}
 # Create a relational to be used by examples below
 new_dfrel <- function(x) {
