@@ -2,15 +2,15 @@ test_that("can construct expressions", {
   skip_on_cran()
 
   expect_snapshot({
-    relexpr_reference("column")
-    relexpr_constant(42)
-    relexpr_function(
+    show_relexpr(relexpr_reference("column"))
+    show_relexpr(relexpr_constant(42))
+    show_relexpr(relexpr_function(
       "+",
       list(
         relexpr_reference("column"),
         relexpr_constant(42, alias = "fortytwo")
       )
-    )
+    ))
   })
 })
 
