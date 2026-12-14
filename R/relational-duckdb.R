@@ -95,7 +95,7 @@ check_df_for_rel <- function(rel, df, call = caller_env()) {
     return()
   }
 
-  roundtrip <- duckdb$rapi_rel_to_altrep(rel)
+  roundtrip <- duckdb$rel_to_altrep(rel)
   rlang::with_options(duckdb.materialize_callback = NULL, {
     for (i in seq_along(df)) {
       if (!identical(df[[i]], roundtrip[[i]])) {

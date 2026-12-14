@@ -837,7 +837,7 @@ test_that("%in% with a list or with NA on the comparison path falls back", {
   # Only `NA`, also for a difftime
   expect_equal(
     rel_translate(quo(a %in% as.difftime(NA_real_, units = "secs")), df)$name,
-    "is.na"
+    "___is_null"
   )
   # A constant on the left-hand side
   expect_s3_class(
@@ -914,5 +914,46 @@ test_that("%in% with numbers, factors and other classes matches dplyr", {
       in_d = d %in% dates
     )),
     mutate(data, in_d = d %in% dates)
+  )
+})
+
+test_that("is.na() is TRUE for NaN, like in R", {
+  withr::local_envvar(DUCKPLYR_FORCE = "TRUE")
+
+  df <- tibble(
+    dbl = c(1, NA, NaN),
+    int = c(1L, NA, 3L),
+    chr = c("NaN", NA, "nan"),
+    lgl = c(TRUE, NA, FALSE),
+    date = as.Date("2024-01-01") + c(0, NA, 2),
+    time = as.POSIXct("2024-01-01", tz = "UTC") + c(0, NA, 2)
+  )
+
+  out <-
+    as_duckdb_tibble(df) %>%
+    mutate(
+      across(everything(), is.na, .names = "{.col}_na"),
+      expr_na = is.na(dbl + 1),
+      in_na = dbl %in% NA
+    ) %>%
+    collect()
+
+  expect_identical(
+    out,
+    df %>%
+      mutate(
+        across(everything(), is.na, .names = "{.col}_na"),
+        expr_na = is.na(dbl + 1),
+        in_na = dbl %in% NA
+      )
+  )
+
+  expect_identical(
+    as_duckdb_tibble(df) %>% filter(!is.na(dbl)) %>% collect(),
+    df %>% filter(!is.na(dbl))
+  )
+  expect_identical(
+    as_duckdb_tibble(df) %>% filter(is.na(dbl)) %>% collect(),
+    df %>% filter(is.na(dbl))
   )
 })
