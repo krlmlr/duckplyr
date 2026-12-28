@@ -87,6 +87,9 @@ reference:
   - union_all.duckplyr_df
   - setdiff.duckplyr_df
   - symdiff.duckplyr_df
+  - rows_append.duckplyr_df
+  - rows_insert.duckplyr_df
+  - rows_delete.duckplyr_df
 
 - subtitle: Unsupported verbs
   contents:
