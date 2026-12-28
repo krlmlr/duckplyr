@@ -309,3 +309,26 @@ test_that("fallback_config() failure", {
     fallback_config_load()
   })
 })
+
+test_that("fallback_config_read() ends the notice for a broken file with a newline", {
+  withr::local_envvar(R_USER_CONFIG_DIR = withr::local_tempdir())
+
+  path <- fallback_config_path()
+  dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+  writeLines("not a DCF file", path)
+
+  lines <- stderr_lines({
+    config <- fallback_config_read()
+    message("next line")
+  })
+
+  expect_equal(config, list())
+  expect_false(file.exists(path))
+  expect_equal(
+    lines[c(1, length(lines))],
+    c(
+      "Error reading duckplyr, fallback configuration, deleting file.",
+      "next line"
+    )
+  )
+})

@@ -73,10 +73,12 @@ rel_try <- function(call, rel, ...) {
     tel_collect(out, call)
 
     if (Sys.getenv("DUCKPLYR_FALLBACK_INFO") == "TRUE") {
-      rlang::cnd_signal(rlang::message_cnd(
+      # inform() ends the notice with a newline,
+      # signaling a bare message condition does not
+      inform(
         message = "Error processing duckplyr query with DuckDB, falling back to dplyr.",
         parent = out
-      ))
+      )
     }
     stats$fallback <- stats$fallback + 1L
     return(out)
