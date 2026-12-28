@@ -22,15 +22,12 @@ This is a method for the \code{\link[dplyr:collect]{dplyr::collect()}} generic.
 and returns a plain tibble that holds the complete result.
 The result is fixed at this point:
 changing the input data later, for example deleting a Parquet or CSV file that was read,
-does not affect it.
-The exception is a duckplyr frame that reads a DuckDB table without further computation,
-such as the result of \code{compute()}:
-here, \code{collect()} only counts the rows,
-and each column is read from the table when it is first accessed.
+does not affect it, with the exception described below.
 
 The result is first held by DuckDB, outside of R's memory.
-All columns of the tibble, whatever their type, are ALTREP vectors that are backed by this result.
-A column is converted to an ordinary R vector, as a whole, the first time one of its values is accessed.
+This memory is not reported by \code{gc()} and is released as the columns are converted.
+The values of a column, whatever its type, are converted to R, for the whole column,
+the first time one of them is accessed.
 The conversion is fast for numeric, logical, date, date-time and factor columns,
 and takes noticeable time for large character and list columns.
 Therefore, the first operation on the collected data can be much slower than later ones.
@@ -39,6 +36,13 @@ whereas \code{nrow()}, \code{names()} and extracting a column without looking at
 
 To convert all columns right away, access one value of each column, for example with
 \code{for (col in df) col[1]}.
+
+Currently, for a duckplyr frame that reads a DuckDB table directly,
+such as the result of \code{compute()}, also after \code{select()} or \code{rename()},
+\code{collect()} does not read the columns.
+Changing or dropping the table before a column is first accessed
+changes the collected data or causes an error.
+Access one value of each column, as shown above, before changing the table.
 }
 \examples{
 library(duckplyr)
