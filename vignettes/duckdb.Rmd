@@ -60,6 +60,9 @@ When working with duckplyr, this functionality is still accessible, albeit throu
 - `as_tbl()` converts a duckplyr table to a duckdb `tbl` object
 - for a duckplyr table, the escape hatch `dd$fun(...)` can be used to call arbitrary DuckDB functions
 
+To go from dbplyr to duckplyr, `as_duckdb_tibble()` converts a dbplyr `tbl` object referencing a DuckDB connection to a duckplyr data frame;
+see `vignette("large")`.
+
 ## From duckplyr to dbplyr
 
 The experimental `as_tbl()` function, introduced in duckplyr 1.1.0, transparently converts a duckplyr frame to a dbplyr `tbl` object:

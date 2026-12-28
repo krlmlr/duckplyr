@@ -49,6 +49,18 @@
 #' y
 #' try(length(y$a))
 #' length(collect(y)$a)
+#'
+#' @examplesIf requireNamespace("dbplyr", quietly = TRUE)
+#' # Convert a dbplyr table on a DuckDB connection to a duckplyr data frame.
+#' # The connection must stay open while the result is not materialized.
+#' con <- DBI::dbConnect(duckdb::duckdb())
+#' DBI::dbWriteTable(con, "data", data.frame(a = 1:3))
+#' tbl <- dplyr::tbl(con, "data")
+#' tbl
+#'
+#' as_duckdb_tibble(tbl)
+#'
+#' DBI::dbDisconnect(con)
 #' @export
 duckdb_tibble <- function(..., .prudence = c("lavish", "thrifty", "stingy")) {
   out <- tibble::tibble(...)
