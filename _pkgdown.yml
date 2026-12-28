@@ -88,6 +88,10 @@ reference:
   - setdiff.duckplyr_df
   - symdiff.duckplyr_df
 
+- subtitle: tidyr verbs
+  contents:
+  - drop_na.duckplyr_df
+
 - subtitle: Unsupported verbs
   contents:
   - unsupported
