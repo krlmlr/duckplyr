@@ -42,6 +42,12 @@ A duckplyr frame, see \code{\link[=as_duckdb_tibble]{as_duckdb_tibble()}} for de
 See \url{https://duckdb.org/docs/data/overview} for a documentation of the available functions and their options.
 To read multiple files with the same schema,
 pass a wildcard or a character vector to the \code{path} argument,
+
+Some readers are provided by DuckDB extensions,
+for example \code{read_xlsx} for Excel files by the excel extension.
+An extension is downloaded when it is first installed,
+which needs internet access,
+see \url{https://duckdb.org/docs/extensions/overview} for details.
 }
 \section{Fine-tuning prudence}{
 
@@ -53,6 +59,26 @@ If both limits are specified, both are enforced.
 The equivalent of \code{"thrifty"} is \code{c(cells = 1e6)}.
 }
 
+\examples{
+\dontshow{if (identical(Sys.getenv("IN_PKGDOWN"), "true")) withAutoprint(\{ # examplesIf}
+
+# Reading Excel files needs the excel extension,
+# installing it needs internet access
+db_exec("INSTALL excel")
+db_exec("LOAD excel")
+
+# Create a simple Excel file
+path <- tempfile("duckplyr_test_", fileext = ".xlsx")
+sql <- paste0(
+  "COPY (SELECT 1 AS a, 'x' AS b UNION ALL SELECT 2, 'y') ",
+  "TO '", path, "' WITH (FORMAT xlsx, HEADER true)"
+)
+db_exec(sql)
+
+# Options are passed on to the read_xlsx() table function
+read_file_duckdb(path, "read_xlsx", options = list(sheet = "Sheet1"))
+\dontshow{\}) # examplesIf}
+}
 \seealso{
 \code{\link[=read_csv_duckdb]{read_csv_duckdb()}}, \code{\link[=read_parquet_duckdb]{read_parquet_duckdb()}}, \code{\link[=read_json_duckdb]{read_json_duckdb()}}
 }
