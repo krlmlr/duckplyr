@@ -19,9 +19,9 @@ Preserving the order leads to more complicated execution plans with less potenti
 \code{DUCKPLYR_FORCE}: If \code{TRUE}, fail if duckdb cannot handle a request.
 
 \code{DUCKPLYR_CHECK_ROUNDTRIP}: If \code{TRUE}, check if all columns are roundtripped perfectly
-when creating a relational object from a data frame,
-This is slow, and mostly useful for debugging.
-The default is to check roundtrip of attributes.
+when creating a relational object from a data frame.
+This is slow, and meant for development.
+The check is off by default.
 
 \code{DUCKPLYR_METHODS_OVERWRITE}: If \code{TRUE}, call \code{methods_overwrite()}
 when the package is loaded.

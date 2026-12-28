@@ -93,7 +93,7 @@ Let's [discuss](https://github.com/tidyverse/duckplyr/discussions/) any addition
 
 For all functions used in dplyr verbs, translations must be provided.
 If an expression contains a function for which no translation is provided, duckplyr falls back to dplyr.
-With some exceptions, only positional matching is implemented.
+Arguments can be passed by position or by name, but not all arguments of a function are necessarily supported.
 
 As of now, here are the translations provided:
 
@@ -137,13 +137,16 @@ duckplyr::duckdb_tibble(a = 1, b = 2, c = 3, .prudence = "stingy") |>
 
 ### Math functions
 
-Implemented: `log()`, `log10()`, `abs()`.
+Implemented: `log()`, `log10()`, `abs()`, `round()`.
 
 Reference: `?Math`.
 
+Results of `round()` can differ from R for values close to a tie:
+`round(21.95, 1)` gives `21.9` instead of `22`, and `round(-25.575, 2)` gives `-25.57` instead of `-25.58`.
+
 ```{r}
 duckplyr::duckdb_tibble(a = 1, b = 2, c = -3, .prudence = "stingy") |>
-  mutate(log10(a), log(b), abs(c))
+  mutate(log10(a), log(b), abs(c), round(b / 3, 2))
 ```
 
 ### Logical operators
@@ -179,6 +182,9 @@ duckplyr::duckdb_tibble(
 
 Implemented: `grepl()`, `substr()`, `sub()`, `gsub()`.
 
+With integer `start` and `stop`, `substr()` treats `stop` as a length, so results are wrong unless `start` is 1, as in the example below.
+With double arguments, duckplyr falls back to dplyr.
+
 ```{r}
 duckplyr::duckdb_tibble(a = "abbc", .prudence = "stingy") |>
   mutate(grepl("b", a), substr(a, 2L, 3L), sub("b", "B", a), gsub("b", "B", a))
@@ -207,7 +213,14 @@ Implemented:
 
 - `sum(x, na.rm)`, `dplyr::n()`, `dplyr::n_distinct()`
 - `mean(x, na.rm)`, `median(x, na.rm)`, `sd(x, na.rm)`
-- `min()`, `max()`, `any()`, `all()`
+- `min(x, na.rm)`, `max(x, na.rm)`
+- `any(x)`, `all(x)` for logical `x` (with `na.rm = TRUE`, or for other types, duckplyr falls back to dplyr);
+  unlike dplyr, a missing value in `x` always gives `NA`, also for `any(c(TRUE, NA))` and `all(c(FALSE, NA))`
+- `dplyr::first()`, `dplyr::last()`, `dplyr::nth()` (with differences listed under "Known incompatibilities" below)
+
+In `mutate()`, `sum()`, `mean()`, `median()`, `sd()`, `min()`, and `max()` are only translated with `na.rm = TRUE`,
+and `n_distinct()`, `any()`, and `all()` are not translated.
+There, `dplyr::nth()` needs an integer `n`, such as `2L`.
 
 ```{r}
 duckplyr::duckdb_tibble(a = 1:3, b = c(1, 2, 2), .prudence = "stingy") |>
@@ -230,6 +243,13 @@ duckplyr::duckdb_tibble(a = 1:3, .prudence = "stingy") |>
     max(a),
     any(a > 1),
     all(a > 1),
+  )
+
+duckplyr::duckdb_tibble(a = 1:3, .prudence = "stingy") |>
+  summarize(
+    first(a),
+    last(a),
+    nth(a, 2),
   )
 ```
 
@@ -365,11 +385,14 @@ tibble(a = 1:1000000) |>
 
 ### Empty vectors in aggregate functions
 
-At the time of writing, empty vectors only occur when summarizing an empty table without grouping.
-In all cases, duckplyr returns `NA`, and the behavior of dplyr is different:
+Aggregate functions see an empty vector when summarizing an empty table without grouping,
+or when `na.rm = TRUE` removes all values of a group.
+In these cases, duckplyr returns `NA` for the following functions if it translates them, and the behavior of dplyr is different.
+For example, `mean()` of logical input is not translated.
 
 - `sum()` for an empty vector returns `0`
-- `any()` and `all()` return `FALSE`
+- `mean()` returns `NaN`
+- `any()` returns `FALSE` and `all()` returns `TRUE` (with `na.rm = TRUE`, duckplyr falls back to dplyr and gives the same)
 - `min()` and `max()` return infinity values (with a warning)
 
 ```{r}
@@ -377,6 +400,11 @@ duckplyr::duckdb_tibble(a = integer(), b = logical()) |>
   summarize(sum(a), any(b), all(b), min(a), max(a))
 tibble(a = integer(), b = logical()) |>
   summarize(sum(a), any(b), all(b), min(a), max(a))
+
+duckplyr::duckdb_tibble(a = NA_real_, .prudence = "stingy") |>
+  summarize(sum(a, na.rm = TRUE), mean(a, na.rm = TRUE))
+tibble(a = NA_real_) |>
+  summarize(sum(a, na.rm = TRUE), mean(a, na.rm = TRUE))
 ```
 
 ### `min()` and `max()` for logical input
@@ -389,6 +417,43 @@ duckplyr::duckdb_tibble(a = c(TRUE, FALSE)) |>
 
 tibble(a = c(TRUE, FALSE)) |>
   summarize(min(a), max(a))
+```
+
+### `median()` of logical input
+
+With `na.rm = TRUE`, duckplyr returns a logical value for `median()` of logical input,
+while dplyr returns `0.5` if the two middle values differ.
+
+```{r}
+duckplyr::duckdb_tibble(a = c(TRUE, FALSE)) |>
+  summarize(median(a, na.rm = TRUE))
+
+tibble(a = c(TRUE, FALSE)) |>
+  summarize(median(a, na.rm = TRUE))
+```
+
+### `first()`, `last()`, and `nth()`
+
+The following results differ from dplyr, without a fallback:
+
+- `nth()` ignores `na_rm` in `summarize()`
+- `nth()` ignores `default` (with an integer `n`), and so do `first()` and `last()` for empty input: the result is `NA`
+- in `mutate()`, `last()` and `nth()` (with an integer `n`) with `order_by` only see the rows up to the current one in that order
+
+The `na_rm` argument of `first()` and `last()`, and of `nth()` in `mutate()`, is not translated: duckplyr falls back to dplyr.
+
+```{r}
+duckplyr::duckdb_tibble(a = c(NA, 5L)) |>
+  summarize(nth(a, 1, na_rm = TRUE))
+
+tibble(a = c(NA, 5L)) |>
+  summarize(nth(a, 1, na_rm = TRUE))
+
+duckplyr::duckdb_tibble(a = 1:3) |>
+  mutate(last(a, order_by = a))
+
+tibble(a = 1:3) |>
+  mutate(last(a, order_by = a))
 ```
 
 ### `n_distinct()` and multiple arguments
