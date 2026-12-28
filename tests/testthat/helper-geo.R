@@ -25,3 +25,24 @@ wkb_point <- function(x, y) {
     writeBin(c(x, y), raw(), size = 8, endian = "little")
   )
 }
+
+# Restores dplyr's methods for data frames until the end of the calling test,
+# then puts back the state found.
+# Attaching duckplyr overwrites the methods, as in `R CMD check`,
+# and a reference computed on a plain data frame would then come from duckplyr.
+local_dplyr_methods <- function(.local_envir = parent.frame()) {
+  was_overwritten <- identical(
+    get("filter.data.frame", asNamespace("dplyr")$.__S3MethodsTable__.),
+    filter.duckplyr_df
+  )
+  withr::defer(
+    if (was_overwritten) {
+      suppressMessages(methods_overwrite())
+    } else {
+      suppressMessages(methods_restore())
+    },
+    envir = .local_envir
+  )
+
+  suppressMessages(methods_restore())
+}

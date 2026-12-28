@@ -59,20 +59,7 @@ test_that("sf objects keep class, geometry, and CRS with methods_overwrite()", {
     )
   }
 
-  # Attaching duckplyr overwrites the methods, as in `R CMD check`
-  was_overwritten <- identical(
-    get("filter.data.frame", asNamespace("dplyr")$.__S3MethodsTable__.),
-    filter.duckplyr_df
-  )
-  withr::defer({
-    if (was_overwritten) {
-      suppressMessages(methods_overwrite())
-    } else {
-      suppressMessages(methods_restore())
-    }
-  })
-
-  suppressMessages(methods_restore())
+  local_dplyr_methods()
   dplyr_out <- run()
 
   suppressMessages(methods_overwrite())
@@ -98,6 +85,8 @@ test_that("a GEOMETRY column is read as a list of WKB raw vectors", {
 
 test_that("verbs keep a GEOMETRY column, stingy frame", {
   skip_if_no_geometry()
+  # The reference on the collected data must come from dplyr
+  local_dplyr_methods()
   withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
 
   df <- read_sql_duckdb(geo_sql(), prudence = "stingy")
@@ -125,6 +114,8 @@ test_that("verbs keep a GEOMETRY column, stingy frame", {
 
 test_that("verbs keep a GEOMETRY column, Parquet", {
   skip_if_no_geometry()
+  # The reference on the collected data must come from dplyr
+  local_dplyr_methods()
   withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
 
   path <- withr::local_tempfile(fileext = ".parquet")
