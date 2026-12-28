@@ -13,9 +13,9 @@ test_that("rel_try() with reason", {
 
 test_that("rel_try() with caught error", {
   withr::local_envvar(
-    DUCKPLYR_FALLBACK_INFO = TRUE,
-    DUCKPLYR_FORCE = FALSE,
-    DUCKPLYR_FALLBACK_COLLECT = 0
+    DUCKPLYR_FALLBACK_INFO = "TRUE",
+    DUCKPLYR_FORCE = "FALSE",
+    DUCKPLYR_FALLBACK_COLLECT = "0"
   )
 
   untranslatable <- function(x) x + 1
