@@ -66,8 +66,19 @@
     Condition
       Error in `mutate()`:
       ! This operation cannot be carried out by DuckDB, and the input is a thrifty duckplyr frame.
-      x Error evaluating duckdb query: Invalid Input Error: {boom}
-      i Use `compute(prudence = "lavish")` to materialize to temporary storage and continue with duckplyr.
+      x GetQueryResult: Error evaluating duckdb query: Invalid Input Error: {boom}
+      i See `vignette("prudence")` for other options.
+      Caused by error in `mutate()`:
+      ! Can't translate function `nchar()`.
+
+# fallback error for a lavish frame that cannot be materialized
+
+    Code
+      df %>% mutate(b = nchar(a))
+    Condition
+      Error in `mutate()`:
+      ! This operation cannot be carried out by DuckDB, and the input is a lavish duckplyr frame that could not be materialized.
+      x GetQueryResult: Error evaluating duckdb query: Invalid Input Error: {boom}
       i See `vignette("prudence")` for other options.
       Caused by error in `mutate()`:
       ! Can't translate function `nchar()`.

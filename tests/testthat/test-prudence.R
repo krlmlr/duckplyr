@@ -136,3 +136,16 @@ test_that("fallback error if materialization fails for another reason", {
     df %>% mutate(b = nchar(a))
   })
 })
+
+test_that("fallback error for a lavish frame that cannot be materialized", {
+  df <- read_sql_duckdb(
+    "SELECT CASE WHEN range = 5 THEN error('{boom}') ELSE range END AS a
+     FROM range(10)",
+    prudence = "lavish"
+  )
+  expect_identical(get_prudence_duckplyr_df(df), "lavish")
+
+  expect_snapshot(error = TRUE, {
+    df %>% mutate(b = nchar(a))
+  })
+})

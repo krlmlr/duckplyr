@@ -157,34 +157,53 @@ check_prudence <- function(x, duckplyr_error, call = caller_env()) {
     duckplyr_error_msg <- if (is.character(duckplyr_error)) duckplyr_error
     duckplyr_error_parent <- if (is_condition(duckplyr_error)) duckplyr_error
 
-    # A frame that forbids materialization altogether is stingy.
-    # All other prudent frames are thrifty, also with custom limits.
     # The limits stored in the frame are not necessarily those that DuckDB
     # enforces, and materialization can fail for other reasons,
     # therefore the reason is taken from the failure itself.
+    reason <- msg
+    # DuckDB refuses to materialize more rows than the limit allows.
+    # The hints below already say how to materialize in this case.
+    size_pattern <- paste0(
+      "^GetQueryResult: (Materialization would result in more than .+ rows[.])",
+      " Use `collect[(][)]` or `as_tibble[(][)]` to materialize[.]$"
+    )
+    too_large <- tryCatch(
+      isTRUE(grepl(size_pattern, msg)),
+      condition = function(cnd) FALSE
+    )
+    if (too_large) {
+      reason <- sub(size_pattern, "\\1", msg)
+    }
+    reason_msg <- if (isTRUE(nzchar(reason))) "{reason}"
+
     limits <- attr(x, "prudence")
-    if (length(limits) == 0 || any(limits == 0)) {
-      prudence <- "stingy"
-      reason <- NULL
+    if (!is_prudent_duckplyr_df(x)) {
+      # Not prudent: materialization is allowed but failed.
+      # Materializing to temporary storage would fail in the same way.
+      kind <- if (is_duckdb_tibble(x)) "lavish duckplyr frame" else "data frame"
+      header <- "This operation cannot be carried out by DuckDB, and the input is a {kind} that could not be materialized."
+      hint <- FALSE
+    } else if (length(limits) == 0 || any(limits == 0)) {
+      # A frame that forbids materialization altogether is stingy.
+      header <- "This operation cannot be carried out by DuckDB, and the input is a stingy duckplyr frame."
+      reason_msg <- NULL
+      hint <- TRUE
     } else {
-      prudence <- "thrifty"
-      # The hints below already say how to materialize
-      reason <- sub(
-        " Use `collect()` or `as_tibble()` to materialize.",
-        "",
-        sub("^GetQueryResult: ", "", msg),
-        fixed = TRUE
-      )
+      # All other prudent frames are thrifty, also with custom limits.
+      header <- "This operation cannot be carried out by DuckDB, and the input is a thrifty duckplyr frame."
+      hint <- too_large
     }
 
     cli::cli_abort(
       parent = duckplyr_error_parent,
       call = call,
       c(
-        "This operation cannot be carried out by DuckDB, and the input is a {prudence} duckplyr frame.",
-        "x" = if (!is.null(reason)) "{reason}",
+        header,
+        "x" = reason_msg,
         "*" = duckplyr_error_msg,
-        "i" = 'Use {.code compute(prudence = "lavish")} to materialize to temporary storage and continue with {.pkg duckplyr}.',
+        "i" = if (hint) {
+          'Use {.code compute(prudence = "lavish")} to materialize to temporary storage and continue with {.pkg duckplyr}.'
+        },
         "i" = 'See {.run vignette("prudence")} for other options.'
       )
     )
