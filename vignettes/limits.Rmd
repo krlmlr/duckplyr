@@ -182,7 +182,8 @@ duckplyr::duckdb_tibble(
 
 Implemented: `grepl()`, `substr()`, `sub()`, `gsub()`.
 
-Until this is fixed, `substr()` returns wrong results for a start above 1: the substring extends too far, as in the example below.
+With integer `start` and `stop`, `substr()` treats `stop` as a length, so results are wrong unless `start` is 1, as in the example below.
+With double arguments, duckplyr falls back to dplyr.
 
 ```{r}
 duckplyr::duckdb_tibble(a = "abbc", .prudence = "stingy") |>
@@ -436,8 +437,8 @@ tibble(a = c(TRUE, FALSE)) |>
 The following results differ from dplyr, without a fallback:
 
 - `nth()` ignores `na_rm` in `summarize()`
-- `nth()` ignores `default`, and so do `first()` and `last()` for empty input: the result is `NA`
-- in `mutate()`, `last()` and `nth()` with `order_by` only see the rows up to the current one in that order
+- `nth()` ignores `default` (with an integer `n`), and so do `first()` and `last()` for empty input: the result is `NA`
+- in `mutate()`, `last()` and `nth()` (with an integer `n`) with `order_by` only see the rows up to the current one in that order
 
 The `na_rm` argument of `first()` and `last()`, and of `nth()` in `mutate()`, is not translated: duckplyr falls back to dplyr.
 
