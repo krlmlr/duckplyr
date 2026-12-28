@@ -28,7 +28,19 @@ The default is \code{"thrifty"} for the ingestion functions,
 and may be different for other functions.
 See \code{vignette("prudence")} for more information.}
 
-\item{options}{Arguments to the DuckDB \code{read_csv_auto} table function.}
+\item{options}{Arguments to the DuckDB \code{read_csv_auto} table function,
+as a named list.
+Each element must be a scalar from DuckDB's point of view.
+Pass a DuckDB list as an R vector wrapped in \code{list()},
+and a DuckDB struct as a data frame with one row.
+
+To set column types with the \code{types} option,
+use \code{list(c("DOUBLE", "VARCHAR"))} to set them by position,
+and \code{data.frame(b = "VARCHAR")} to set them by name.
+By name, the columns can be given in any order,
+and columns that are not mentioned are detected automatically.
+Names in a character vector are ignored,
+the types are then matched by position.}
 }
 \description{
 \code{read_csv_duckdb()} reads a CSV file using DuckDB's \code{read_csv_auto()} table function.
@@ -60,11 +72,14 @@ read_csv_duckdb(
   options = list(delim = ",", types = list(c("DOUBLE", "VARCHAR")))
 )
 
-# Specify column types by name
+# Specify column types by name, in any order, with a one-row data frame
 read_csv_duckdb(
   path,
-  options = list(types = list(c(a = "DOUBLE", b = "VARCHAR")))
+  options = list(types = data.frame(b = "VARCHAR", a = "DOUBLE"))
 )
+
+# The types of the other columns are still detected automatically
+read_csv_duckdb(path, options = list(types = data.frame(a = "VARCHAR")))
 }
 \seealso{
 \code{\link[=read_parquet_duckdb]{read_parquet_duckdb()}}, \code{\link[=read_json_duckdb]{read_json_duckdb()}}
