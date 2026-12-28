@@ -243,7 +243,10 @@ test_that("verbs on a plain data frame with names that differ only by case still
 })
 
 test_that("the fallback log does not contain the clashing column names", {
+  # `R CMD check` can set `_R_CHECK_THINGS_IN_OTHER_DIRS_`, which turns off logging.
+  # Logging is safe here, the log goes to a temporary directory.
   withr::local_envvar(c(
+    "_R_CHECK_THINGS_IN_OTHER_DIRS_" = "",
     "DUCKPLYR_FALLBACK_INFO" = "FALSE",
     "DUCKPLYR_FALLBACK_COLLECT" = "1",
     "DUCKPLYR_FALLBACK_VERBOSE" = "TRUE",
