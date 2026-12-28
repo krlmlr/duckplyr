@@ -151,6 +151,55 @@ abort_rel_from_df <- function(cnd, con, df, experimental, call) {
   )
 }
 
+# Functions that write to the database and read the result back
+# can only do so via the default connection.
+# A relation that lives elsewhere, e.g., from `read_sql_duckdb(con = )`,
+# must be rejected before anything is created in the foreign connection.
+check_df_default_connection <- function(df, call = caller_env()) {
+  rel <- duckdb$rel_from_altrep_df(
+    df,
+    strict = FALSE,
+    allow_materialized = FALSE
+  )
+  # Everything else is converted via the default connection
+  if (is.null(rel)) {
+    return(invisible())
+  }
+
+  # duckdb has no accessor for the connection of a relation,
+  # but it refuses to combine relations from different connections.
+  # Constructing the cross join binds the relation but does not run it.
+  con <- get_default_duckdb_connection()
+  probe <- duckdb$rel_from_sql(con, "SELECT 1")
+  error <- tryCatch(
+    {
+      duckdb$rel_join(rel, probe, list(), "cross")
+      NULL
+    },
+    error = identity
+  )
+
+  # Other errors are left to the caller, which uses the relation next
+  if (is.null(error)) {
+    return(invisible())
+  }
+  # This matches the wording of a DuckDB error.
+  # If DuckDB rewords it, this check silently turns into a no-op.
+  # Guarded by the "foreign connection" tests in test-compute.R and test-as_tbl.R.
+  if (!grepl("different connections", conditionMessage(error), fixed = TRUE)) {
+    return(invisible())
+  }
+
+  cli::cli_abort(
+    c(
+      "Can't use a duckplyr frame that belongs to a DuckDB connection other than duckplyr's default connection.",
+      i = "Was it created with {.code read_sql_duckdb(con = )}?",
+      i = "Use {.fun collect} to materialize it, or, for a database file, attach it to the default connection with {.fun db_exec}."
+    ),
+    call = call
+  )
+}
+
 check_df_for_rel <- function(rel, df, call = caller_env()) {
   if (Sys.getenv("DUCKPLYR_CHECK_ROUNDTRIP") != "TRUE") {
     return()
