@@ -1,0 +1,394 @@
+# Translation of dplyr::case_when(), called from rel_translate_lang().
+#
+# dplyr computes the result type as the vctrs common type of all right-hand sides
+# and `.default`, and fails for incompatible types.
+# DuckDB casts implicitly instead.
+# The translation is therefore only attempted
+# when the type of every right-hand side is known and the common type is the same in both systems,
+# and when every condition is known to be logical.
+
+rel_translate_case_when <- function(expr, do_translate, data, env, call) {
+  args <- as.list(expr[-1])
+  arg_names <- names2(args)
+
+  bad <- !(arg_names %in% c("", ".default"))
+  if (any(bad)) {
+    cli::cli_abort(
+      "{.code case_when({arg_names[which(bad)[[1]]]} = )} not supported",
+      call = call
+    )
+  }
+
+  cases <- args[arg_names == ""]
+  if (length(cases) == 0) {
+    cli::cli_abort(
+      "{.code case_when()} needs at least one case to be translated",
+      call = call
+    )
+  }
+
+  # A formula object that was injected carries its own environment,
+  # dplyr evaluates its sides there and not in the data.
+  two_sided <- map_lgl(cases, function(case) {
+    is_call(case, "~", n = 2) && is.null(attributes(case))
+  })
+  if (!all(two_sided) || !identical(get0("~", env), base::`~`)) {
+    cli::cli_abort(
+      "{.code case_when()} can only be translated if all cases are two-sided formulas",
+      call = call
+    )
+  }
+
+  conditions <- map(cases, function(case) case[[2]])
+  values <- map(cases, function(case) case[[3]])
+  default <- args[[".default"]]
+  if (!is.null(default)) {
+    values <- c(values, list(default))
+  }
+
+  # Translating first makes sure that all functions are known and map to the expected package,
+  # the type inference below relies on that.
+  rel_conditions <- map(conditions, do_translate)
+  rel_values <- map(values, do_translate)
+
+  condition_types <- map(conditions, infer_type_of_expr, data, env)
+  bad <- !map_lgl(condition_types, function(type) {
+    identical(type, "logical") || identical(type, "NA")
+  })
+  if (any(bad)) {
+    cli::cli_abort(
+      "{.code case_when()} can only be translated if all conditions are known to be logical, check {.code {expr_deparse(conditions[[which(bad)[[1]]]])}}",
+      call = call
+    )
+  }
+
+  value_types <- map(values, infer_type_of_expr, data, env)
+  type <- common_type_of_exprs(value_types)
+  if (is.null(type)) {
+    shown <- map_chr(value_types, function(type) type %||% "unknown")
+    cli::cli_abort(
+      "{.code case_when()} can only be translated if all values are known to have the same type, got {shown}",
+      call = call
+    )
+  }
+
+  # dplyr deprecated scalar conditions with longer values in 1.2.0,
+  # and fails for a longer default.
+  if (
+    all(map_lgl(conditions, is_scalar_expr, data)) &&
+      !all(map_lgl(values, is_scalar_expr, data))
+  ) {
+    cli::cli_abort(
+      "{.code case_when()} can only be translated if at least one condition depends on the data",
+      call = call
+    )
+  }
+
+  if (type == "NA") {
+    return(relexpr_function("___null", list()))
+  }
+
+  # An untyped `NA` is emitted as an untyped `NULL`,
+  # so that it never takes part in DuckDB's choice of the result type.
+  is_na <- map_lgl(value_types, identical, "NA")
+
+  if (is.null(default) || is_na[[length(values)]]) {
+    # No (typed) default: rows that match nothing are `NULL`.
+    # Trailing cases that give `NA` are the same as no match.
+    last <- max(which(!is_na))
+    out <- relexpr_function(
+      "___case_when_last",
+      list(rel_conditions[[last]], rel_values[[last]])
+    )
+  } else {
+    last <- length(values)
+    out <- rel_values[[last]]
+  }
+
+  for (i in rev(seq_len(last - 1L))) {
+    if (is_na[[i]]) {
+      out <- relexpr_function("___case_when_na", list(rel_conditions[[i]], out))
+    } else {
+      out <- relexpr_function(
+        "___case_when",
+        list(rel_conditions[[i]], rel_values[[i]], out)
+      )
+    }
+  }
+
+  # DuckDB limits the depth of an expression, and gets very slow before it reaches the limit.
+  if (relexpr_depth(out) > 100) {
+    cli::cli_abort(
+      "Can't translate {.code case_when()} if the result is nested more than 100 levels deep.",
+      call = call
+    )
+  }
+
+  out
+}
+
+relexpr_depth <- function(x) {
+  if (!is.list(x)) {
+    return(0L)
+  }
+  depth <- max(0L, map_int(unclass(x), relexpr_depth))
+  if (inherits(x, "relational_relexpr")) {
+    depth <- depth + 1L
+  }
+  depth
+}
+
+# The name of the function of a call that was translated successfully,
+# or `NULL` if the call is passed through to DuckDB.
+translated_call_name <- function(expr) {
+  fun <- expr[[1]]
+  if (is_call(fun, "::", n = 2)) {
+    if (identical(fun[[2]], quote(dd))) {
+      return(NULL)
+    }
+    fun <- fun[[3]]
+  }
+  if (!is_symbol(fun)) {
+    return(NULL)
+  }
+  as.character(fun)
+}
+
+# Is the result of evaluating `expr` in dplyr known to be of size 1 in a group of any size?
+# Only valid for expressions that were translated successfully.
+is_scalar_expr <- function(expr, data) {
+  if (is_symbol(expr)) {
+    return(!(as.character(expr) %in% names(data)))
+  }
+  if (!is_call(expr)) {
+    return(TRUE)
+  }
+  name <- translated_call_name(expr) %||% ""
+  if (name == "$") {
+    return(!identical(expr[[2]], quote(.data)))
+  }
+  if (name %in% c("row_number", "lag", "lead")) {
+    return(FALSE)
+  }
+  aggregates <- c(
+    c("n", "sum", "min", "max", "any", "all", "mean", "sd", "median"),
+    c("n_distinct", "first", "last", "nth")
+  )
+  if (name %in% aggregates) {
+    return(TRUE)
+  }
+  all(map_lgl(as.list(expr[-1]), is_scalar_expr, data))
+}
+
+# Returns the type of the result of evaluating `expr` in dplyr, as one of
+# "NA" (an untyped missing value), "logical", "integer", "numeric", "character", "Date",
+# or `NULL` if the type is not known for sure.
+# Only valid for expressions that were translated successfully.
+infer_type_of_expr <- function(expr, data, env) {
+  switch(
+    typeof(expr),
+    logical = ,
+    integer = ,
+    double = ,
+    character = infer_type_of_value(expr, scalar = TRUE),
+    symbol = {
+      name <- as.character(expr)
+      if (name %in% names(data)) {
+        infer_type_of_value(data[[name]], scalar = FALSE)
+      } else {
+        infer_type_of_value(eval_tidy(expr, env = env), scalar = TRUE)
+      }
+    },
+    language = infer_type_of_call(expr, data, env),
+    NULL
+  )
+}
+
+infer_type_of_value <- function(x, scalar) {
+  if (scalar && length(x) != 1) {
+    return(NULL)
+  }
+  if (inherits(x, "Date", which = TRUE) == 1 && length(class(x)) == 1) {
+    if (typeof(x) %in% c("double", "integer") && length(attributes(x)) == 1) {
+      return("Date")
+    }
+    return(NULL)
+  }
+  if (!is.null(attributes(x))) {
+    return(NULL)
+  }
+  switch(
+    typeof(x),
+    # vctrs treats a logical vector that consists only of missing values as untyped.
+    # For a column this depends on the data, callers must cope with both.
+    logical = if (scalar && is.na(x)) "NA" else "logical",
+    integer = "integer",
+    double = "numeric",
+    character = "character",
+    NULL
+  )
+}
+
+infer_type_of_call <- function(expr, data, env) {
+  name <- translated_call_name(expr)
+  if (is.null(name)) {
+    return(NULL)
+  }
+  pkg <- rel_find_packages(name)
+  if (length(pkg) != 1) {
+    return(NULL)
+  }
+
+  infer <- function(x) {
+    infer_type_of_expr(x, data, env)
+  }
+  # The type of the argument, if it is one of `types`
+  infer_among <- function(x, types) {
+    type <- infer(x)
+    if (is.null(type) || !(type %in% types)) {
+      return(NULL)
+    }
+    type
+  }
+  matched_args <- function(fn) {
+    # args() for primitives, as in rel_translate_lang()
+    if (is.null(formals(fn))) {
+      fn <- args(fn)
+    }
+    as.list(call_match(expr, fn, dots_env = env)[-1])
+  }
+
+  switch(
+    name,
+    "(" = infer(expr[[2]]),
+    "$" = {
+      if (identical(expr[[2]], quote(.data))) {
+        if (as.character(expr[[3]]) %in% names(data)) {
+          infer(expr[[3]])
+        }
+      } else if (identical(expr[[2]], quote(.env))) {
+        var_name <- as.character(expr[[3]])
+        if (exists(var_name, envir = env)) {
+          infer_type_of_value(get(var_name, env), scalar = TRUE)
+        }
+      }
+    },
+    #
+    "==" = ,
+    "!=" = ,
+    "<" = ,
+    "<=" = ,
+    ">" = ,
+    ">=" = ,
+    "is.na" = ,
+    "!" = ,
+    "&" = ,
+    "|" = ,
+    "%in%" = ,
+    "grepl" = "logical",
+    #
+    "+" = ,
+    "-" = ,
+    "*" = {
+      types <- map(as.list(expr[-1]), infer_among, c("integer", "numeric"))
+      if (!any(map_lgl(types, is.null))) {
+        common_type_of_exprs(types)
+      }
+    },
+    "/" = ,
+    "log" = ,
+    "log10" = {
+      types <- map(as.list(expr[-1]), infer_among, c("integer", "numeric"))
+      if (!any(map_lgl(types, is.null))) {
+        "numeric"
+      }
+    },
+    "abs" = infer_among(expr[[2]], c("integer", "numeric")),
+    #
+    "as.integer" = ,
+    "n" = ,
+    "row_number" = "integer",
+    # Only where the result type depends neither on the data nor on the input type:
+    # sum() and median() of integers are integer or double,
+    # min() and max() of integers are double if there is no value.
+    "mean" = ,
+    "sd" = {
+      args <- matched_args(get(name, envir = asNamespace(pkg)))
+      if (!is.null(infer_among(args$x, c("integer", "numeric")))) {
+        "numeric"
+      }
+    },
+    "median" = ,
+    "round" = {
+      args <- matched_args(get(name, envir = asNamespace(pkg)))
+      infer_among(args$x, "numeric")
+    },
+    "sum" = {
+      args <- as.list(expr[-1])
+      args <- args[names2(args) == ""]
+      if (length(args) == 1) {
+        infer_among(args[[1]], "numeric")
+      }
+    },
+    "min" = ,
+    "max" = {
+      args <- as.list(expr[-1])
+      args <- args[names2(args) == ""]
+      if (length(args) == 1) {
+        infer_among(args[[1]], c("numeric", "Date"))
+      }
+    },
+    "lag" = ,
+    "lead" = ,
+    "first" = ,
+    "last" = {
+      args <- matched_args(get(name, envir = asNamespace("dplyr")))
+      if (is.null(args$default)) {
+        infer(args$x)
+      }
+    },
+    #
+    "substr" = ,
+    "sub" = ,
+    "gsub" = ,
+    "strftime" = "character",
+    #
+    "if_else" = {
+      args <- matched_args(dplyr::if_else)
+      if (all(names2(args) %in% c("condition", "true", "false"))) {
+        common_type_of_exprs(list(infer(args$true), infer(args$false)))
+      }
+    },
+    "coalesce" = common_type_of_exprs(map(as.list(expr[-1]), infer)),
+    "case_when" = {
+      args <- matched_args(dplyr::case_when)
+      if (all(names2(args) %in% c("", ".default"))) {
+        values <- map(args[names2(args) == ""], function(case) case[[3]])
+        if (!is.null(args$.default)) {
+          values <- c(values, list(args$.default))
+        }
+        common_type_of_exprs(map(values, infer))
+      }
+    },
+    NULL
+  )
+}
+
+# The common type as computed by vctrs, if DuckDB is known to agree, or `NULL`.
+common_type_of_exprs <- function(types) {
+  if (any(map_lgl(types, is.null))) {
+    return(NULL)
+  }
+  types <- setdiff(unlist(types), "NA")
+  if (length(types) == 0) {
+    return("NA")
+  }
+  if (length(types) == 1) {
+    return(types)
+  }
+  # DuckDB also combines logical with integer, but not with double.
+  if (all(types %in% c("integer", "numeric"))) {
+    return("numeric")
+  }
+  NULL
+}

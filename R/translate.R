@@ -36,6 +36,11 @@ duckplyr_macros <- c(
   "___eq_na_matches_na" = "(x, y) AS (x IS NOT DISTINCT FROM y)",
   "___coalesce" = "(x, y) AS COALESCE(x, y)",
   #
+  # A condition that is NULL counts as not matched, as in dplyr::case_when()
+  "___case_when" = "(cond, val, rest) AS (CASE WHEN cond THEN val ELSE rest END)",
+  "___case_when_na" = "(cond, rest) AS (CASE WHEN cond THEN NULL ELSE rest END)",
+  "___case_when_last" = "(cond, val) AS (CASE WHEN cond THEN val END)",
+  #
   # FIXME: Need a better way?
   "suppressWarnings" = "(x) AS (x)",
   #
@@ -122,6 +127,7 @@ rel_find_packages <- function(name) {
     # "sqrt" = "base",
     "abs" = "base",
     "if_else" = "dplyr",
+    "case_when" = "dplyr",
     #
     "any" = "base",
     "all" = "base",
@@ -444,6 +450,9 @@ rel_translate_lang <- function(
           call = call
         )
       }
+    },
+    "case_when" = {
+      return(rel_translate_case_when(expr, do_translate, data, env, call))
     },
     "nth" = {
       n <- expr$n
