@@ -18,11 +18,6 @@ duckplyr_macros <- c(
   #
   "___log10" = "(x) AS CASE WHEN x < 0 THEN CAST('NaN' AS double) WHEN x = 0 THEN CAST('-Inf' AS double) ELSE log10(x) END",
   "___log" = "(x) AS CASE WHEN x < 0 THEN CAST('NaN' AS double) WHEN x = 0 THEN CAST('-Inf' AS double) ELSE ln(x) END",
-  # TPCH
-
-  # https://github.com/duckdb/duckdb/discussions/8599
-  # "as.Date" = '(x) AS strptime(x, \'%Y-%m-%d\')',
-
   "sub" = "(pattern, replacement, x) AS (regexp_replace(x, pattern, replacement))",
   "gsub" = "(pattern, replacement, x) AS (regexp_replace(x, pattern, replacement, 'g'))",
   "grepl" = "(pattern, x) AS (CASE WHEN x IS NULL THEN FALSE ELSE regexp_matches(x, pattern) END)",
@@ -111,7 +106,7 @@ rel_find_packages <- function(name) {
     # "unique" = "base", # what's the use case?
     # ".$" = "dplyr",
     # "%>%" = "magrittr", # with the help of magrittr?
-    # "as.Date" = "base",
+    "as.Date" = "base",
     "as.integer" = "base",
     # "nrow" = "base",
     # "as.factor" = "base",
@@ -368,6 +363,37 @@ rel_translate_lang <- function(
           call = call
         )
       }
+    },
+    "as.Date" = {
+      # call_match() already applied above
+      args <- as.list(expr[-1])
+      extra <- which(names2(args) != "x")
+      if (length(extra) > 0) {
+        extra_name <- names2(args)[[extra[[1]]]]
+        if (extra_name == "") {
+          cli::cli_abort(
+            "{.code {name}()} with more than one unnamed argument not supported",
+            call = call
+          )
+        }
+        cli::cli_abort(
+          "{.code {name}({extra_name} = )} not supported",
+          call = call
+        )
+      }
+
+      # Only the identity on a Date column gives the result of base R for all values.
+      # Base R converts character, numeric and POSIXct input by rules
+      # that a cast in DuckDB does not share, or not for all column types.
+      # The class is known at translation time for columns only.
+      x <- args$x
+      if (is.symbol(x) && infer_class_of_expr(x, data) == "Date") {
+        return(do_translate(x, in_window = in_window))
+      }
+      cli::cli_abort(
+        "{.code {name}()} only supported for a {.cls Date} column",
+        call = call
+      )
     },
     "if_else" = {
       # call_match() already applied above; validate only supported args are used

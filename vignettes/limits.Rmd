@@ -66,6 +66,10 @@ duckplyr::duckdb_tibble(
   compute()
 ```
 
+The calls to `as.Date()`, `as.POSIXct()` and `as.difftime()` in this example run in R, before the data reaches DuckDB.
+A function that is called on a column inside a verb such as `mutate()` needs a translation,
+see the section "Functions within verbs" below for the list.
+
 Generally, zero-column tibbles are not supported by duckplyr, neither as input nor as a result.
 
 ```{r error = TRUE}
@@ -164,6 +168,7 @@ Implemented:
 - `is.na()`, `as.integer()`
 - `dplyr::if_else()`, `dplyr::coalesce()`
 - `strftime(x, format)`
+- `as.Date(x)`, only if `x` is a column of class `Date`, and without further arguments
 
 ```{r}
 duckplyr::duckdb_tibble(a = 1, b = NA, .prudence = "stingy") |>
@@ -173,6 +178,41 @@ duckplyr::duckdb_tibble(
   a = as.POSIXct("2025-01-11 19:23:46", tz = "UTC"),
   .prudence = "stingy") |>
   mutate(strftime(a, "%H:%M:%S"))
+```
+
+`as.Date()` is not translated for character, numeric or `POSIXct` input, for a constant, or with `format`, `tryFormats`, `tz` or `origin`.
+Base R chooses the format for a character vector from its first non-missing element, ignores trailing characters,
+and returns a missing value for the elements it cannot parse.
+A cast in DuckDB follows different rules, so duckplyr falls back to dplyr for these calls.
+
+```{r error = TRUE}
+duckplyr::duckdb_tibble(a = "2025-01-11", .prudence = "stingy") |>
+  mutate(as.Date(a))
+```
+
+To parse a string in DuckDB, with DuckDB's rules, call its functions through the `dd$` prefix, see `vignette("duckdb")`.
+`dd$strptime()` returns a date-time and fails for a string that does not match the format,
+`dd$try_strptime()` returns a missing value instead.
+
+```{r}
+duckplyr::duckdb_tibble(
+  a = c("2025-01-11", "2025-01-11 or so", NA),
+  .prudence = "stingy"
+) |>
+  mutate(
+    time = dd$try_strptime(a, "%Y-%m-%d"),
+    date = dd$make_date(dd$year(time), dd$month(time), dd$day(time))
+  )
+```
+
+A constant date can be computed in R and injected with `!!`.
+
+```{r}
+duckplyr::duckdb_tibble(
+  a = as.Date(c("2025-01-11", "2025-01-12")),
+  .prudence = "stingy"
+) |>
+  filter(a > !!as.Date("2025-01-11"))
 ```
 
 ### String manipulation
