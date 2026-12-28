@@ -173,6 +173,12 @@ Benchmarks the order-preserving raw queries at scale factor 1; writes results to
 
 Convenience script that runs the full benchmark pipeline: export → load → run → compare → bench (duckplyr) → bench (dplyr) → compare plots. Calls scripts 30–36 in sequence.
 
+#### `51-illustrative-bench.R`
+
+Compares dplyr on data frames with duckplyr on three synthetic workloads: a filtered and grouped aggregation, a join written before its filter, and an aggregation over Parquet files.
+Run it with `Rscript tools/51-illustrative-bench.R` from the package root.
+It runs offline, writes only below `tempdir()`, runs each measurement in a fresh R process, and prints the machine, the versions and the results as a nested bullet list.
+
 ### Other tools (70–99)
 
 #### `70-touchstone-gen.R`
