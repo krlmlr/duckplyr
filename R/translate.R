@@ -249,6 +249,13 @@ infer_class_of_expr <- function(expr, data) {
   return(class(expr)[[1]])
 }
 
+is_local_tz_utc <- function() {
+  utc <- c("UTC", "UCT", "GMT", "Universal", "Zulu")
+  utc <- c(utc, paste0("Etc/", utc))
+  # An unknown time zone is not known to be UTC
+  Sys.timezone() %in% utc
+}
+
 classes_are_comparable <- function(left, right) {
   if (left == "integer" && right == "numeric") {
     return(TRUE)
@@ -365,6 +372,15 @@ rel_translate_lang <- function(
       if (any(bad)) {
         cli::cli_abort(
           "{.code {name}({names(args)[which(bad)[[1]]]} = )} not supported",
+          call = call
+        )
+      }
+      # base::strftime() formats a datetime in the local time zone, whatever its `tzone`,
+      # and DuckDB formats it in UTC.
+      # A date is formatted the same way by both.
+      if (infer_class_of_expr(args$x, data) != "Date" && !is_local_tz_utc()) {
+        cli::cli_abort(
+          "{.code {name}()} for datetimes only supported if the local time zone is UTC",
           call = call
         )
       }

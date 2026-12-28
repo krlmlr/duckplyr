@@ -79,7 +79,13 @@ duckdb_rel_from_df <- function(df, call = caller_env()) {
 
   # FIXME: For some reason, it seems crucial to assign the result to a variable before returning it
   experimental <- (Sys.getenv("DUCKPLYR_EXPERIMENTAL") == "TRUE")
-  out <- duckdb$rel_from_df(con, df, experimental = experimental)
+  out <- try_fetch(
+    duckdb$rel_from_df(con, df, experimental = experimental),
+    error = function(cnd) {
+      check_datetime_for_rel(df, cnd, call)
+      zap()
+    }
+  )
 
   check_df_for_rel(out, df, call)
   meta_rel_register_df(out, df)
@@ -88,6 +94,48 @@ duckdb_rel_from_df <- function(df, call = caller_env()) {
 
   # Causes protection errors
   # duckdb$rel_from_df(get_default_duckdb_connection(), df)
+}
+
+# duckdb only takes datetimes in the time zone of the connection, which is UTC:
+# a datetime comes back with `tzone = "UTC"` whatever it had before,
+# and this changes what it prints and what `format()` or `lubridate::hour()` return.
+# The error raised by duckdb does not say so, this one does.
+# The time zone itself is left out of the message, which is logged for fallbacks.
+check_datetime_for_rel <- function(df, cnd, call = caller_env()) {
+  msg <- conditionMessage(cnd)
+
+  for (name in names(df)) {
+    col <- .subset2(df, name)
+    if (!identical(class(col), c("POSIXct", "POSIXt"))) {
+      next
+    }
+    # The column that duckdb complains about
+    expected <- paste0("Can't convert column `", name, "` to relational.")
+    if (!identical(msg, expected)) {
+      next
+    }
+
+    tzone <- attr(col, "tzone", exact = TRUE)
+    if (identical(tzone, "UTC")) {
+      next
+    }
+
+    if (is.null(tzone) || identical(tzone, "")) {
+      what <- "this column is in the local time zone, it has no {.code tzone} attribute."
+    } else {
+      what <- "this column is in a different time zone."
+    }
+
+    cli::cli_abort(
+      c(
+        "Can't convert column {.var {name}} to relational.",
+        x = paste0("Datetimes must be in the time zone {.val UTC}, ", what),
+        i = "Use {.code lubridate::with_tz(x, \"UTC\")} to change the time zone of a datetime.",
+        i = "This keeps the points in time, but changes how they are printed, and what functions such as {.fun format} or {.fun lubridate::hour} return."
+      ),
+      call = call
+    )
+  }
 }
 
 check_df_for_rel <- function(rel, df, call = caller_env()) {

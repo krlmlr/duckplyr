@@ -163,16 +163,17 @@ Implemented:
 
 - `is.na()`, `as.integer()`
 - `dplyr::if_else()`, `dplyr::coalesce()`
-- `strftime(x, format)`
+- `strftime(x, format)` for dates, and for datetimes if the local time zone is UTC:
+  `strftime()` formats a datetime in the local time zone, whatever its own time zone is
 
 ```{r}
 duckplyr::duckdb_tibble(a = 1, b = NA, .prudence = "stingy") |>
   mutate(is.na(b), if_else(is.na(b), 0, 1), as.integer(b))
 
 duckplyr::duckdb_tibble(
-  a = as.POSIXct("2025-01-11 19:23:46", tz = "UTC"),
+  a = as.Date("2025-01-11"),
   .prudence = "stingy") |>
-  mutate(strftime(a, "%H:%M:%S"))
+  mutate(strftime(a, "%d.%m.%Y"))
 ```
 
 ### String manipulation

@@ -457,3 +457,30 @@ test_that("coalesce with two arguments works", {
     show_relexpr(rel_translate(quo(coalesce(a, b)), df))
   })
 })
+
+test_that("strftime() for datetimes needs UTC as the local time zone", {
+  df <- data.frame(
+    a = as.POSIXct("2025-02-07 23:37:25", tz = "UTC"),
+    d = as.Date("2025-02-07")
+  )
+
+  withr::with_timezone("Europe/Zurich", {
+    expect_snapshot(error = TRUE, {
+      rel_translate(quo(strftime(a, "%H:%M")), df)
+      rel_translate(quo(strftime(a + 1, "%H:%M")), df)
+    })
+    expect_s3_class(
+      rel_translate(quo(strftime(d, "%Y")), df),
+      "relational_relexpr_function"
+    )
+  })
+
+  for (tz in c("UTC", "Etc/UTC", "GMT")) {
+    withr::with_timezone(tz, {
+      expect_s3_class(
+        rel_translate(quo(strftime(a, "%H:%M")), df),
+        "relational_relexpr_function"
+      )
+    })
+  }
+})

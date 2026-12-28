@@ -698,3 +698,16 @@
         @used: c("a", "b")
         @has_window: FALSE
 
+# strftime() for datetimes needs UTC as the local time zone
+
+    Code
+      rel_translate(quo(strftime(a, "%H:%M")), df)
+    Condition
+      Error:
+      ! `strftime()` for datetimes only supported if the local time zone is UTC
+    Code
+      rel_translate(quo(strftime(a + 1, "%H:%M")), df)
+    Condition
+      Error:
+      ! `strftime()` for datetimes only supported if the local time zone is UTC
+
