@@ -122,6 +122,9 @@ check_df_default_connection <- function(df, call = caller_env()) {
   if (is.null(error)) {
     return(invisible())
   }
+  # This matches the wording of a DuckDB error.
+  # If DuckDB rewords it, this check silently turns into a no-op.
+  # Guarded by the "foreign connection" tests in test-compute.R and test-as_tbl.R.
   if (!grepl("different connections", conditionMessage(error), fixed = TRUE)) {
     return(invisible())
   }
@@ -130,7 +133,7 @@ check_df_default_connection <- function(df, call = caller_env()) {
     c(
       "Can't use a duckplyr frame that belongs to a DuckDB connection other than duckplyr's default connection.",
       i = "Was it created with {.code read_sql_duckdb(con = )}?",
-      i = "Use {.fun collect} to materialize it, or attach the database to the default connection with {.fun db_exec}."
+      i = "Use {.fun collect} to materialize it, or, for a database file, attach it to the default connection with {.fun db_exec}."
     ),
     call = call
   )

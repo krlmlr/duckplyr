@@ -39,7 +39,7 @@ Runs a query and returns it as a duckplyr frame.
 Using data frames from the calling environment is not supported yet,
 see \url{https://github.com/duckdb/duckdb-r/issues/645} for details.
 
-A frame created with a \code{con} other than the default connection cannot be used with \code{\link[dplyr:compute]{compute()}} or \code{\link[=as_tbl]{as_tbl()}},
+A frame created with a \code{con} other than the default connection cannot be used with \code{\link[=compute.duckplyr_df]{compute.duckplyr_df()}} or \code{\link[=as_tbl]{as_tbl()}},
 which read their result back via the default connection.
 }
 \examples{

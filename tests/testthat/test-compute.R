@@ -87,7 +87,7 @@ test_that("compute() with a second connection to the default database fails", {
 
 test_that("compute() with a name works on the default connection", {
   name <- unique_table_name("named_")
-  withr::defer(db_exec(paste0("DROP TABLE ", name)))
+  withr::defer(db_exec(paste0("DROP TABLE IF EXISTS ", name)))
 
   df <- read_sql_duckdb("SELECT 1 AS a")
   out <- compute(df, name = name)
@@ -97,4 +97,28 @@ test_that("compute() with a name works on the default connection", {
     collect(read_sql_duckdb(paste0("FROM ", name))),
     tibble(a = 1L)
   )
+})
+
+test_that("compute() accepts frames that belong to the default connection", {
+  path <- tempfile(fileext = ".parquet")
+  withr::defer(unlink(path))
+  compute_parquet(duckdb_tibble(a = 1:3), path)
+
+  # File reader
+  out <- compute(read_parquet_duckdb(path))
+  expect_identical(collect(out), tibble(a = 1:3))
+
+  # Materialized frame
+  df <- duckdb_tibble(a = 1:3)
+  expect_identical(nrow(df), 3L)
+  out <- compute(df)
+  expect_identical(collect(out), tibble(a = 1:3))
+
+  # Foreign frame after collect()
+  con <- withr::local_db_connection(DBI::dbConnect(duckdb::duckdb()))
+  DBI::dbWriteTable(con, "mt", data.frame(a = 1:3))
+  df <- collect(read_sql_duckdb("FROM mt", con = con))
+  out <- compute(df)
+  expect_identical(collect(out), tibble(a = 1:3))
+  expect_identical(DBI::dbListTables(con), "mt")
 })
