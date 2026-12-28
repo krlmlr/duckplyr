@@ -347,7 +347,7 @@ withr::with_envvar(
 
 ### `sum()`
 
-In duckplyr, this function returns a numeric value also for integers, due to DuckDB's type stability requirement.
+In duckplyr, this function returns a numeric value also for integers and logicals, due to DuckDB's type stability requirement.
 
 ```{r}
 duckplyr::duckdb_tibble(a = 1:100) |>

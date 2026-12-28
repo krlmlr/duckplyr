@@ -417,11 +417,14 @@ test_that("sum(), any() and all() of a constant fall back", {
   withr::local_envvar(DUCKPLYR_FALLBACK_INFO = "false")
 
   stingy <- duckdb_tibble(g = c(1, 1, 2), .prudence = "stingy")
-  expect_error(summarise(stingy, s = sum(1)))
-  expect_error(summarise(stingy, s = sum(NA, na.rm = TRUE)))
-  expect_error(summarise(stingy, s = any(TRUE)))
-  expect_error(summarise(stingy, s = all(FALSE)))
-  expect_error(mutate(stingy, s = sum(2, na.rm = TRUE)))
+  expect_error(summarise(stingy, s = sum(1)), "refers to a column")
+  expect_error(
+    summarise(stingy, s = sum(NA, na.rm = TRUE)),
+    "refers to a column"
+  )
+  expect_error(summarise(stingy, s = any(TRUE)), "refers to a column")
+  expect_error(summarise(stingy, s = all(FALSE)), "refers to a column")
+  expect_error(mutate(stingy, s = sum(2, na.rm = TRUE)), "refers to a column")
 
   lavish <- duckdb_tibble(g = c(1, 1, 2), .prudence = "lavish")
 
@@ -448,8 +451,8 @@ test_that("unsupported shapes of sum(), any() and all() fall back", {
   lavish <- duckdb_tibble(!!!df, .prudence = "lavish")
 
   # Window functions with na.rm = FALSE
-  expect_error(mutate(stingy, s = sum(d)))
-  expect_error(mutate(stingy, s = any(l)))
+  expect_error(mutate(stingy, s = sum(d)), "not supported in window functions")
+  expect_error(mutate(stingy, s = any(l)), "not supported in window functions")
   expect_identical(
     collect(mutate(lavish, r = sum(d), .by = g, .keep = "none")),
     tibble(g = c(1, 1, 2), r = c(NA, NA, 3))
@@ -460,18 +463,24 @@ test_that("unsupported shapes of sum(), any() and all() fall back", {
   )
 
   # More than one argument
-  expect_error(summarise(stingy, r = sum(d, g)))
+  expect_error(summarise(stingy, r = sum(d, g)), "needs exactly one argument")
   expect_identical(
     collect(summarise(lavish, r = sum(d, g, na.rm = TRUE))),
     tibble(r = 8)
   )
 
   # Non-logical input to any() and all()
-  expect_error(summarise(stingy, r = any(d > 0, g)))
-  expect_error(summarise(stingy, r = all(s == "a", na.rm = NA)))
+  expect_error(
+    summarise(stingy, r = any(d > 0, g)),
+    "needs exactly one argument"
+  )
+  expect_error(
+    summarise(stingy, r = all(s == "a", na.rm = NA)),
+    "Invalid value for"
+  )
 
   # Aggregates in filter()
-  expect_error(filter(stingy, d < sum(d, na.rm = TRUE)))
+  expect_error(filter(stingy, d < sum(d, na.rm = TRUE)), "aggregates")
   expect_identical(
     collect(filter(lavish, d < sum(d, na.rm = TRUE))),
     df[c(1, 3), ]
@@ -535,10 +544,16 @@ test_that("sum(), any() and all() of `.env$x` fall back if a column has the same
   d <- 100
 
   stingy <- duckdb_tibble(g = c(1, 1, 2), d = c(1, 2, 3), .prudence = "stingy")
-  expect_error(summarise(stingy, s = sum(.env$d)))
-  expect_error(summarise(stingy, s = sum(.env$d, na.rm = TRUE), .by = g))
-  expect_error(mutate(stingy, s = sum(.env$d, na.rm = TRUE)))
-  expect_error(summarise(stingy, s = any(.env$d > 1)))
+  expect_error(summarise(stingy, s = sum(.env$d)), "refers to a column")
+  expect_error(
+    summarise(stingy, s = sum(.env$d, na.rm = TRUE), .by = g),
+    "refers to a column"
+  )
+  expect_error(
+    mutate(stingy, s = sum(.env$d, na.rm = TRUE)),
+    "refers to a column"
+  )
+  expect_error(summarise(stingy, s = any(.env$d > 1)), "refers to a column")
 
   lavish <- duckdb_tibble(g = c(1, 1, 2), d = c(1, 2, 3), .prudence = "lavish")
 
