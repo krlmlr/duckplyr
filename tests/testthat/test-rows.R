@@ -1236,3 +1236,260 @@ test_that("rows_insert() and rows_delete() agree with dplyr for classed, named a
     "ignore"
   )
 })
+
+test_that("rows_*() raise dplyr's conditions for odd values of by, conflict and unmatched", {
+  withr::local_envvar(
+    DUCKPLYR_OUTPUT_ORDER = "TRUE",
+    DUCKPLYR_FALLBACK_COLLECT = "0"
+  )
+
+  x <- tibble(a = 1:3, b = 1:3)
+  y <- tibble(a = 2L, b = 1L)
+  y_extra <- tibble(a = 2L, z = 1L)
+  s4 <- methods::getGenerics()
+
+  odd <- list(
+    symbol = quote(a),
+    call = quote(a + b),
+    formula = ~a,
+    quosure = rlang::quo(a),
+    fun = function(x) x,
+    primitive = sum,
+    env = globalenv(),
+    s4 = s4,
+    null = NULL,
+    list = list("a"),
+    empty_list = list(),
+    empty_chr = character(),
+    na_chr = NA_character_,
+    na = NA,
+    lgl = TRUE,
+    num = 1,
+    int0 = integer(),
+    factor = factor("a"),
+    named = c(k = "a"),
+    dup = c("a", "a"),
+    missing_col = "zz",
+    classed = structure("a", class = "foo"),
+    df = tibble(a = "a"),
+    join_by = dplyr::join_by(a)
+  )
+
+  cnd <- function(expr) {
+    out <- rlang::catch_cnd(expr)
+    list(class = class(out), message = if (!is.null(out)) conditionMessage(out))
+  }
+
+  for (name in names(odd)) {
+    value <- odd[[name]]
+
+    expect_identical(
+      cnd(rows_insert(as_duckdb_tibble(x), y, by = value, conflict = "ignore")),
+      cnd(rows_insert(x, y, by = value, conflict = "ignore")),
+      info = paste("rows_insert(by = )", name)
+    )
+    expect_identical(
+      cnd(rows_delete(
+        as_duckdb_tibble(x),
+        y,
+        by = value,
+        unmatched = "ignore"
+      )),
+      cnd(rows_delete(x, y, by = value, unmatched = "ignore")),
+      info = paste("rows_delete(by = )", name)
+    )
+    expect_identical(
+      cnd(rows_delete(
+        as_duckdb_tibble(x),
+        y_extra,
+        by = value,
+        unmatched = "ignore"
+      )),
+      cnd(rows_delete(x, y_extra, by = value, unmatched = "ignore")),
+      info = paste("rows_delete(by = ), extra column", name)
+    )
+    expect_identical(
+      cnd(rows_insert(as_duckdb_tibble(x), y, by = "a", conflict = value)),
+      cnd(rows_insert(x, y, by = "a", conflict = value)),
+      info = paste("rows_insert(conflict = )", name)
+    )
+    expect_identical(
+      cnd(rows_delete(as_duckdb_tibble(x), y, by = "a", unmatched = value)),
+      cnd(rows_delete(x, y, by = "a", unmatched = value)),
+      info = paste("rows_delete(unmatched = )", name)
+    )
+    for (arg in c("copy", "in_place")) {
+      args <- set_names(list(value), arg)
+      expect_identical(
+        cnd(inject(rows_append(as_duckdb_tibble(x), y, !!!args))),
+        cnd(inject(rows_append(x, y, !!!args))),
+        info = paste("rows_append()", arg, name)
+      )
+      expect_identical(
+        cnd(inject(rows_insert(
+          as_duckdb_tibble(x),
+          y,
+          by = "a",
+          conflict = "ignore",
+          !!!args
+        ))),
+        cnd(inject(rows_insert(x, y, by = "a", conflict = "ignore", !!!args))),
+        info = paste("rows_insert()", arg, name)
+      )
+      expect_identical(
+        cnd(inject(rows_delete(
+          as_duckdb_tibble(x),
+          y,
+          by = "a",
+          unmatched = "ignore",
+          !!!args
+        ))),
+        cnd(inject(rows_delete(x, y, by = "a", unmatched = "ignore", !!!args))),
+        info = paste("rows_delete()", arg, name)
+      )
+    }
+  }
+})
+
+test_that("rows_*() raise dplyr's conditions for odd values of y", {
+  withr::local_envvar(
+    DUCKPLYR_OUTPUT_ORDER = "TRUE",
+    DUCKPLYR_FALLBACK_COLLECT = "0"
+  )
+
+  x <- tibble(a = 1:3, b = 1:3)
+  s4 <- methods::getGenerics()
+
+  odd <- list(
+    symbol = quote(a),
+    formula = ~a,
+    quosure = rlang::quo(a),
+    fun = function(x) x,
+    env = globalenv(),
+    s4 = s4,
+    null = NULL,
+    list = list(a = 2L, b = 1L),
+    empty_list = list(),
+    chr = "a",
+    na = NA,
+    int0 = integer(),
+    no_cols = tibble(),
+    no_names = structure(list(2L, 1L), class = "data.frame", row.names = 1L),
+    dup_names = tibble(a = 2L, a = 1L, .name_repair = "minimal"),
+    na_names = structure(
+      list(2L, 1L),
+      names = c("a", NA),
+      class = "data.frame",
+      row.names = 1L
+    ),
+    empty_names = structure(
+      list(2L, 1L),
+      names = c("a", ""),
+      class = "data.frame",
+      row.names = 1L
+    ),
+    matrix = matrix(1:2, ncol = 2, dimnames = list(NULL, c("a", "b"))),
+    df_col = tibble(a = 2L, b = tibble(c = 1L)),
+    list_col = tibble(a = 2L, b = list(1L)),
+    grouped = dplyr::group_by(tibble(a = 2L, b = 1L), a),
+    rowwise = dplyr::rowwise(tibble(a = 2L, b = 1L))
+  )
+
+  # The message of some errors names the class of x: compare with dplyr on the same duckplyr frame
+  cnd <- function(expr) {
+    out <- rlang::catch_cnd(expr)
+    list(class = class(out), message = if (!is.null(out)) conditionMessage(out))
+  }
+  forced <- function(expr) {
+    withr::local_envvar(DUCKPLYR_FALLBACK_FORCE = "TRUE")
+    cnd(expr)
+  }
+
+  for (name in names(odd)) {
+    y <- odd[[name]]
+
+    expect_identical(
+      cnd(rows_append(as_duckdb_tibble(x), y)),
+      forced(rows_append(as_duckdb_tibble(x), y)),
+      info = paste("rows_append()", name)
+    )
+    for (by in list("a", NULL)) {
+      expect_identical(
+        cnd(rows_insert(as_duckdb_tibble(x), y, by = by, conflict = "ignore")),
+        forced(rows_insert(
+          as_duckdb_tibble(x),
+          y,
+          by = by,
+          conflict = "ignore"
+        )),
+        info = paste("rows_insert()", name)
+      )
+      expect_identical(
+        cnd(rows_delete(as_duckdb_tibble(x), y, by = by, unmatched = "ignore")),
+        forced(rows_delete(
+          as_duckdb_tibble(x),
+          y,
+          by = by,
+          unmatched = "ignore"
+        )),
+        info = paste("rows_delete()", name)
+      )
+    }
+  }
+})
+
+test_that("rows_*() force their arguments like dplyr", {
+  withr::local_envvar(
+    DUCKPLYR_OUTPUT_ORDER = "TRUE",
+    DUCKPLYR_FALLBACK_LOG_DIR = withr::local_tempdir()
+  )
+
+  x <- tibble(a = 1:3, b = 1:3)
+  y <- tibble(a = 2L, b = 1L)
+  y_dbl <- tibble(a = 2, b = 1L)
+  y_chr <- tibble(a = "x")
+
+  # An argument that fails when it is evaluated must fail where dplyr evaluates it, or not at all,
+  # and must not be evaluated twice ("restarting interrupted promise evaluation")
+  cases <- exprs(
+    rows_append(X, stop("boo"), in_place = TRUE),
+    rows_append(X, stop("boo"), 1),
+    rows_append(X, stop("boo")),
+    rows_append(X, y, copy = stop("boo")),
+    rows_append(X, y, in_place = stop("boo")),
+    rows_append(X, y, 1, in_place = stop("boo")),
+    rows_insert(X, y, by = stop("boo"), conflict = "ignore"),
+    rows_insert(X, y, by = stop("boo"), in_place = TRUE),
+    rows_insert(X, y, by = "a", conflict = stop("boo")),
+    rows_insert(X, y, by = "zz", conflict = stop("boo")),
+    rows_insert(X, y_dbl, by = "a", conflict = stop("boo")),
+    rows_insert(X, y, by = "a", conflict = stop("boo"), copy = stop("copy")),
+    rows_insert(X, y, by = "a", conflict = "ignore", copy = stop("boo")),
+    rows_insert(X, stop("boo"), by = "a", conflict = "ignore"),
+    rows_delete(X, y, by = stop("boo"), unmatched = "ignore"),
+    rows_delete(X, y, by = "a", unmatched = stop("boo")),
+    rows_delete(X, y_dbl, by = "a", unmatched = stop("boo")),
+    rows_delete(X, y, by = "zz", unmatched = stop("boo")),
+    rows_delete(X, y_chr, by = "a", unmatched = stop("boo")),
+    rows_delete(X, stop("boo"), by = "a", unmatched = "ignore"),
+    rows_delete(X, y, by = "a", unmatched = "ignore", copy = stop("boo")),
+    rows_delete(X, y, by = "a", unmatched = "ignore", in_place = stop("boo"))
+  )
+
+  cnd <- function(expr, X) {
+    out <- rlang::catch_cnd(eval(expr))
+    list(class = class(out), message = if (!is.null(out)) conditionMessage(out))
+  }
+
+  # With and without fallback logging, which looks at the arguments too
+  for (collect in c("0", "1")) {
+    withr::local_envvar(DUCKPLYR_FALLBACK_COLLECT = collect)
+    for (case in cases) {
+      expect_identical(
+        cnd(case, as_duckdb_tibble(x)),
+        cnd(case, x),
+        info = paste(collect, expr_deparse(case))
+      )
+    }
+  }
+})

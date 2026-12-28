@@ -1,10 +1,33 @@
 # Helpers for the DuckDB translation of the `rows_*()` verbs.
-# All of them are safe to call on arbitrary input:
-# they are used in fallback conditions, which are evaluated before dplyr validates the arguments.
+#
+# `rel_try()` evaluates all fallback conditions eagerly and outside of its error handler,
+# before dplyr validates the arguments.
+# The verbs therefore determine the reason for a fallback with `rows_fallback_reason()` first.
+# The helpers below never throw for any value of `by` or `y`.
+
+# The name of the first condition that is not FALSE, or "" if there is none.
+# The conditions are evaluated in turn and only up to that one,
+# so that an argument is forced only if dplyr forces it too, and in the same order:
+# an argument that fails when it is evaluated raises its error exactly where dplyr raises it.
+# The conditions must be given in the order in which dplyr looks at the arguments.
+rows_fallback_reason <- function(...) {
+  for (i in seq_len(...length())) {
+    if (!isFALSE(...elt(i))) {
+      return(...names()[[i]])
+    }
+  }
+  ""
+}
+
+# For an argument that dplyr may never evaluate (`copy` for two data frames):
+# TRUE unless `cond` is FALSE, also if evaluating it fails.
+rows_try_true <- function(cond) {
+  tryCatch(!isFALSE(cond), error = function(e) TRUE)
+}
 
 # The value dplyr uses for `by`, without the message for the default and without validation.
 rows_by_default <- function(by, y) {
-  if (is.null(by) && is.data.frame(y) && length(y) > 0) {
+  if (is.null(by) && is.data.frame(y) && length(names(y)) > 0) {
     by <- names(y)[[1]]
   }
   by
@@ -12,16 +35,22 @@ rows_by_default <- function(by, y) {
 
 # TRUE if dplyr accepts `by` for `x` and `y` and the key columns are unambiguous.
 rows_by_valid <- function(by, x, y) {
-  by <- rows_by_default(by, y)
+  force(by)
+  tryCatch(
+    {
+      by <- rows_by_default(by, y)
 
-  is.data.frame(y) &&
-    is.character(by) &&
-    length(by) > 0 &&
-    !anyNA(by) &&
-    all(names2(by) == "") &&
-    !anyDuplicated(by) &&
-    all(by %in% names(x)) &&
-    all(by %in% names(y))
+      is.data.frame(y) &&
+        is.character(by) &&
+        length(by) > 0 &&
+        !anyNA(by) &&
+        all(names2(by) == "") &&
+        !anyDuplicated(by) &&
+        all(by %in% names(x)) &&
+        all(by %in% names(y))
+    },
+    error = function(e) FALSE
+  )
 }
 
 # TRUE if the columns `cols` have identical types, including all attributes, in `x` and `y`.
@@ -29,6 +58,7 @@ rows_by_valid <- function(by, x, y) {
 # Looks only at `typeof()` and `attributes()`, which never materialize a lazy column,
 # and is stricter than comparing `vctrs::vec_ptype()`.
 rows_ptype_identical <- function(x, y, cols) {
+  force(cols)
   tryCatch(
     {
       x_types <- map(as.list(x)[cols], rows_col_type)
@@ -49,14 +79,26 @@ rows_col_type <- function(col) {
 
 # TRUE if `x` and `y` have the same unique column names, in any order, and identical column types.
 rows_compatible <- function(x, y) {
-  x_names <- names(x)
-  y_names <- names(y)
+  tryCatch(
+    {
+      x_names <- names(x)
+      y_names <- names(y)
 
-  is.data.frame(y) &&
-    !anyDuplicated(x_names) &&
-    !anyDuplicated(y_names) &&
-    setequal(x_names, y_names) &&
-    rows_ptype_identical(x, y, x_names)
+      is.data.frame(y) &&
+        !rows_names_duplicated(x, y) &&
+        setequal(x_names, y_names) &&
+        rows_ptype_identical(x, y, x_names)
+    },
+    error = function(e) FALSE
+  )
+}
+
+# TRUE if a column name occurs twice in `x` or in `y`, or if that cannot be determined.
+rows_names_duplicated <- function(x, y) {
+  tryCatch(
+    anyDuplicated(names(x)) > 0 || anyDuplicated(names(y)) > 0,
+    error = function(e) TRUE
+  )
 }
 
 # Signals the message dplyr emits for the default of `by`.
@@ -104,6 +146,16 @@ rows_arg_scrub <- function(arg, values = c("error", "ignore")) {
 # TRUE if dplyr's message for the columns of `y` that `rows_delete()` ignores is not plain text:
 # dplyr builds it with glue from the names of these columns.
 rows_extra_has_brace <- function(by, y) {
-  extra <- setdiff(names(y), rows_by_default(by, y))
-  any(grepl("[{}]", extra))
+  tryCatch(
+    {
+      by <- rows_by_default(by, y)
+      if (!is.character(by) || !is.data.frame(y)) {
+        # Not valid for dplyr, another condition falls back
+        return(FALSE)
+      }
+      extra <- setdiff(names(y), by)
+      any(grepl("[{}]", extra))
+    },
+    error = function(e) TRUE
+  )
 }

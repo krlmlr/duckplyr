@@ -3,7 +3,19 @@
 #' @export
 rows_delete.duckplyr_df <- function(x, y, by = NULL, ..., unmatched = c("error", "ignore"), copy = FALSE, in_place = FALSE) {
   # Our implementation
-  duckplyr_error <- rel_try(list(name = "rows_delete", x = x, y = y, args = try_list(unmatched = rows_arg_scrub(unmatched))),
+  reason <- rows_fallback_reason(
+    dots = ...length() > 0,
+    in_place = !is_false(in_place),
+    y = !is.data.frame(y),
+    copy = rows_try_true(!is_false(copy)),
+    by = !rows_by_valid(by, x, y),
+    names = rows_names_duplicated(x, y),
+    types = !rows_ptype_identical(x, y, rows_by_default(by, y)),
+    unmatched = !identical(unmatched, "ignore"),
+    braces = rows_extra_has_brace(by, y)
+  )
+
+  duckplyr_error <- rel_try(list(name = "rows_delete", x = x, y = if (!(reason %in% c("dots", "in_place"))) y, args = try_list(unmatched = if (reason %in% c("", "unmatched", "braces")) rows_arg_scrub(unmatched))),
     #' @section Fallbacks:
     #' There is no DuckDB translation in `rows_delete.duckplyr_df()`
     #' - unless `unmatched = "ignore"` is given,
@@ -14,13 +26,13 @@ rows_delete.duckplyr_df <- function(x, y, by = NULL, ..., unmatched = c("error",
     #' - if a key column has a different type in both tables.
     #'
     #' These features fall back to [dplyr::rows_delete()], see `vignette("fallback")` for details.
-    "Arguments in ... not supported" = ...length() > 0,
-    "copy and in_place must be FALSE" = !is_false(copy) || !is_false(in_place),
-    "unmatched must be \"ignore\"" = !identical(unmatched, "ignore"),
-    "by must name columns of x and y" = !rows_by_valid(by, x, y),
-    "No duplicate names" = anyDuplicated(names(x)) || anyDuplicated(names(y)),
-    "Extra column names of y must not contain braces" = rows_extra_has_brace(by, y),
-    "Key columns of x and y must have identical types" = !rows_ptype_identical(x, y, rows_by_default(by, y)),
+    "Arguments in ... not supported" = (reason == "dots"),
+    "copy and in_place must be FALSE" = (reason %in% c("in_place", "copy")),
+    "by must name columns of x and y" = (reason %in% c("y", "by")),
+    "No duplicate names" = (reason == "names"),
+    "Key columns of x and y must have identical types" = (reason == "types"),
+    "unmatched must be \"ignore\"" = (reason == "unmatched"),
+    "Extra column names of y must not contain braces" = (reason == "braces"),
     {
       key <- rows_by_default(by, y)
       out <- rel_join_impl(x, y, key, "anti", "na")

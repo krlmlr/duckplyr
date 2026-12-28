@@ -3,7 +3,15 @@
 #' @export
 rows_append.duckplyr_df <- function(x, y, ..., copy = FALSE, in_place = FALSE) {
   # Our implementation
-  duckplyr_error <- rel_try(list(name = "rows_append", x = x, y = y),
+  reason <- rows_fallback_reason(
+    dots = ...length() > 0,
+    in_place = !is_false(in_place),
+    y = !is.data.frame(y),
+    copy = rows_try_true(!is_false(copy)),
+    columns = !rows_compatible(x, y)
+  )
+
+  duckplyr_error <- rel_try(list(name = "rows_append", x = x, y = if (!(reason %in% c("dots", "in_place"))) y),
     #' @section Fallbacks:
     #' There is no DuckDB translation in `rows_append.duckplyr_df()`
     #' - if `copy` or `in_place` are not `FALSE`,
@@ -12,9 +20,9 @@ rows_append.duckplyr_df <- function(x, y, ..., copy = FALSE, in_place = FALSE) {
     #' - if a column has a different type in both tables.
     #'
     #' These features fall back to [dplyr::rows_append()], see `vignette("fallback")` for details.
-    "Arguments in ... not supported" = ...length() > 0,
-    "copy and in_place must be FALSE" = !is_false(copy) || !is_false(in_place),
-    "x and y must have the same columns with identical types" = !rows_compatible(x, y),
+    "Arguments in ... not supported" = (reason == "dots"),
+    "copy and in_place must be FALSE" = (reason %in% c("in_place", "copy")),
+    "x and y must have the same columns with identical types" = (reason %in% c("y", "columns")),
     {
       out <- rel_union_all_impl(x, y)
       return(out)

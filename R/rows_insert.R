@@ -3,7 +3,17 @@
 #' @export
 rows_insert.duckplyr_df <- function(x, y, by = NULL, ..., conflict = c("error", "ignore"), copy = FALSE, in_place = FALSE) {
   # Our implementation
-  duckplyr_error <- rel_try(list(name = "rows_insert", x = x, y = y, args = try_list(conflict = rows_arg_scrub(conflict))),
+  reason <- rows_fallback_reason(
+    dots = ...length() > 0,
+    in_place = !is_false(in_place),
+    y = !is.data.frame(y),
+    copy = rows_try_true(!is_false(copy)),
+    by = !rows_by_valid(by, x, y),
+    columns = !rows_compatible(x, y),
+    conflict = !identical(conflict, "ignore")
+  )
+
+  duckplyr_error <- rel_try(list(name = "rows_insert", x = x, y = if (!(reason %in% c("dots", "in_place"))) y, args = try_list(conflict = if (reason %in% c("", "conflict")) rows_arg_scrub(conflict))),
     #' @section Fallbacks:
     #' There is no DuckDB translation in `rows_insert.duckplyr_df()`
     #' - unless `conflict = "ignore"` is given,
@@ -14,11 +24,11 @@ rows_insert.duckplyr_df <- function(x, y, by = NULL, ..., conflict = c("error", 
     #' - if a column has a different type in both tables.
     #'
     #' These features fall back to [dplyr::rows_insert()], see `vignette("fallback")` for details.
-    "Arguments in ... not supported" = ...length() > 0,
-    "copy and in_place must be FALSE" = !is_false(copy) || !is_false(in_place),
-    "conflict must be \"ignore\"" = !identical(conflict, "ignore"),
-    "x and y must have the same columns with identical types" = !rows_compatible(x, y),
-    "by must name columns of x and y" = !rows_by_valid(by, x, y),
+    "Arguments in ... not supported" = (reason == "dots"),
+    "copy and in_place must be FALSE" = (reason %in% c("in_place", "copy")),
+    "by must name columns of x and y" = (reason %in% c("y", "by")),
+    "x and y must have the same columns with identical types" = (reason == "columns"),
+    "conflict must be \"ignore\"" = (reason == "conflict"),
     {
       y_new <- rel_join_impl(y, x, rows_by_default(by, y), "anti", "na")
       out <- rel_union_all_impl(x, y_new)
