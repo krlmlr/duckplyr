@@ -25,6 +25,11 @@ symdiff.duckplyr_df <- function(x, y, ...) {
     "Tables of different width" = length(x_names) != length(y_names),
     "Name mismatch" = !identical(x_names, y_names) && !all(y_names %in% x_names),
     {
+      # Not for list columns: there, the dplyr fallback is not reliable either.
+      # vctrs matches list elements including the order of their attributes,
+      # which differs between the data frames DuckDB returns for `MAP` and for `STRUCT[]`.
+      check_nested_cols(x_names, x, "compare rows by", kinds = "data frame")
+
       if (oo_force()) {
         x_not_y <- anti_join(x, y, by = x_names)
         y_not_x <- anti_join(y, x, by = x_names)

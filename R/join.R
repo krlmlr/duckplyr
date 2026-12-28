@@ -27,6 +27,11 @@ rel_join_impl <- function(
 
   x_by <- by$x
   y_by <- by$y
+  # Not for list columns: there, the dplyr fallback is not reliable either.
+  # vctrs matches list elements including the order of their attributes,
+  # which differs between the data frames DuckDB returns for `MAP` and for `STRUCT[]`.
+  check_nested_cols(x_by, x, "join by", "data frame", call = error_call)
+  check_nested_cols(y_by, y, "join by", "data frame", call = error_call)
   x_rel <- duckdb_rel_from_df(x)
   x_rel <- rel_set_alias(x_rel, "lhs")
   y_rel <- duckdb_rel_from_df(y)

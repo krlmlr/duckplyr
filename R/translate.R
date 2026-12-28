@@ -265,32 +265,34 @@ nested_col_kind <- function(name, data) {
   if (is.data.frame(col)) "data frame" else "list"
 }
 
-# Fails if a translated expression is a reference to a nested column
-# that DuckDB orders or groups differently from dplyr.
-# DuckDB sorts lists by content, where dplyr sorts them by first appearance.
+# Fails if one of the columns `names` of `data` is a nested column.
+# DuckDB orders, groups and matches these differently from dplyr:
+# it sorts lists by content, where dplyr sorts them by first appearance.
 # A `NULL` struct and a struct with only `NULL` fields are distinct in DuckDB
-# and the same row of a data frame column in R.
+# and the same row of a data frame column in R,
+# also for a struct inside a list.
 # `action` completes "Can't ... list column `x`".
-check_nested_col_refs <- function(
-  exprs,
+check_nested_cols <- function(
+  names,
   data,
   action,
   kinds = c("list", "data frame"),
   call = caller_env()
 ) {
-  for (expr in exprs) {
-    if (!inherits(expr, "relational_relexpr_reference")) {
-      next
-    }
-    kind <- nested_col_kind(expr$name, data)
+  for (name in names) {
+    kind <- nested_col_kind(name, data)
     if (!is.null(kind) && kind %in% kinds) {
-      cli::cli_abort(
-        "Can't {action} {kind} column {.var {expr$name}}.",
-        call = call
-      )
+      cli::cli_abort("Can't {action} {kind} column {.var {name}}.", call = call)
     }
   }
   invisible()
+}
+
+# The same for translated expressions that are references to a column.
+check_nested_col_refs <- function(exprs, data, action, call = caller_env()) {
+  is_ref <- map_lgl(exprs, inherits, "relational_relexpr_reference")
+  names <- map_chr(exprs[is_ref], function(expr) expr$name)
+  check_nested_cols(names, data, action, call = call)
 }
 
 classes_are_comparable <- function(left, right) {
@@ -479,20 +481,6 @@ rel_translate_lang <- function(
             call = call
           )
         }
-      }
-    },
-    "is.na" = {
-      # DuckDB's `IS NULL` is true for a `NULL` list,
-      # `is.na()` is false for a `NULL` element of a list column.
-      # Decided on the translated argument, to cover `.data$x` and `(x)`.
-      if (length(expr) >= 2) {
-        check_nested_col_refs(
-          list(do_translate(expr[[2]], in_window = in_window)),
-          data,
-          "translate `is.na()` for",
-          kinds = "list",
-          call = call
-        )
       }
     },
     "coalesce" = {
@@ -739,6 +727,16 @@ rel_translate_lang <- function(
   }
 
   args <- map(as.list(expr[-1]), do_translate, in_window = in_window || window)
+
+  # DuckDB's `IS NULL` is true for a `NULL` list or struct.
+  # `is.na()` is false for a `NULL` element of a list column,
+  # and a matrix for a data frame column.
+  # Decided on the translated argument, to cover `.data$x` and `(x)`.
+  if (name == "is.na") {
+    check_nested_col_refs(args, data, "translate `is.na()` for", call = call)
+  } else if (name == "n_distinct") {
+    check_nested_col_refs(args, data, "count distinct values of", call = call)
+  }
 
   if (name == "grepl") {
     if (!inherits(args$pattern, "relational_relexpr_constant")) {

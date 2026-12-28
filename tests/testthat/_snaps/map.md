@@ -1,3 +1,46 @@
+# a list column as a key falls back to dplyr
+
+    Code
+      out <- distinct(df, m)
+    Message
+      Error processing duckplyr query with DuckDB, falling back to dplyr.
+      Caused by error in `distinct()`:
+      ! Can't find distinct rows by list column `m`.
+    Code
+      out <- summarise(df, n = n(), .by = m)
+    Message
+      Error processing duckplyr query with DuckDB, falling back to dplyr.
+      Caused by error in `summarise()`:
+      ! Can't group by list column `m`.
+    Code
+      out <- mutate(df, n = n(), .by = m)
+    Message
+      Error processing duckplyr query with DuckDB, falling back to dplyr.
+      Caused by error in `mutate()`:
+      ! Can't group by list column `m`.
+    Code
+      out <- summarise(df, n = n_distinct(m))
+    Message
+      Error processing duckplyr query with DuckDB, falling back to dplyr.
+      Caused by error in `summarise()`:
+      ! Can't count distinct values of list column `m`.
+
+---
+
+    Code
+      summarise(stingy, n = n(), .by = m)
+    Message
+      Error processing duckplyr query with DuckDB, falling back to dplyr.
+      Caused by error in `summarise()`:
+      ! Can't group by list column `m`.
+    Condition
+      Error in `summarise()`:
+      ! This operation cannot be carried out by DuckDB, and the input is a stingy duckplyr frame.
+      i Use `compute(prudence = "lavish")` to materialize to temporary storage and continue with duckplyr.
+      i See `vignette("prudence")` for other options.
+      Caused by error in `summarise()`:
+      ! Can't group by list column `m`.
+
 # arrange() by a list column falls back to dplyr
 
     Code

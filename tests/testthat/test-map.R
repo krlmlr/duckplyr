@@ -130,7 +130,6 @@ test_that("verbs carry a MAP column like dplyr on the collected data", {
         arrange(ref, desc(id), g)
       )
       expect_equal(collect(head(df, 2)), head(ref, 2))
-      expect_equal(by_id(distinct(df)), by_id(distinct(ref)))
       expect_equal(
         by_id(distinct(df, id, .keep_all = TRUE)),
         by_id(distinct(ref, id, .keep_all = TRUE))
@@ -177,55 +176,113 @@ test_that("verbs carry a MAP column like dplyr on the collected data", {
   }
 })
 
-test_that("a MAP column as a key gives the same rows as dplyr", {
-  # The row order of these verbs is only guaranteed with this setting
-  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = TRUE)
+test_that("a list column as a key falls back to dplyr", {
+  withr::local_envvar(DUCKPLYR_FALLBACK_INFO = TRUE, DUCKPLYR_FORCE = FALSE)
 
   sql <- paste0(
     "SELECT * FROM (VALUES ",
-    "(1, 'x', MAP {'b': 1}), ",
-    "(2, 'y', NULL), ",
-    "(3, 'x', MAP([]::VARCHAR[], []::INTEGER[])), ",
-    "(4, 'y', MAP {'a': 2, 'c': NULL}), ",
-    "(5, 'x', MAP {'b': 1}), ",
-    "(6, 'y', NULL)",
-    ") t(id, g, m)"
+    "(1, 'x', MAP {'b': 1}, [2]), ",
+    "(2, 'y', NULL, NULL), ",
+    "(3, 'x', MAP([]::VARCHAR[], []::INTEGER[]), []::INTEGER[]), ",
+    "(4, 'y', MAP {'a': 2, 'c': NULL}, [1, NULL]), ",
+    "(5, 'x', MAP {'b': 1}, [2]), ",
+    "(6, 'y', NULL, NULL)",
+    ") t(id, g, m, l)"
   )
   path <- withr::local_tempfile(fileext = ".parquet")
   db_exec(paste0("COPY (", sql, ") TO '", path, "'"))
   ref <- collect(read_parquet_duckdb(path))
 
-  for (prudence in c("lavish", "thrifty", "stingy")) {
-    for (source in c("parquet", "sql")) {
-      df <- switch(
-        source,
-        parquet = read_parquet_duckdb(path, prudence = prudence),
-        sql = read_sql_duckdb(sql, prudence = prudence)
-      )
+  # Under devtools::load_all(), the first translation of a function call
+  # in a session fails for an unrelated reason, get it out of the way
+  suppressMessages(summarise(duckdb_tibble(a = 1), n = n()))
 
-      expect_equal(collect(distinct(df, m)), distinct(ref, m))
-      expect_equal(
-        collect(distinct(df, m, .keep_all = TRUE)),
-        distinct(ref, m, .keep_all = TRUE)
-      )
-      expect_equal(
-        collect(summarise(df, n = n(), .by = m)),
-        summarise(ref, n = n(), .by = m)
-      )
-      expect_equal(
-        collect(inner_join(
-          df,
-          distinct(select(df, m, g2 = g)),
-          by = "m",
-          relationship = "many-to-many"
-        )),
-        inner_join(
-          ref,
-          distinct(select(ref, m, g2 = g)),
-          by = "m",
-          relationship = "many-to-many"
+  verbs <- list(
+    function(d) distinct(d, m),
+    function(d) distinct(d, m, .keep_all = TRUE),
+    function(d) distinct(select(d, g, m)),
+    function(d) summarise(d, n = n(), .by = m),
+    function(d) summarise(d, n = n(), .by = c(g, l)),
+    function(d) mutate(d, n = n(), .by = m),
+    function(d) summarise(d, n = n_distinct(m)),
+    function(d) union(select(d, m), select(d, m))
+  )
+
+  for (source in c("parquet", "sql")) {
+    df <- switch(
+      source,
+      parquet = read_parquet_duckdb(path, prudence = "lavish"),
+      sql = read_sql_duckdb(sql, prudence = "lavish")
+    )
+    stingy <- switch(
+      source,
+      parquet = read_parquet_duckdb(path, prudence = "stingy"),
+      sql = read_sql_duckdb(sql, prudence = "stingy")
+    )
+
+    for (verb in verbs) {
+      # The fallback emits further messages from the verbs it calls
+      suppressMessages({
+        expect_message(out <- verb(df), "list column `[ml]`")
+        expect_equal(collect(out), verb(ref))
+      })
+      withr::with_envvar(c(DUCKPLYR_FALLBACK_INFO = FALSE), {
+        # Set operations on a stingy frame already fail
+        # when the column types are compared
+        expect_error(verb(stingy), "stingy|Materialization is disabled")
+      })
+    }
+  }
+
+  expect_snapshot({
+    out <- distinct(df, m)
+    out <- summarise(df, n = n(), .by = m)
+    out <- mutate(df, n = n(), .by = m)
+    out <- summarise(df, n = n_distinct(m))
+  })
+  expect_snapshot(error = TRUE, {
+    summarise(stingy, n = n(), .by = m)
+  })
+})
+
+test_that("joins and set operations by a list column equal dplyr", {
+  # Not guarded: dplyr on separately collected inputs is not reliable for these,
+  # vctrs matches list elements including the order of their attributes.
+  # The row order is only guaranteed with this setting.
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = TRUE)
+
+  sql <- paste0(
+    "SELECT * FROM (VALUES ",
+    "(1, MAP {'b': 1}, [2]), ",
+    "(2, NULL, NULL), ",
+    "(3, MAP([]::VARCHAR[], []::INTEGER[]), []::INTEGER[]), ",
+    "(4, MAP {'a': 2, 'c': NULL}, [1, NULL]), ",
+    "(5, MAP {'b': 1}, [2])",
+    ") t(id, m, l)"
+  )
+  path <- withr::local_tempfile(fileext = ".parquet")
+  db_exec(paste0("COPY (", sql, ") TO '", path, "'"))
+  ref <- collect(read_parquet_duckdb(path))
+
+  verbs <- list(
+    function(d) inner_join(d, select(filter(d, id <= 2), m), by = "m"),
+    function(d) semi_join(d, select(filter(d, id <= 2), l), by = "l"),
+    function(d) anti_join(d, select(filter(d, id <= 2), m), by = "m"),
+    function(d) intersect(select(d, m), select(filter(d, id <= 2), m)),
+    function(d) setdiff(select(d, l), select(filter(d, id <= 2), l)),
+    function(d) symdiff(select(d, m), select(filter(d, id <= 2), m))
+  )
+
+  for (prudence in c("lavish", "thrifty")) {
+    for (source in c("parquet", "sql")) {
+      for (verb in verbs) {
+        df <- switch(
+          source,
+          parquet = read_parquet_duckdb(path, prudence = prudence),
+          sql = read_sql_duckdb(sql, prudence = prudence)
         )
-      )
+        expect_equal(collect(verb(df)), verb(ref))
+      }
     }
   }
 })
@@ -494,6 +551,73 @@ test_that("a STRUCT column as a key falls back to dplyr", {
       expect_equal(collect(out), distinct(ref, s, .keep_all = TRUE))
       expect_message(out <- distinct(select(df, s)), msg)
       expect_equal(collect(out), distinct(select(ref, s)))
+    })
+
+    y <- select(filter(df, id == 2), s)
+    y_ref <- select(filter(ref, id == 2), s)
+    verbs <- list(
+      function(d, y) summarise(d, n = n(), .by = s),
+      function(d, y) mutate(d, n = n(), .by = s),
+      function(d, y) summarise(d, n = n_distinct(s)),
+      # A logical matrix in dplyr
+      function(d, y) mutate(d, na = is.na(s)),
+      function(d, y) inner_join(d, y, by = "s"),
+      function(d, y) semi_join(d, y, by = "s"),
+      function(d, y) union(select(d, s), y),
+      function(d, y) intersect(select(d, s), y),
+      function(d, y) setdiff(select(d, s), y),
+      function(d, y) symdiff(select(d, s), y)
+    )
+    for (verb in verbs) {
+      suppressMessages({
+        expect_message(out <- verb(df, y), msg)
+        expect_equal(collect(out), verb(ref, y_ref))
+      })
+    }
+
+    # DuckDB would keep the structs with only NULL fields
+    suppressMessages({
+      expect_equal(nrow(setdiff(select(df, s), y)), 4)
+      expect_equal(nrow(intersect(select(df, s), y)), 1)
+      expect_equal(nrow(summarise(df, n = n(), .by = s)), 5)
+      expect_equal(collect(summarise(df, n = n_distinct(s)))$n, 5L)
+      expect_equal(nrow(semi_join(df, y, by = "s")), 4)
+    })
+  }
+})
+
+test_that("a STRUCT inside a list column as a key falls back to dplyr", {
+  withr::local_envvar(DUCKPLYR_FALLBACK_INFO = TRUE, DUCKPLYR_FORCE = FALSE)
+
+  # A NULL struct and a struct with only NULL fields are the same in R
+  sql <- paste0(
+    "SELECT * FROM (VALUES ",
+    "(1, [{'a': 1, 'b': 'x'}]), ",
+    "(2, [NULL]), ",
+    "(3, [{'a': NULL, 'b': NULL}])",
+    ") t(id, l)"
+  )
+  path <- withr::local_tempfile(fileext = ".parquet")
+  db_exec(paste0("COPY (", sql, ") TO '", path, "'"))
+  ref <- collect(read_parquet_duckdb(path))
+
+  for (source in c("parquet", "sql")) {
+    df <- switch(
+      source,
+      parquet = read_parquet_duckdb(path, prudence = "lavish"),
+      sql = read_sql_duckdb(sql, prudence = "lavish")
+    )
+    msg <- "list column `l`"
+    suppressMessages({
+      expect_message(out <- distinct(df, l), msg)
+      expect_equal(collect(out), distinct(ref, l))
+      expect_equal(nrow(out), 2)
+      expect_message(out <- distinct(select(df, l)), msg)
+      expect_equal(collect(out), distinct(select(ref, l)))
+      expect_message(out <- count(df, l), msg)
+      expect_equal(collect(out), count(ref, l))
+      expect_message(out <- summarise(df, n = n(), .by = l), msg)
+      expect_equal(collect(out), summarise(ref, n = n(), .by = l))
     })
   }
 })

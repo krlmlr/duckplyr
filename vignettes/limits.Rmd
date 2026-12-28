@@ -74,6 +74,12 @@ duckplyr::duckdb_tibble(a = 1, .prudence = "stingy") |>
   select(-a)
 ```
 
+List columns and data frame columns, such as a `LIST`, `MAP`, `BLOB` or `STRUCT` column read from a file, are carried through.
+DuckDB orders, groups and matches such nested values differently from dplyr.
+Sorting, counting and grouping by a nested column,
+`distinct()`, `is.na()` and `n_distinct()` on one,
+and joins and set operations by a data frame column therefore fall back to dplyr.
+
 Support for more data types, and passthrough of unknown data types, is planned.
 Let's [discuss](https://github.com/tidyverse/duckplyr/discussions/) any additional data types you would like to see supported.
 

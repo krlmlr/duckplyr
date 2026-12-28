@@ -17,6 +17,7 @@ summarise.duckplyr_df <- function(.data, ..., .by = NULL, .groups = NULL) {
     '{.code summarise()} with {.arg .groups} = {.value "rowwise")} not supported' = identical(.groups, "rowwise"),
     {
       rel <- duckdb_rel_from_df(.data)
+      check_nested_cols(by, .data, "group by")
 
       dots <- dplyr_quosures(...)
       dots <- fix_auto_name(dots)
