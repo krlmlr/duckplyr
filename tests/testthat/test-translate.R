@@ -21,19 +21,19 @@ test_that("a %in% b", {
 test_that("comparison expression translated", {
   df <- data.frame(a = 1L, b = 2L, c = 3)
   expect_snapshot({
-    rel_translate(quo(a > 123L), df)
+    show_relexpr(rel_translate(quo(a > 123L), df))
   })
 
   expect_snapshot({
-    rel_translate(quo(a > 123.0), df)
+    show_relexpr(rel_translate(quo(a > 123.0), df))
   })
 
   expect_snapshot({
-    rel_translate(quo(a == b), df)
+    show_relexpr(rel_translate(quo(a == b), df))
   })
 
   expect_snapshot({
-    rel_translate(quo(a <= c), df)
+    show_relexpr(rel_translate(quo(a <= c), df))
   })
 })
 
@@ -41,7 +41,7 @@ test_that("aggregation primitives", {
   df <- data.frame(a = 1L, b = TRUE)
 
   expect_snapshot({
-    rel_translate(expr(sum(a)), df)
+    show_relexpr(rel_translate(expr(sum(a)), df))
   })
 
   expect_snapshot(error = TRUE, {
@@ -49,11 +49,11 @@ test_that("aggregation primitives", {
   })
 
   expect_snapshot({
-    rel_translate(expr(sum(a, na.rm = TRUE)), df)
+    show_relexpr(rel_translate(expr(sum(a, na.rm = TRUE)), df))
   })
 
   expect_snapshot({
-    rel_translate(expr(sum(a, na.rm = FALSE)), df)
+    show_relexpr(rel_translate(expr(sum(a, na.rm = FALSE)), df))
   })
 
   expect_snapshot(error = TRUE, {
@@ -69,39 +69,39 @@ test_that("aggregation primitives", {
   })
 
   expect_snapshot({
-    rel_translate(expr(min(a)), df)
+    show_relexpr(rel_translate(expr(min(a)), df))
   })
 
   expect_snapshot({
-    rel_translate(expr(min(a, na.rm = TRUE)), df)
+    show_relexpr(rel_translate(expr(min(a, na.rm = TRUE)), df))
   })
 
   expect_snapshot({
-    rel_translate(expr(max(a)), df)
+    show_relexpr(rel_translate(expr(max(a)), df))
   })
 
   expect_snapshot({
-    rel_translate(expr(max(a, na.rm = TRUE)), df)
+    show_relexpr(rel_translate(expr(max(a, na.rm = TRUE)), df))
   })
 
   expect_snapshot({
-    rel_translate(expr(any(a)), df)
+    show_relexpr(rel_translate(expr(any(a)), df))
   })
 
   expect_snapshot({
-    rel_translate(expr(any(a, na.rm = TRUE)), df)
+    show_relexpr(rel_translate(expr(any(a, na.rm = TRUE)), df))
   })
 
   expect_snapshot({
-    rel_translate(expr(all(a)), df)
+    show_relexpr(rel_translate(expr(all(a)), df))
   })
 
   expect_snapshot({
-    rel_translate(expr(all(a, na.rm = TRUE)), df)
+    show_relexpr(rel_translate(expr(all(a, na.rm = TRUE)), df))
   })
 
   expect_snapshot({
-    rel_translate(expr(mean(a)), df)
+    show_relexpr(rel_translate(expr(mean(a)), df))
   })
 
   expect_snapshot(error = TRUE, {
@@ -109,11 +109,11 @@ test_that("aggregation primitives", {
   })
 
   expect_snapshot({
-    rel_translate(expr(mean(a, na.rm = TRUE)), df)
+    show_relexpr(rel_translate(expr(mean(a, na.rm = TRUE)), df))
   })
 
   expect_snapshot({
-    rel_translate(expr(mean(a, na.rm = FALSE)), df)
+    show_relexpr(rel_translate(expr(mean(a, na.rm = FALSE)), df))
   })
 
   expect_snapshot(error = TRUE, {
@@ -134,19 +134,35 @@ test_that("aggregation primitives with na.rm and window functions", {
 
   expect_snapshot({
     "Test aggregation primitives with na.rm = TRUE in window functions"
-    rel_translate(expr(sum(a, na.rm = TRUE)), df, need_window = TRUE)
+    show_relexpr(rel_translate(
+      expr(sum(a, na.rm = TRUE)),
+      df,
+      need_window = TRUE
+    ))
   })
 
   expect_snapshot({
-    rel_translate(expr(min(a, na.rm = TRUE)), df, need_window = TRUE)
+    show_relexpr(rel_translate(
+      expr(min(a, na.rm = TRUE)),
+      df,
+      need_window = TRUE
+    ))
   })
 
   expect_snapshot({
-    rel_translate(expr(max(a, na.rm = TRUE)), df, need_window = TRUE)
+    show_relexpr(rel_translate(
+      expr(max(a, na.rm = TRUE)),
+      df,
+      need_window = TRUE
+    ))
   })
 
   expect_snapshot({
-    rel_translate(expr(mean(a, na.rm = TRUE)), df, need_window = TRUE)
+    show_relexpr(rel_translate(
+      expr(mean(a, na.rm = TRUE)),
+      df,
+      need_window = TRUE
+    ))
   })
 
   expect_snapshot(error = TRUE, {
@@ -164,12 +180,17 @@ test_that("n() in window functions", {
 
   expect_snapshot({
     "n() as window function (no partition)"
-    rel_translate(expr(n()), df, need_window = TRUE)
+    show_relexpr(rel_translate(expr(n()), df, need_window = TRUE))
   })
 
   expect_snapshot({
     "n() as window function with partition"
-    rel_translate(expr(n()), df, need_window = TRUE, partition = "b")
+    show_relexpr(rel_translate(
+      expr(n()),
+      df,
+      need_window = TRUE,
+      partition = "b"
+    ))
   })
 })
 
@@ -433,6 +454,6 @@ test_that("coalesce with two arguments works", {
 
   # coalesce uses positional args (via ...) and translates correctly
   expect_snapshot({
-    rel_translate(quo(coalesce(a, b)), df)
+    show_relexpr(rel_translate(quo(coalesce(a, b)), df))
   })
 })
