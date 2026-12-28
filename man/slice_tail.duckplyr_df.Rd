@@ -39,6 +39,15 @@ details and examples, see \link[dplyr:dplyr_by]{?dplyr_by}.}
 This is a method for the \code{\link[dplyr:slice_tail]{dplyr::slice_tail()}} generic.
 \code{slice_tail()} selects the last rows.
 }
+\details{
+The last rows are taken from the order in which DuckDB delivers the input.
+This is the order of dplyr for a data frame or a file,
+and after verbs that keep the row order, such as \code{\link[=filter]{filter()}}, \code{\link[dplyr:mutate]{mutate()}}, \code{\link[dplyr:select]{select()}}, or \code{\link[dplyr:arrange]{arrange()}} without ties.
+Other verbs, such as joins, \code{\link[dplyr:summarise]{summarise()}} or \code{\link[dplyr:arrange]{arrange()}} with ties,
+only keep the row order of dplyr if the \code{DUCKPLYR_OUTPUT_ORDER} environment variable is set to \code{TRUE}.
+After these verbs, the result of \code{slice_tail()} may differ from dplyr and between runs if the variable is unset.
+See \link{config} and \code{vignette("limits")} for details.
+}
 \section{Fallbacks}{
 
 There is no DuckDB translation in \code{slice_tail.duckplyr_df()}
@@ -46,7 +55,8 @@ There is no DuckDB translation in \code{slice_tail.duckplyr_df()}
 \item if \code{by} or \code{prop} is provided,
 \item with a negative \code{n},
 \item if \code{n} is not a whole number that fits into an integer,
-\item if arguments are passed in \code{...}.
+\item if arguments are passed in \code{...},
+\item if the input has a column named \verb{___row_number}.
 }
 
 These features fall back to \code{\link[dplyr:slice_tail]{slice_tail()}}, see \code{vignette("fallback")} for details.

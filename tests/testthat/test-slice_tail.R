@@ -95,6 +95,9 @@ test_that("slice_tail() works on a larger input after filter()", {
 })
 
 test_that("slice_tail() works on a larger input after arrange()", {
+  # Ties in arrange() and verbs such as distinct() need the opt-in output order
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
+
   n_rows <- 10000L
   df <- tibble(
     id = seq_len(n_rows),
@@ -117,6 +120,9 @@ test_that("slice_tail() works on a larger input after arrange()", {
 })
 
 test_that("slice_tail() works in a pipeline of lazy verbs", {
+  # Ties in arrange() and verbs such as distinct() need the opt-in output order
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
+
   df <- tibble(
     a = c(5L, 3L, NA, 3L, 1L, 4L, 2L, 3L, NA, 6L),
     b = c("x", "y", "x", NA, "y", "x", "y", "x", "y", NA)
@@ -260,12 +266,209 @@ test_that("slice_tail() falls back if n is not a whole number that fits into an 
 test_that("slice_tail() falls back with arguments in ...", {
   df <- tibble(a = c(3L, NA, 1L, 1L, 2L), b = c("b", NA, "a", "a", "c"))
 
-  # Same error as dplyr
-  expect_error(slice_tail(duckdb_tibble(!!!df), 2), "explicitly named")
   expect_error(
-    slice_tail(duckdb_tibble(!!!df, .prudence = "stingy"), 2),
-    "explicitly named|not supported"
+    slice_tail(duckdb_tibble(!!!df, .prudence = "stingy"), n = 2, foo = 1),
+    "arguments in .* not supported"
   )
+
+  # Same error as dplyr
+  duck_cnd <- rlang::catch_cnd(slice_tail(duckdb_tibble(!!!df), n = 2, foo = 1))
+  dplyr_cnd <- rlang::catch_cnd(dplyr::slice_tail(df, n = 2, foo = 1))
+  expect_s3_class(duck_cnd, "rlib_error_dots_nonempty")
+  expect_identical(class(duck_cnd), class(dplyr_cnd))
+  expect_identical(conditionMessage(duck_cnd), conditionMessage(dplyr_cnd))
+
+  # Rejected by the generic
+  expect_error(slice_tail(duckdb_tibble(!!!df), 2), "explicitly named")
+})
+
+test_that("slice_tail() raises the same error as dplyr if n can't be evaluated", {
+  df <- tibble(a = c(3L, NA, 1L, 1L, 2L), b = c("b", NA, "a", "a", "c"))
+
+  expect_same_cnd <- function(duck_cnd, dplyr_cnd) {
+    expect_s3_class(duck_cnd, "rlang_error")
+    expect_identical(class(duck_cnd), class(dplyr_cnd))
+    expect_identical(duck_cnd$message, dplyr_cnd$message)
+    expect_identical(class(duck_cnd$parent), class(dplyr_cnd$parent))
+    expect_identical(duck_cnd$parent$message, dplyr_cnd$parent$message)
+  }
+
+  expect_same_cnd(
+    rlang::catch_cnd(slice_tail(duckdb_tibble(!!!df), n = stop("boom"))),
+    rlang::catch_cnd(dplyr::slice_tail(df, n = stop("boom")))
+  )
+  expect_same_cnd(
+    rlang::catch_cnd(slice_tail(duckdb_tibble(!!!df), n = n())),
+    rlang::catch_cnd(dplyr::slice_tail(df, n = n()))
+  )
+  expect_same_cnd(
+    rlang::catch_cnd(slice_tail(duckdb_tibble(!!!df), n = undefined_variable)),
+    rlang::catch_cnd(dplyr::slice_tail(df, n = undefined_variable))
+  )
+
+  expect_error(
+    slice_tail(duckdb_tibble(!!!df, .prudence = "stingy"), n = stop("boom")),
+    "whole number"
+  )
+})
+
+test_that("slice_tail() evaluates n in the caller's environment", {
+  duck <- duckdb_tibble(a = 1:5, n = 5:1, .prudence = "stingy")
+
+  f <- function(data, size) {
+    offset <- 1
+    slice_tail(data, n = size + offset)
+  }
+
+  expect_identical(collect(f(duck, 2)), tibble(a = 3:5, n = 3:1))
+})
+
+test_that("slice_tail() agrees with dplyr without enforced output order where the order is defined", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = NA)
+
+  n_rows <- 10000L
+  df <- tibble(
+    id = seq_len(n_rows),
+    key = rep_len(c(3L, 1L, NA, 2L, 1L, 7L, 1L), n_rows),
+    chr = rep_len(c("b", "a", NA), n_rows)
+  )
+  duck <- duckdb_tibble(!!!df, .prudence = "stingy")
+
+  for (n in c(0, 1, 17, 2500, 20000)) {
+    expect_identical(
+      duck %>% slice_tail(n = !!n) %>% collect(),
+      df %>% dplyr::slice_tail(n = !!n)
+    )
+    expect_identical(
+      duck %>% filter(key == 1L) %>% slice_tail(n = !!n) %>% collect(),
+      df %>% dplyr::filter(key == 1L) %>% dplyr::slice_tail(n = !!n)
+    )
+    expect_identical(
+      duck %>%
+        mutate(twice = id * 2L) %>%
+        select(twice, chr) %>%
+        slice_tail(n = !!n) %>%
+        collect(),
+      df %>%
+        dplyr::mutate(twice = id * 2L) %>%
+        dplyr::select(twice, chr) %>%
+        dplyr::slice_tail(n = !!n)
+    )
+    # No ties
+    expect_identical(
+      duck %>% arrange(desc(id)) %>% slice_tail(n = !!n) %>% collect(),
+      df %>% dplyr::arrange(desc(id)) %>% dplyr::slice_tail(n = !!n)
+    )
+    expect_identical(
+      duck %>% arrange(key, chr, id) %>% slice_tail(n = !!n) %>% collect(),
+      df %>% dplyr::arrange(key, chr, id) %>% dplyr::slice_tail(n = !!n)
+    )
+  }
+})
+
+test_that("slice_tail() returns rows of the input without enforced output order after verbs that don't keep the order", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = NA)
+
+  n_rows <- 10000L
+  df <- tibble(
+    id = seq_len(n_rows),
+    key = rep_len(c(3L, 1L, NA, 2L, 1L, 7L, 1L), n_rows)
+  )
+  lookup <- tibble(key = c(1L, 2L, 3L, NA), value = c("a", "b", "c", NA))
+  duck <- duckdb_tibble(!!!df, .prudence = "stingy")
+  duck_lookup <- duckdb_tibble(!!!lookup, .prudence = "stingy")
+
+  # Only the number of rows and their membership in the input are guaranteed here
+  expect_tail_of <- function(out, full, n) {
+    expect_identical(names(out), names(full))
+    expect_identical(nrow(out), min(as.integer(n), nrow(full)))
+    expect_identical(anyDuplicated(out), 0L)
+    expect_identical(nrow(dplyr::anti_join(out, full, by = names(full))), 0L)
+  }
+
+  for (n in c(0, 1, 17, 2500, 20000)) {
+    expect_tail_of(
+      duck %>%
+        left_join(duck_lookup, by = "key") %>%
+        slice_tail(n = !!n) %>%
+        collect(),
+      df %>% dplyr::left_join(lookup, by = "key"),
+      n
+    )
+    expect_tail_of(
+      duck %>%
+        inner_join(duck_lookup, by = "key") %>%
+        slice_tail(n = !!n) %>%
+        collect(),
+      df %>% dplyr::inner_join(lookup, by = "key"),
+      n
+    )
+  }
+
+  for (n in c(0, 1, 3, 20)) {
+    expect_tail_of(
+      duck %>%
+        summarise(n = n(), .by = key) %>%
+        slice_tail(n = !!n) %>%
+        collect(),
+      df %>% dplyr::summarise(n = dplyr::n(), .by = key),
+      n
+    )
+  }
+
+  # All rows if `n` is at least the number of rows
+  expect_identical(
+    duck %>%
+      left_join(duck_lookup, by = "key") %>%
+      slice_tail(n = 20000) %>%
+      collect() %>%
+      dplyr::arrange(id),
+    df %>% dplyr::left_join(lookup, by = "key")
+  )
+})
+
+test_that("slice_tail() agrees with dplyr with enforced output order after verbs that don't keep the order", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
+
+  n_rows <- 10000L
+  df <- tibble(
+    id = seq_len(n_rows),
+    key = rep_len(c(3L, 1L, NA, 2L, 1L, 7L, 1L), n_rows)
+  )
+  lookup <- tibble(key = c(1L, 2L, 3L, NA), value = c("a", "b", "c", NA))
+  duck <- duckdb_tibble(!!!df, .prudence = "stingy")
+  duck_lookup <- duckdb_tibble(!!!lookup, .prudence = "stingy")
+
+  for (n in c(0, 1, 17, 2500, 20000)) {
+    expect_identical(
+      duck %>%
+        left_join(duck_lookup, by = "key") %>%
+        slice_tail(n = !!n) %>%
+        collect(),
+      df %>% dplyr::left_join(lookup, by = "key") %>% dplyr::slice_tail(n = !!n)
+    )
+    expect_identical(
+      duck %>%
+        inner_join(duck_lookup, by = "key") %>%
+        slice_tail(n = !!n) %>%
+        collect(),
+      df %>%
+        dplyr::inner_join(lookup, by = "key") %>%
+        dplyr::slice_tail(n = !!n)
+    )
+  }
+
+  for (n in c(0, 1, 3, 20)) {
+    expect_identical(
+      duck %>%
+        summarise(n = n(), .by = key) %>%
+        slice_tail(n = !!n) %>%
+        collect(),
+      df %>%
+        dplyr::summarise(n = dplyr::n(), .by = key) %>%
+        dplyr::slice_tail(n = !!n)
+    )
+  }
 })
 
 test_that("slice_tail() behaves like dplyr for grouped and rowwise input", {

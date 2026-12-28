@@ -6,7 +6,9 @@ slice_tail.duckplyr_df <- function(.data, ..., n, prop, by = NULL) {
     # Same default as in dplyr, only used if `prop` is missing too
     limit <- 1L
   } else {
-    limit <- n
+    # Evaluated without forcing `n`:
+    # if this fails, the fallback forces `n` and raises the same error as dplyr.
+    limit <- tryCatch(eval_tidy(enquo(n)), error = function(e) NULL)
   }
 
   limit_number <- is.numeric(limit) && (length(limit) == 1) && !is.na(limit)
@@ -20,7 +22,8 @@ slice_tail.duckplyr_df <- function(.data, ..., n, prop, by = NULL) {
     #' - if `by` or `prop` is provided,
     #' - with a negative `n`,
     #' - if `n` is not a whole number that fits into an integer,
-    #' - if arguments are passed in `...`.
+    #' - if arguments are passed in `...`,
+    #' - if the input has a column named `___row_number`.
     #'
     #' These features fall back to [slice_tail()], see `vignette("fallback")` for details.
     "{.code slice_tail(by = ...)} not supported" = !missing(by),
