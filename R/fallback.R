@@ -5,10 +5,10 @@
 #' To achieve this, only a carefully selected subset of \pkg{dplyr}'s operations, R functions, and R data types are implemented.
 #' Whenever a request cannot be handled by DuckDB,
 #' \pkg{duckplyr} falls back to \pkg{dplyr}.
-#' See `vignette("fallback"`)` for details.
+#' See `vignette("fallback")` for details.
 #'
 #' To assist future development, the fallback situations can be logged to the console or to a local file and uploaded for analysis.
-#' By default, \pkg{duckplyr} will not log or upload anything.
+#' By default, \pkg{duckplyr} logs fallback situations to a local file and uploads nothing.
 #' The functions and environment variables on this page control the process.
 #'
 #' @details
