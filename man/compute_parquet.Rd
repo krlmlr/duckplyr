@@ -2,19 +2,25 @@
 % Please edit documentation in R/compute_parquet.R
 \name{compute_parquet}
 \alias{compute_parquet}
+\alias{compute_parquet.duckplyr_df}
+\alias{compute_parquet.data.frame}
 \title{Compute results to a Parquet file}
 \usage{
-compute_parquet(x, path, ..., prudence = NULL, options = NULL)
+compute_parquet(x, path, ...)
+
+\method{compute_parquet}{duckplyr_df}(x, path, ..., prudence = NULL, options = NULL)
+
+\method{compute_parquet}{data.frame}(x, path, ..., prudence = NULL, options = NULL)
 }
 \arguments{
-\item{x}{A duckplyr frame.}
+\item{x}{A data frame or lazy data frame.}
 
 \item{path}{The path of the Parquet file to create.}
 
-\item{...}{These dots are for future extensions and must be empty.}
+\item{...}{Additional arguments passed to methods.}
 
-\item{prudence}{Memory protection, controls if DuckDB may convert
-intermediate results in DuckDB-managed memory to data frames in R memory.
+\item{prudence}{Memory protection,
+controls if DuckDB may convert intermediate results in DuckDB-managed memory to data frames in R memory.
 \itemize{
 \item \code{"lavish"}: regardless of size,
 \item \code{"stingy"}: never,
@@ -23,23 +29,20 @@ intermediate results in DuckDB-managed memory to data frames in R memory.
 
 The default is to inherit from the input.
 This argument is provided here only for convenience.
-The same effect can be achieved by forwarding the output to \code{\link[=as_duckdb_tibble]{as_duckdb_tibble()}}
-with the desired prudence.
+The same effect can be achieved by forwarding the output to \code{\link[=as_duckdb_tibble]{as_duckdb_tibble()}} with the desired prudence.
 See \code{vignette("prudence")} for more information.}
 
 \item{options}{A list of additional options to pass to create the Parquet file,
-see \url{https://duckdb.org/docs/sql/statements/copy.html#parquet-options}
-for details.}
+see \url{https://duckdb.org/docs/sql/statements/copy.html#parquet-options} for details.}
 }
 \value{
-A duckplyr frame.
+A data frame (the class may vary based on the input).
 }
 \description{
-For a duckplyr frame, this function executes the query
-and stores the results in a Parquet file,
-without converting it to an R data frame.
+This is a generic function that executes a query
+and stores the results in a Parquet file.
+For a duckplyr frame, the materialization occurs outside of R.
 The result is a duckplyr frame that can be used with subsequent dplyr verbs.
-This function can also be used as a Parquet writer for regular data frames.
 }
 \examples{
 library(duckplyr)
@@ -50,5 +53,5 @@ df <- compute_parquet(df, path)
 explain(df)
 }
 \seealso{
-\code{\link[=compute_csv]{compute_csv()}}, \code{\link[=compute.duckplyr_df]{compute.duckplyr_df()}}, \code{\link[dplyr:compute]{dplyr::collect()}}
+\code{\link[=compute_csv]{compute_csv()}}, \code{\link[=compute.duckplyr_df]{compute.duckplyr_df()}}, \code{\link[dplyr:collect]{dplyr::collect()}}
 }
