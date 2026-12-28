@@ -38,25 +38,30 @@ rel_translate_if_else <- function(
     if (!is.null(args$missing)) "missing"
   )]
 
-  infos <- map(args, if_else_info, data = data, env = env)
+  # Translating first lets a nested `if_else()` hand over what it knows,
+  # which keeps the work linear in the nesting depth.
+  out <- map(args, do_translate, in_window = in_window)
+  infos <- map2(args, out, function(arg, translated) {
+    attr(translated, "if_else_info") %||% if_else_info(arg, data, env)
+  })
   condition <- infos$condition
   branches <- infos[-1]
 
-  if (!(condition$type %in% c("logical", "unspecified", "opaque"))) {
+  if (!(condition$type %in% c("logical", "unspecified", "passthrough"))) {
     cli::cli_abort(
       "Can't translate {.fun if_else} if {.arg condition} is not known to be logical.",
       call = call
     )
   }
 
-  type <- if_else_combine(branches)$type
-  if (type == "mismatch") {
+  combined <- if_else_combine(branches)
+  if (combined$type == "mismatch") {
     cli::cli_abort(
       "Can't translate {.fun if_else} for factors with different levels or mixed with other types.",
       call = call
     )
   }
-  if (type == "unspecified") {
+  if (combined$type == "unspecified") {
     cli::cli_abort(
       "Can't translate {.fun if_else} if all values are {.code NA}.",
       call = call
@@ -71,22 +76,34 @@ rel_translate_if_else <- function(
     )
   }
 
-  out <- map(args, do_translate, in_window = in_window)
-
   # A string literal would be cast to the type of the other values,
   # an explicit type makes DuckDB reject the combination like dplyr does.
   for (name in names(branches)) {
-    literal <- !inherits(out[[name]], "relational_relexpr_reference")
-    if (branches[[name]]$type == "character" && literal) {
+    if (if_else_is_string_literal(out[[name]])) {
       out[[name]] <- relexpr_function("___if_else_chr", list(out[[name]]))
     }
   }
 
   if (is.null(out$missing)) {
-    relexpr_function("if_else", out, order_bys = list())
+    fun <- relexpr_function("if_else", out, order_bys = list())
   } else {
-    relexpr_function("___if_else_missing", out, order_bys = list())
+    fun <- relexpr_function("___if_else_missing", out, order_bys = list())
   }
+
+  combined$scalar <- condition$scalar
+  attr(fun, "if_else_info") <- combined
+  fun
+}
+
+# A string constant, also inside `suppressWarnings()` which is a transparent macro
+if_else_is_string_literal <- function(x) {
+  if (inherits(x, "relational_relexpr_constant")) {
+    return(is.character(x$val))
+  }
+  inherits(x, "relational_relexpr_function") &&
+    identical(x$name, "suppressWarnings") &&
+    length(x$args) == 1 &&
+    if_else_is_string_literal(x$args[[1]])
 }
 
 # Describes what is known about an expression without translating it:
@@ -94,7 +111,8 @@ rel_translate_if_else <- function(
 # - `type`: `"logical"`, `"character"`, `"factor"` (with `levels`),
 #   `"unspecified"` (a bare `NA`), `"other"` (known to be none of the above),
 #   `"mismatch"` (DuckDB and dplyr disagree on the type),
-#   or `"opaque"` (unknown).
+#   `"passthrough"` (a `dd$` call, only DuckDB knows),
+#   or `"opaque"` (unknown, not accepted as a condition).
 # - `scalar`: `TRUE` if dplyr computes a value of size one,
 #   `FALSE` for one value per row, `NA` if unknown.
 #
@@ -102,6 +120,7 @@ rel_translate_if_else <- function(
 # the translation of everything else fails later.
 if_else_info <- function(expr, data, env) {
   opaque <- list(type = "opaque", scalar = NA)
+  passthrough <- list(type = "passthrough", scalar = NA)
 
   if (typeof(expr) == "symbol") {
     name <- as.character(expr)
@@ -119,9 +138,13 @@ if_else_info <- function(expr, data, env) {
   fun <- expr[[1]]
   if (is.call(fun) && identical(fun[[1]], quote(`::`))) {
     if (identical(fun[[2]], quote(dd))) {
-      return(opaque)
+      return(passthrough)
     }
     fun <- fun[[3]]
+  } else if (is.call(fun) && identical(fun[[1]], quote(`$`))) {
+    if (identical(fun[[2]], quote(dd))) {
+      return(passthrough)
+    }
   }
   if (!is.symbol(fun)) {
     return(opaque)
@@ -243,6 +266,9 @@ if_else_value_info <- function(x, scalar) {
   # must not materialize a column of a duckplyr frame
   if (is.null(x)) {
     type <- "opaque"
+  } else if (is.factor(x) && scalar) {
+    # A factor constant is passed to DuckDB as a string
+    type <- "mismatch"
   } else if (is.factor(x)) {
     return(list(
       type = "factor",
@@ -292,6 +318,8 @@ if_else_combine <- function(infos) {
     }
   } else if ("opaque" %in% types) {
     type <- "opaque"
+  } else if ("passthrough" %in% types) {
+    type <- "passthrough"
   } else if (all(types == "logical")) {
     type <- "logical"
   } else if (all(types == "character")) {

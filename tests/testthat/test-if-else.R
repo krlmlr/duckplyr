@@ -1,12 +1,14 @@
 # Compares `mutate(z = expr)` on a stingy duckplyr frame with dplyr on a tibble,
 # defined inside each test so that every block runs on its own.
+# The expected values call the dplyr methods for data frames directly:
+# attaching duckplyr overwrites them, also for plain tibbles.
 
 test_that("if_else() with named arguments matches dplyr", {
   expect_if_else_equal <- function(df, ...) {
     duck <- duckdb_tibble(!!!df, .prudence = "stingy")
     expect_identical(
       as_tibble(collect(mutate(duck, ...))),
-      mutate(df, ...)
+      dplyr:::mutate.data.frame(df, ...)
     )
   }
   df <- tibble(x = c(1L, 2L, NA, 4L), y = c(1.5, NA, 3.5, 4.5))
@@ -35,7 +37,7 @@ test_that("if_else() matches dplyr for values of various types", {
     duck <- duckdb_tibble(!!!df, .prudence = "stingy")
     expect_identical(
       as_tibble(collect(mutate(duck, ...))),
-      mutate(df, ...)
+      dplyr:::mutate.data.frame(df, ...)
     )
   }
   df <- tibble(
@@ -95,7 +97,7 @@ test_that("if_else() matches dplyr for various conditions", {
     duck <- duckdb_tibble(!!!df, .prudence = "stingy")
     expect_identical(
       as_tibble(collect(mutate(duck, ...))),
-      mutate(df, ...)
+      dplyr:::mutate.data.frame(df, ...)
     )
   }
   df <- tibble(
@@ -141,7 +143,7 @@ test_that("if_else(missing = ) matches dplyr", {
     duck <- duckdb_tibble(!!!df, .prudence = "stingy")
     expect_identical(
       as_tibble(collect(mutate(duck, ...))),
-      mutate(df, ...)
+      dplyr:::mutate.data.frame(df, ...)
     )
   }
   df <- tibble(
@@ -203,7 +205,7 @@ test_that("if_else() matches dplyr in summarise() and filter()", {
           collect() |>
           as_tibble(),
         data |>
-          summarise(
+          dplyr:::summarise.data.frame(
             a = if_else(n() > 2L, "big", "small"),
             b = if_else(mean(x) > 3, mean(x) * 2, 0, missing = -1),
             c = mean(if_else(l, x, 0)),
@@ -225,30 +227,30 @@ test_that("if_else() matches dplyr in summarise() and filter()", {
         collect() |>
         as_tibble(),
       data |>
-        summarise(
+        dplyr:::summarise.data.frame(
           a = if_else(n() > 2L, "big", "small"),
           b = if_else(mean(x) > 3, mean(x) * 2, 0, missing = -1),
           c = mean(if_else(l, x, 0)),
           d = mean(if_else(l, x, 0, missing = 10), na.rm = TRUE),
           .by = g
         ) |>
-        arrange(g)
+        dplyr:::arrange.data.frame(g)
     )
 
     expect_identical(
       as_tibble(collect(filter(duck, if_else(l, x > 1, FALSE)))),
-      filter(data, if_else(l, x > 1, FALSE))
+      dplyr:::filter.data.frame(data, if_else(l, x > 1, FALSE))
     )
     expect_identical(
       as_tibble(collect(filter(
         duck,
         if_else(l, x > 4, i < 3L, missing = TRUE)
       ))),
-      filter(data, if_else(l, x > 4, i < 3L, missing = TRUE))
+      dplyr:::filter.data.frame(data, if_else(l, x > 4, i < 3L, missing = TRUE))
     )
     expect_identical(
       as_tibble(collect(filter(duck, if_else(is.na(l), "m", "n") == "m"))),
-      filter(data, if_else(is.na(l), "m", "n") == "m")
+      dplyr:::filter.data.frame(data, if_else(is.na(l), "m", "n") == "m")
     )
   }
 })
@@ -270,7 +272,7 @@ test_that("if_else() falls back where DuckDB is more lenient than dplyr", {
 
   # dplyr fails
   expect_fallback_error <- function(...) {
-    expect_error(mutate(df, ...))
+    expect_error(dplyr:::mutate.data.frame(df, ...))
     expect_error(mutate(stingy, ...), "stingy")
     expect_error(collect(mutate(lavish, ...)))
   }
@@ -315,7 +317,10 @@ test_that("if_else() falls back where DuckDB is more lenient than dplyr", {
   # dplyr succeeds
   expect_fallback_equal <- function(...) {
     expect_error(mutate(stingy, ...), "stingy")
-    expect_identical(as_tibble(collect(mutate(lavish, ...))), mutate(df, ...))
+    expect_identical(
+      as_tibble(collect(mutate(lavish, ...))),
+      dplyr:::mutate.data.frame(df, ...)
+    )
   }
   # Factors with different levels
   expect_fallback_equal(z = if_else(l, f, f2))
@@ -323,6 +328,17 @@ test_that("if_else() falls back where DuckDB is more lenient than dplyr", {
   expect_fallback_equal(z = if_else(l, first(f), last(f2)))
   expect_fallback_equal(z = if_else(l, f, f, missing = f2))
   expect_fallback_equal(z = if_else(l, f, coalesce(f2, f)))
+  # A factor constant is passed to DuckDB as a string
+  fab <- factor("a", levels = c("a", "b"))
+  fna <- factor(NA, levels = c("a", "b"))
+  expect_fallback_equal(z = if_else(l, f, fab))
+  expect_fallback_equal(z = if_else(l, fab, fab))
+  expect_fallback_equal(z = if_else(l, f, fna))
+  expect_fallback_equal(z = if_else(l, f, f, missing = fab))
+  expect_fallback_equal(z = if_else(l, f, f, missing = .env$fab))
+  expect_fallback_equal(z = if_else(l, coalesce(f, fab), f))
+  expect_fallback_equal(z = if_else(l, first(f), fab))
+  expect_fallback_equal(z = if_else(l, fab, "x"))
   # All values are `NA`
   expect_fallback_equal(z = if_else(l, NA, NA))
   expect_fallback_equal(z = if_else(l, NA, lag(NA)))
@@ -330,4 +346,62 @@ test_that("if_else() falls back where DuckDB is more lenient than dplyr", {
   # Unsupported arguments
   expect_fallback_equal(z = if_else(l, 1, 2, ptype = integer()))
   expect_fallback_equal(z = if_else(l, 1, 2, missing = 3, ptype = integer()))
+})
+
+test_that("deeply nested if_else() is translated", {
+  df <- tibble(i = c(1L, 50L, 100L, 101L, NA))
+  duck <- duckdb_tibble(!!!df, .prudence = "stingy")
+
+  chr <- "other"
+  num <- 0
+  for (k in 100:1) {
+    chr <- expr(if_else(i == !!k, !!as.character(k), !!chr))
+    num <- expr(if_else(i == !!k, !!(k + 0.5), !!num, missing = -1))
+  }
+
+  expect_identical(
+    as_tibble(collect(mutate(duck, chr = !!chr, num = !!num))),
+    dplyr:::mutate.data.frame(df, chr = !!chr, num = !!num)
+  )
+})
+
+test_that("if_else_info() knows all functions that can be translated", {
+  # A function that is unknown here is not accepted as `condition`,
+  # add it to `if_else_info()` when adding it to `rel_find_packages()`.
+  names <- names(as.list(body(rel_find_packages)[[2]]))
+  names <- setdiff(names, c("", "desc"))
+  expect_gt(length(names), 40)
+
+  data <- tibble(a = TRUE)
+  for (name in names) {
+    call <- switch(
+      name,
+      "$" = quote(.data$a),
+      "n" = quote(n()),
+      call2(name, quote(a))
+    )
+    expect_false(
+      if_else_info(call, data, baseenv())$type %in% c("opaque", "passthrough"),
+      label = paste0("if_else_info() does not know ", name, "()")
+    )
+  }
+
+  expect_identical(
+    if_else_info(quote(unknown(a)), data, baseenv())$type,
+    "opaque"
+  )
+  expect_identical(
+    if_else_info(quote(dd$f(a)), data, baseenv())$type,
+    "passthrough"
+  )
+  expect_identical(
+    if_else_info(quote(dd::f(a)), data, baseenv())$type,
+    "passthrough"
+  )
+
+  duck <- duckdb_tibble(s = c("a", "b"), .prudence = "stingy")
+  expect_identical(
+    collect(mutate(duck, z = if_else(dd$regexp_matches(s, "a"), 1, 2)))$z,
+    c(1, 2)
+  )
 })
