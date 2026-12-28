@@ -184,9 +184,10 @@ rel_find_call_candidates <- function(fun, call = caller_env()) {
     name <- name[[3]]
 
     if (identical(my_pkg, "dd") || identical(my_pkg, ".sql")) {
-      # Check performed by DuckDB
+      # Check performed by DuckDB.
+      # The prefix is returned as is, `.sql` is vetted in rel_translate_lang().
       return(list(
-        packages = "dd",
+        packages = my_pkg,
         name = name,
         check = FALSE
       ))
@@ -276,6 +277,20 @@ rel_translate_lang <- function(
   pkg_name <- rel_find_call(expr[[1]], env, call = call)
   pkg <- pkg_name[[1]]
   name <- pkg_name[[2]]
+
+  # `.sql$fun()` is a passthrough only if `.sql` is dbplyr's pronoun (`NULL`) or undefined.
+  # With a column or a user object of that name, dplyr calls the user's function instead.
+  if (pkg == ".sql") {
+    if (
+      ".sql" %in% names(data) || !is.null(get0(".sql", env, inherits = TRUE))
+    ) {
+      cli::cli_abort(
+        "Can't translate {.code .sql${name}()} if an object {.code .sql} is defined.",
+        call = call
+      )
+    }
+    pkg <- "dd"
+  }
 
   # Special case: passthrough to DuckDB
   if (pkg == "dd") {
