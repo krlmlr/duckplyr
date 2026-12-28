@@ -105,7 +105,7 @@ duckdb_rel_from_df <- function(df, call = caller_env()) {
 # and keeps duckdb's error in a field, which the fallback log uses.
 # A verb that falls back to dplyr comes here and discards the error,
 # and R formats the message of every error that is signalled:
-# everything here, cnd_header() and cnd_body() must stay cheap.
+# everything here and cnd_body() must stay cheap.
 # For the same reason duckdb's error is not the parent,
 # formatting a parent costs as much as the conversion itself.
 abort_rel_from_df <- function(cnd, con, df, call) {
@@ -123,19 +123,48 @@ abort_rel_from_df <- function(cnd, con, df, call) {
 
   cols <- unclass(df)
   tzone <- con@convert_opts$timezone_out
-  reasons <- map(cols, rel_from_df_refusal, tzone = tzone)
-  refused <- !map_lgl(reasons, is.null)
-  if (!any(refused)) {
+
+  # A plain loop: this also runs for every verb that falls back to dplyr
+  reasons <- rep(NA_character_, length(cols))
+  for (i in seq_along(cols)) {
+    col <- cols[[i]]
+    # Fast exit, most columns are bare vectors.
+    # is.object() first: attributes() is slow for a column that has some.
+    if (!is.object(col) && is.null(attributes(col))) {
+      next
+    }
+    reason <- rel_from_df_refusal(col, tzone)
+    if (!is.null(reason)) {
+      reasons[[i]] <- reason
+    }
+  }
+  refused <- which(!is.na(reasons))
+  if (length(refused) == 0) {
     return()
+  }
+
+  # duckdb names the first column it refuses.
+  # If that is not the first one found here, the copy of its rules is out of date,
+  # and the list would blame the wrong columns.
+  first <- paste0("`", names(cols)[[refused[[1]]]], "`")
+  if (!grepl(first, message, fixed = TRUE)) {
+    return()
+  }
+
+  header <- if (length(refused) == 1) {
+    "Can't convert this column to relational:"
+  } else {
+    "Can't convert these columns to relational:"
   }
 
   # Not abort(): it takes a second backtrace.
   # The backtrace of duckdb's error starts in duckdb and contains ours.
   cnd_signal(error_cnd(
     class = "duckplyr_error_rel_from_df",
+    message = header,
     cols = names(cols)[refused],
-    classes = map(cols[refused], attr, "class", exact = TRUE),
-    reasons = unlist(reasons[refused], use.names = FALSE),
+    classes = lapply(cols[refused], oldClass),
+    reasons = reasons[refused],
     duckdb_error = cnd,
     call = call,
     trace = cnd$trace
@@ -145,9 +174,45 @@ abort_rel_from_df <- function(cnd, con, df, call) {
 # Why duckdb refuses a column in strict mode, or NULL if it takes it.
 # A copy of the rules in check_column_validity() in duckdb, src/relational.cpp,
 # needed to name all refused columns without asking duckdb again column by column.
-# The test "rel_from_df_refusal() agrees with duckdb" compares it with duckdb.
+# The tests "rel_from_df_refusal() agrees with duckdb" compare it with duckdb.
 rel_from_df_refusal <- function(col, tzone) {
-  class <- attr(col, "class", exact = TRUE)
+  # oldClass() is the class attribute, and much faster than attr()
+  class <- oldClass(col)
+  # Checked first, by far the most frequent case
+  if (identical(class, c("ordered", "factor"))) {
+    return("an ordered factor")
+  }
+  # duckdb compares the values of the attributes and ignores their names
+  if (!is.null(names(class))) {
+    class <- as.vector(class)
+  }
+
+  class_ok <- is.null(class)
+  if (length(class) == 1) {
+    class_ok <- class %in% c("Date", "difftime", "factor", "data.frame")
+  } else if (length(class) == 2) {
+    if (class[[1]] == "hms" && class[[2]] == "difftime") {
+      class_ok <- TRUE
+    } else if (class[[1]] == "POSIXct" && class[[2]] == "POSIXt") {
+      col_tzone <- attr(col, "tzone", exact = TRUE)
+      if (is.null(col_tzone)) {
+        class_ok <- (tzone == "")
+      } else {
+        class_ok <- is.character(col_tzone) &&
+          length(col_tzone) == 1 &&
+          identical(as.vector(col_tzone), tzone)
+      }
+      if (!class_ok) {
+        return(paste0("not in the time zone \"", tzone, "\""))
+      }
+    }
+  }
+
+  if (!class_ok) {
+    # Also for a classed column with names, such as POSIXlt:
+    # duckdb refuses it for the names, but they are part of the class
+    return("of an unsupported class")
+  }
 
   if (!is.null(attr(col, "names", exact = TRUE)) && !is.data.frame(col)) {
     return("a named vector")
@@ -158,61 +223,35 @@ rel_from_df_refusal <- function(col, tzone) {
   if (!is.null(attr(col, "dim", exact = TRUE))) {
     return("a matrix or an array")
   }
-  if (is.null(class)) {
-    # Other types fail later in duckdb, with another error
-    return(NULL)
-  }
-  if (identical(class, c("POSIXct", "POSIXt"))) {
-    col_tzone <- attr(col, "tzone", exact = TRUE) %||% ""
-    if (identical(col_tzone, tzone)) {
-      return(NULL)
-    }
-    return(paste0("not in the time zone \"", tzone, "\""))
-  }
 
-  accepted <- list(
-    "Date",
-    "difftime",
-    "factor",
-    "data.frame",
-    c("hms", "difftime")
-  )
-  for (ok in accepted) {
-    if (identical(class, ok)) {
-      return(NULL)
-    }
-  }
-
-  if (identical(class, c("ordered", "factor"))) {
-    return("an ordered factor")
-  }
-  "of an unsupported class"
-}
-
-#' @export
-cnd_header.duckplyr_error_rel_from_df <- function(cnd, ...) {
-  if (length(cnd$cols) == 1) {
-    "Can't convert this column to relational:"
-  } else {
-    "Can't convert these columns to relational:"
-  }
+  NULL
 }
 
 #' @export
 cnd_body.duckplyr_error_rel_from_df <- function(cnd, ...) {
+  # Only the first few are formatted, there can be thousands
+  max <- 5
+  n <- length(cnd$cols)
+  shown <- seq_len(min(n, max))
+
   # No cli markup: column and class names are arbitrary text
-  classes <- map_chr(cnd$classes, function(class) {
+  classes <- map_chr(cnd$classes[shown], function(class) {
     if (is.null(class)) "" else paste0(" <", paste(class, collapse = "/"), ">")
   })
-  bullets <- paste0("`", cnd$cols, "`", classes, ", ", cnd$reasons)
+  bullets <- paste0(
+    "`",
+    cnd$cols[shown],
+    "`",
+    classes,
+    ", ",
+    cnd$reasons[shown]
+  )
 
   # Not format_error_bullets(), which costs a fifth of a verb that falls back
   bullets <- paste0(cli::symbol$cross, " ", bullets)
 
-  max <- 5
-  if (length(bullets) > max) {
-    more <- paste0("... and ", length(bullets) - max, " more")
-    bullets <- c(bullets[seq_len(max)], more)
+  if (n > max) {
+    bullets <- c(bullets, paste0("... and ", n - max, " more"))
   }
 
   if ("an ordered factor" %in% cnd$reasons) {

@@ -28,7 +28,7 @@
       x `c`, a named vector
       x `d{e}` <vctrs_vctr>, of an unsupported class
       x `f` <POSIXct/POSIXt>, not in the time zone "UTC"
-      x `g` <POSIXlt/POSIXt>, a named vector
+      x `g` <POSIXlt/POSIXt>, of an unsupported class
       ... and 1 more
       i `factor(x, ordered = FALSE)` keeps the levels and their order.
 
@@ -54,6 +54,23 @@
     Condition
       Error in `duckdb_rel_from_df()`:
       ! rel_from_df: Can't convert empty data frame to relational.
+
+# duckdb_rel_from_df() gives a reason that fits the class
+
+    Code
+      tzone <- get_default_duckdb_connection()@convert_opts$timezone_out
+      map_chr(cols, rel_from_df_refusal, tzone = tzone)
+    Output
+                             ordered                          named 
+                 "an ordered factor"               "a named vector" 
+                          named_date                     named_list 
+                    "a named vector"               "a named vector" 
+                             posixlt                           rcrd 
+           "of an unsupported class"      "of an unsupported class" 
+                              matrix                        posixct 
+              "a matrix or an array" "not in the time zone \"UTC\"" 
+                             classed 
+           "of an unsupported class" 
 
 # rel_aggregate()
 

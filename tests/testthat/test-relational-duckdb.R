@@ -102,6 +102,12 @@ test_that("duckdb_rel_from_df() signals a classed error with fields", {
   expect_identical(cnd$cols, c("b", "c"))
   expect_identical(cnd$classes, list(b = c("ordered", "factor"), c = NULL))
   expect_identical(cnd$reasons, c("an ordered factor", "a named vector"))
+  # Code that catches the error reads the field or calls conditionMessage()
+  expect_identical(cnd$message, "Can't convert these columns to relational:")
+  expect_match(
+    conditionMessage(cnd),
+    "Can't convert these columns to relational:\n.*`b` <ordered/factor>, an ordered factor\n.*`c`, a named vector\n"
+  )
   expect_identical(
     conditionMessage(cnd$duckdb_error),
     "Can't convert column `b` to relational."
@@ -150,9 +156,70 @@ test_that("duckdb_rel_from_df() passes on the error of a closed connection", {
   expect_match(conditionMessage(cnd), "Invalid connection", fixed = TRUE)
 })
 
+test_that("duckdb_rel_from_df() does not blame columns duckdb accepts", {
+  # duckdb ignores the names of the class and tzone attributes
+  df <- vctrs::new_data_frame(list(
+    a = structure(
+      c(1, 2),
+      class = c("POSIXct", "POSIXt"),
+      tzone = c(u = "UTC")
+    ),
+    b = structure(1:2, class = c(u = "Date")),
+    c = ordered(c("x", "y"))
+  ))
+
+  cnd <- expect_error(
+    as_duckdb_tibble(df),
+    class = "duckplyr_error_rel_from_df"
+  )
+  expect_identical(cnd$cols, "c")
+
+  expect_no_error(as_duckdb_tibble(df[c("a", "b")]))
+})
+
+test_that("duckdb_rel_from_df() passes on duckdb's error if the columns differ", {
+  # As if duckdb had relaxed a rule that rel_from_df_refusal() still has:
+  # the first column found here is not the one duckdb names
+  local_mocked_bindings(
+    rel_from_df_refusal = function(col, tzone) "of an unsupported class"
+  )
+
+  df <- data.frame(a = as.Date("2024-03-08"), b = ordered("x"))
+
+  cnd <- expect_error(duckdb_rel_from_df(df))
+  expect_false(inherits(cnd, "duckplyr_error_rel_from_df"))
+  expect_identical(
+    conditionMessage(cnd),
+    "Can't convert column `b` to relational."
+  )
+})
+
+test_that("duckdb_rel_from_df() gives a reason that fits the class", {
+  cols <- list(
+    ordered = ordered("a"),
+    named = c(u = 1),
+    named_date = structure(c(u = 1), class = "Date"),
+    named_list = list(u = 1),
+    posixlt = as.POSIXlt(as.POSIXct(1, tz = "UTC")),
+    rcrd = vctrs::new_rcrd(list(u = 1)),
+    matrix = matrix(1),
+    posixct = as.POSIXct(1, tz = "Europe/Zurich"),
+    classed = structure(1, class = "foo")
+  )
+
+  expect_snapshot({
+    tzone <- get_default_duckdb_connection()@convert_opts$timezone_out
+    map_chr(cols, rel_from_df_refusal, tzone = tzone)
+  })
+})
+
 test_that("rel_from_df_refusal() agrees with duckdb", {
   con <- get_default_duckdb_connection()
   tzone <- con@convert_opts$timezone_out
+
+  posixct <- function(...) {
+    structure(1, class = c("POSIXct", "POSIXt"), ...)
+  }
 
   cols <- list(
     lgl = TRUE,
@@ -162,25 +229,55 @@ test_that("rel_from_df_refusal() agrees with duckdb", {
     lst = list(1),
     fct = factor("a"),
     ord = ordered("a"),
+    ord_only = structure(1L, levels = "a", class = "ordered"),
+    ord_reversed = structure(1L, levels = "a", class = c("factor", "ordered")),
     date = as.Date("2024-03-08"),
     difftime = as.difftime(1, units = "secs"),
     hms = hms::hms(1),
     posixct_utc = as.POSIXct(1, tz = "UTC"),
     posixct_local = as.POSIXct(1),
     posixct_other = as.POSIXct(1, tz = "Europe/Zurich"),
+    posixct_gmt = as.POSIXct(1, tz = "GMT"),
+    posixct_etc = as.POSIXct(1, tz = "Etc/UTC"),
+    posixct_null = posixct(),
+    posixct_empty = posixct(tzone = ""),
+    posixct_three = posixct(tzone = c("Europe/Zurich", "CET", "CEST")),
+    posixct_na = posixct(tzone = NA_character_),
+    posixct_number = posixct(tzone = 1),
+    posixct_named = posixct(tzone = c(u = "UTC")),
+    posixct_reversed = structure(
+      1,
+      class = c("POSIXt", "POSIXct"),
+      tzone = "UTC"
+    ),
     posixlt = as.POSIXlt(as.POSIXct(1, tz = "UTC")),
     df = data.frame(u = 1),
     tbl = tibble(u = 1),
+    data_table = structure(
+      list(u = 1),
+      class = c("data.table", "data.frame"),
+      row.names = c(NA, -1L)
+    ),
     asis = I(1),
     classed = structure(1, class = "foo"),
     classed_two = structure(1, class = c("foo", "difftime")),
+    class_named = structure(1L, class = c(u = "Date")),
     vctr = vctrs::new_vctr(1),
+    rcrd = vctrs::new_rcrd(list(u = 1)),
     list_of = vctrs::list_of(1),
+    labelled = structure(
+      1L,
+      labels = c(u = 1L),
+      class = c("haven_labelled", "vctrs_vctr", "integer")
+    ),
     version = numeric_version("1"),
     named = c(u = 1),
     named_fct = set_names(factor("a"), "u"),
+    named_date = structure(c(u = 1), class = "Date"),
+    named_list = list(u = 1),
     matrix = matrix(1),
     array = array(1, c(1, 1, 1)),
+    array_1d = array(1, 1),
     attr = structure(1, label = "u")
   )
 
@@ -206,12 +303,55 @@ test_that("rel_from_df_refusal() agrees with duckdb", {
   expect_false(all(refused))
 })
 
+test_that("rel_from_df_refusal() agrees with duckdb for integer64", {
+  skip_if_not_installed("bit64")
+
+  con <- get_default_duckdb_connection()
+  col <- bit64::as.integer64(1)
+  df <- vctrs::new_data_frame(list(x = col))
+
+  expect_error(
+    duckdb$rel_from_df(con, df),
+    "^Can't convert .* to relational[.]"
+  )
+  expect_false(is.null(rel_from_df_refusal(col, "UTC")))
+})
+
+test_that("rel_from_df_refusal() agrees with duckdb for blob", {
+  skip_if_not_installed("blob")
+
+  con <- get_default_duckdb_connection()
+  col <- blob::blob(as.raw(1))
+  df <- vctrs::new_data_frame(list(x = col))
+
+  expect_error(
+    duckdb$rel_from_df(con, df),
+    "^Can't convert .* to relational[.]"
+  )
+  expect_false(is.null(rel_from_df_refusal(col, "UTC")))
+})
+
+test_that("rel_from_df_refusal() agrees with duckdb for S4", {
+  # Not setClass(), which would leave a class definition behind
+  col <- asS4(1)
+  con <- get_default_duckdb_connection()
+  df <- vctrs::new_data_frame(list(x = col))
+
+  expect_error(
+    duckdb$rel_from_df(con, df),
+    "^Can't convert .* to relational[.]"
+  )
+  expect_false(is.null(rel_from_df_refusal(col, "UTC")))
+})
+
 test_that("the fallback log has duckdb's error for a refused column", {
   dir <- withr::local_tempdir()
   withr::local_envvar(c(
     "DUCKPLYR_FALLBACK_COLLECT" = "1",
     "DUCKPLYR_FALLBACK_AUTOUPLOAD" = "0",
-    "DUCKPLYR_FALLBACK_LOG_DIR" = dir
+    "DUCKPLYR_FALLBACK_LOG_DIR" = dir,
+    # The verbs below must fall back to dplyr
+    "DUCKPLYR_FORCE" = ""
   ))
   withr::local_options(cli.width = 40)
 
