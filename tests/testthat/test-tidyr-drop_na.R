@@ -199,3 +199,63 @@ test_that("drop_na() on grouped or rowwise input is handled by tidyr", {
     tidyr::drop_na(rowwise(df, g))
   )
 })
+
+test_that("drop_na() falls back for list, difftime and struct columns that are inspected", {
+  skip_if_not_installed("tidyr")
+
+  df <- tibble(
+    x = c(1L, NA, 3L),
+    lst = list(1, NULL, 3),
+    dur = as.difftime(c(1, NA, 3), units = "secs")
+  )
+
+  stingy <- duckdb_tibble(!!!df, .prudence = "stingy")
+  expect_error(tidyr::drop_na(stingy), "only implemented for bare")
+  expect_error(tidyr::drop_na(stingy, lst), "only implemented for bare")
+  expect_error(tidyr::drop_na(stingy, dur), "only implemented for bare")
+  expect_identical(collect(tidyr::drop_na(stingy, x)), tidyr::drop_na(df, x))
+
+  lavish <- duckdb_tibble(!!!df, .prudence = "lavish")
+  expect_identical(as_tibble(tidyr::drop_na(lavish)), tidyr::drop_na(df))
+  expect_identical(
+    as_tibble(tidyr::drop_na(lavish, lst)),
+    tidyr::drop_na(df, lst)
+  )
+  expect_identical(
+    as_tibble(tidyr::drop_na(lavish, dur)),
+    tidyr::drop_na(df, dur)
+  )
+
+  struct <- read_sql_duckdb(
+    "SELECT * FROM (VALUES (1, {'a': 1}), (NULL, {'a': 2}), (3, NULL)) t(x, s)",
+    prudence = "stingy"
+  )
+  expect_error(tidyr::drop_na(struct), "only implemented for bare")
+  expect_error(tidyr::drop_na(struct, s), "only implemented for bare")
+  expect_identical(nrow(collect(tidyr::drop_na(struct, x))), 2L)
+})
+
+test_that("drop_na() with where() selects by type without materializing", {
+  skip_if_not_installed("tidyr")
+
+  df <- tibble(x = c(1L, NA, 3L), y = c("a", "b", NA), z = c(NaN, 1, 2))
+  duck <- duckdb_tibble(!!!df, .prudence = "stingy")
+
+  expect_identical(
+    collect(tidyr::drop_na(duck, where(is.numeric))),
+    tidyr::drop_na(df, where(is.numeric))
+  )
+  expect_identical(
+    collect(tidyr::drop_na(duck, where(is.character))),
+    tidyr::drop_na(df, where(is.character))
+  )
+  # A predicate that reads values materializes, as in `select()`.
+  expect_error(
+    tidyr::drop_na(duck, where(~ anyNA(.x))),
+    "Materialization is disabled"
+  )
+  expect_error(
+    select(duck, where(~ anyNA(.x))),
+    "Materialization is disabled"
+  )
+})

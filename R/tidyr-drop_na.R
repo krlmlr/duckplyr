@@ -34,8 +34,12 @@ drop_na.duckplyr_df <- function(data, ...) {
     )
   }
 
-  cols <- map(unname(vars), function(i) .subset2(data, i))
-  supported <- map_lgl(cols, drop_na_supported)
+  # Only the types are inspected, never the values.
+  # The columns are not collected in a list: copying a lazy list column materializes it.
+  supported <- map_lgl(unname(vars), function(i) {
+    drop_na_supported(.subset2(data, i))
+  })
+  is_dbl <- map_lgl(unname(vars), function(i) is.double(.subset2(data, i)))
 
   # Grouped and rowwise inputs never reach this method:
   # `group_by()` and `rowwise()` strip the duckplyr_df class.
@@ -56,7 +60,7 @@ drop_na.duckplyr_df <- function(data, ...) {
         return(data)
       }
 
-      conds <- map2(cols, names(data)[vars], drop_na_cond)
+      conds <- map2(names(data)[vars], is_dbl, drop_na_cond)
 
       rel <- duckdb_rel_from_df(data)
       rel <- oo_prep(rel)
@@ -85,11 +89,11 @@ drop_na_supported <- function(col) {
 }
 
 # A condition that is TRUE if and only if `vctrs::vec_detect_complete()` is TRUE.
-drop_na_cond <- function(col, name) {
+drop_na_cond <- function(name, is_dbl) {
   ref <- relexpr_reference(name)
   missing <- relexpr_function("is.na", list(ref))
 
-  if (is.double(col)) {
+  if (is_dbl) {
     # NaN is missing in R but not NULL in DuckDB.
     # `x IS NULL OR isnan(x)` is never NULL: for a NULL `x` it is `TRUE OR NULL`.
     missing <- relexpr_function(
