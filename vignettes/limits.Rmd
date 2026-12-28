@@ -179,7 +179,7 @@ duckplyr::duckdb_tibble(
   mutate(strftime(a, "%H:%M:%S"))
 ```
 
-`as.Date()` is not translated, for no class of input: duckplyr falls back to dplyr for every call.
+`as.Date()` is not translated for any class of input: duckplyr falls back to dplyr for every call.
 For a character vector, base R chooses the format from the first non-missing element, and fails if that element matches none of its formats.
 It then ignores trailing characters, and returns a missing value for the later elements it cannot parse.
 A cast in DuckDB follows different rules.
@@ -192,10 +192,17 @@ duckplyr::duckdb_tibble(a = "2025-01-11", .prudence = "stingy") |>
 To parse a string in DuckDB, with DuckDB's rules, call its functions through the `dd$` prefix, see `vignette("duckdb")`.
 `dd$strptime()` returns a date-time and fails for a string that does not match the format.
 `dd$try_strptime()` returns a missing value instead.
-The results differ from base R:
-the whole string must match the format, so trailing characters give a missing value where base R returns a date,
-a first element that does not parse gives a missing value where base R fails,
-and a leading tab is skipped where base R returns a missing value.
+The results of `dd$try_strptime(x, "%Y-%m-%d")` differ from base R, among others in these cases.
+Compared with `as.Date(x, format = "%Y-%m-%d")`:
+
+- Trailing non-blank characters, a blank inside the date (`"2025- 01-11"`) and extra digits (`"2025-01-011"`)
+  give a missing value in DuckDB and a date in base R.
+- A leading tab is skipped in DuckDB and gives a missing value in base R.
+
+Compared with `as.Date(x)` without `format`, which tries `"%Y-%m-%d"` and then `"%Y/%m/%d"` on the first non-missing element:
+
+- `"2024/01/02"` is a missing value in DuckDB, also where base R chooses the second format.
+- A first element that matches neither format gives a missing value in DuckDB and an error in base R.
 
 ```{r}
 duckplyr::duckdb_tibble(

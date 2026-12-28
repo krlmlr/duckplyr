@@ -133,20 +133,30 @@ test_that("as.Date() on numeric and POSIXct columns falls back", {
 
   df <- duckdb_tibble(n = n, i = i, p = p)
   expect_identical(
-    df |> transmute(r = as.Date(n)) |> collect(),
-    tibble::tibble(r = structure(n, class = "Date"))
-  )
-  expect_identical(
-    df |> transmute(r = as.Date(i)) |> collect(),
-    tibble::tibble(r = structure(i, class = "Date"))
-  )
-  expect_identical(
     df |> transmute(r = as.Date(p)) |> collect(),
     tibble::tibble(r = as.Date(c("2024-01-01", "1969-12-31", "1960-06-15", NA)))
   )
   expect_identical(
     df |> transmute(r = as.Date(p, tz = "Asia/Tokyo")) |> collect(),
     tibble::tibble(r = as.Date(c("2024-01-02", "1970-01-01", "1960-06-15", NA)))
+  )
+})
+
+test_that("as.Date() on numeric columns returns the values of base R", {
+  # Before R 4.3, as.Date() needs `origin` for numeric input
+  skip_if(getRversion() < "4.3.0")
+
+  n <- c(19000, 19000.7, -1.5, NA)
+  i <- c(19000L, -1L, 0L, NA)
+  df <- duckdb_tibble(n = n, i = i)
+
+  expect_identical(
+    df |> transmute(r = as.Date(n)) |> collect(),
+    tibble::tibble(r = structure(n, class = "Date"))
+  )
+  expect_identical(
+    df |> transmute(r = as.Date(i)) |> collect(),
+    tibble::tibble(r = structure(i, class = "Date"))
   )
 })
 
