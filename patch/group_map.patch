@@ -1,5 +1,4 @@
 diff --git b/R/group_map.R a/R/group_map.R
-index 4a364f15..af506695 100644
 --- b/R/group_map.R
 +++ a/R/group_map.R
 @@ -1,6 +1,11 @@
@@ -12,23 +11,14 @@ index 4a364f15..af506695 100644
 +  }
 +
    # Our implementation
-   rel_try(NULL,
+   duckplyr_error <- rel_try(NULL,
      # Always fall back to dplyr
-@@ -12,7 +17,7 @@ group_map.duckplyr_df <- function(.data, .f, ..., .keep = FALSE, keep = deprecat
+@@ -14,7 +19,7 @@ group_map.duckplyr_df <- function(.data, .f, ..., .keep = FALSE, keep = deprecat
+   check_prudence(.data, duckplyr_error)
  
-   # dplyr forward
    group_map <- dplyr$group_map.data.frame
 -  out <- group_map(.data, .f, ..., .keep = .keep, keep = keep)
 +  out <- group_map(.data, .f, ..., .keep = .keep)
    return(out)
  
    # dplyr implementation
-@@ -28,7 +33,7 @@ group_map.duckplyr_df <- function(.data, .f, ..., .keep = FALSE, keep = deprecat
-   } else {
-     group_split(.data)
-   }
--  keys  <- group_keys(.data)
-+  keys <- group_keys(.data)
-   group_keys <- map(seq_len(nrow(keys)), function(i) keys[i, , drop = FALSE])
- 
-   if (length(chunks)) {
