@@ -36,7 +36,18 @@ A pipeline is written with the same verbs as in dplyr and is computed lazily by 
 Where DuckDB cannot carry out a step, duckplyr falls back to dplyr.
 The result is used like any other data frame, or written to a file.
 
-![Data flow in duckplyr, from top to bottom. Data frames in memory and files both become duckplyr frames. dplyr verbs on a duckplyr frame are computed lazily by DuckDB. A duckplyr frame is materialized automatically when other R code or the fallback to dplyr needs the data, if its prudence setting allows it, or on request with collect(), compute(), compute_parquet() or compute_csv(). Every result can be used as input again.](flow.svg){width=100%}
+```{r flow, echo = FALSE, out.width = "100%"}
+#| fig.alt: >
+#|   Data flow in duckplyr, from top to bottom.
+#|   Data frames in memory and files both become duckplyr frames.
+#|   dplyr verbs on a duckplyr frame are computed lazily by DuckDB.
+#|   A duckplyr frame is materialized automatically when other R code or the fallback to dplyr needs the data,
+#|   if its prudence setting allows it.
+#|   On request, collect() returns a tibble in memory, compute() fills a temporary DuckDB table,
+#|   and compute_parquet() or compute_csv() write a file.
+#|   Every result can be used as input again.
+knitr::include_graphics("flow.svg")
+```
 
 Calling `library(duckplyr)` overwrites dplyr methods, enabling duckplyr for the entire session.
 `vignette("developers")` shows how to use duckplyr for individual data frames only.
@@ -89,7 +100,8 @@ by_region
 ### Fallback
 
 Not every function, verb or data type is translated to DuckDB.
-When a step cannot be translated, duckplyr materializes its input and runs that step with dplyr, so that the pipeline still gives the same result as dplyr.
+When a step cannot be translated, duckplyr materializes its input and runs that step with dplyr,
+so that the pipeline still gives the same result as dplyr.
 `vignette("fallback")` explains how this works and how to make fallbacks visible.
 `vignette("limits")` lists what is translated.
 `vignette("telemetry")` describes how reports of fallbacks help decide what to translate next.
@@ -103,8 +115,9 @@ by_region |>
 
 Materializing a large result automatically can exhaust memory.
 Each duckplyr frame has a prudence setting that decides whether this may happen:
-`"lavish"` always allows it, `"stingy"` never does, and `"thrifty"` allows it up to one million cells.
-Frames made from data in memory are lavish by default, and frames read from files are thrifty.
+`"lavish"` always allows it, `"stingy"` never does, and `"thrifty"` allows it up to a limit.
+Frames made from data in memory are lavish by default.
+Frames read from files are thrifty, with a limit of one million cells for local files and one thousand cells for remote files.
 A frame that is not lavish also restricts fallbacks, because a fallback materializes the data.
 See `vignette("prudence")`.
 
@@ -124,13 +137,16 @@ For the other frames, and for large results, ask for the result in the shape tha
 - `compute_parquet()` and `compute_csv()` write the result to a file.
 
 ```{r out}
-collect(stingy)
+in_memory <- collect(stingy)
+class(in_memory)
+nrow(in_memory)
 
 path <- tempfile(fileext = ".parquet")
 on_disk <- compute_parquet(by_region, path)
 ```
 
-`compute()`, `compute_parquet()` and `compute_csv()` return a duckplyr frame backed by the new table or file, so the next pipeline continues from there in DuckDB.
+`compute()`, `compute_parquet()` and `compute_csv()` return a duckplyr frame backed by the new table or file,
+so the next pipeline continues from there in DuckDB.
 A collected tibble comes back with `as_duckdb_tibble()`.
 
 ```{r feed-back}

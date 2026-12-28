@@ -6,11 +6,12 @@
     </marker>
   </defs>
   <rect x="0" y="0" width="720" height="480" fill="#ffffff"/>
+  <rect x="242" y="285" width="456" height="128" rx="6" fill="none" stroke="#999999" stroke-width="1"/>
   <g fill="#f5f5f5" stroke="#333333" stroke-width="1.5">
     <rect x="90" y="15" width="240" height="70" rx="6"/>
     <rect x="365" y="15" width="300" height="70" rx="6"/>
     <rect x="140" y="145" width="440" height="80" rx="6" fill="#fff3bf"/>
-    <rect x="15" y="315" width="215" height="90" rx="6"/>
+    <rect x="10" y="315" width="222" height="90" rx="6"/>
     <rect x="250" y="315" width="130" height="90" rx="6"/>
     <rect x="395" y="315" width="130" height="90" rx="6"/>
     <rect x="540" y="315" width="150" height="90" rx="6"/>
@@ -38,7 +39,7 @@
     <text x="360" y="202">dplyr verbs, computed lazily by DuckDB</text>
     <text x="122" y="342" font-weight="bold">Automatic materialization</text>
     <text x="122" y="364">when other R code or the</text>
-    <text x="122" y="382">fallback to dplyr needs the data</text>
+    <text x="122" y="382">dplyr fallback needs the data</text>
     <text x="315" y="342" font-weight="bold">collect()</text>
     <text x="315" y="364">tibble</text>
     <text x="315" y="382">in memory</text>
@@ -53,6 +54,6 @@
   <g fill="#111111" font-style="italic">
     <text x="150" y="262" text-anchor="end">if prudence</text>
     <text x="150" y="280" text-anchor="end">allows it</text>
-    <text x="578" y="268" text-anchor="start">on request</text>
+    <text x="690" y="303" text-anchor="end">on request</text>
   </g>
 </svg>
