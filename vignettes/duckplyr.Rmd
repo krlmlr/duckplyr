@@ -36,7 +36,7 @@ A pipeline is written with the same verbs as in dplyr and is computed lazily by 
 Where DuckDB cannot carry out a step, duckplyr falls back to dplyr.
 The result is used like any other data frame, or written to a file.
 
-```{r flow, echo = FALSE, out.width = "100%"}
+```{r flow, echo = FALSE, eval = TRUE, out.width = "100%"}
 #| fig.alt: >
 #|   Data flow in duckplyr, from top to bottom.
 #|   Data frames in memory and files both become duckplyr frames.
