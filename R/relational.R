@@ -160,11 +160,42 @@ check_prudence <- function(x, duckplyr_error, call = caller_env()) {
       parent = duckplyr_error_parent,
       call = call,
       c(
-        "This operation cannot be carried out by DuckDB, and the input is a stingy duckplyr frame.",
+        "This operation cannot be carried out by DuckDB, and the input is a {prudence_describe(x)}.",
         "*" = duckplyr_error_msg,
         "i" = 'Use {.code compute(prudence = "lavish")} to materialize to temporary storage and continue with {.pkg duckplyr}.',
         "i" = 'See {.run vignette("prudence")} for other options.'
       )
     )
   }
+}
+
+#' Describe the prudence of a frame that cannot be materialized
+#'
+#' A frame that forbids materialization altogether is stingy.
+#' All other frames with a limit are described as thrifty,
+#' together with the limits stored in the `"prudence"` attribute,
+#' which are not necessarily the defaults.
+#' @noRd
+prudence_describe <- function(x) {
+  limits <- attr(x, "prudence")
+  if (length(limits) == 0 || any(limits == 0)) {
+    return("stingy duckplyr frame")
+  }
+
+  # Same order as in the documentation: cells first, then rows
+  limits <- limits[intersect(c("cells", "rows"), names(limits))]
+  units <- ifelse(limits == 1, sub("s$", "", names(limits)), names(limits))
+  values <- format(
+    unname(limits),
+    big.mark = ",",
+    scientific = FALSE,
+    trim = TRUE
+  )
+
+  paste0(
+    "thrifty duckplyr frame that is too large to materialize (",
+    if (length(limits) == 1) "limit: " else "limits: ",
+    paste0(values, " ", units, collapse = ", "),
+    ")"
+  )
 }
