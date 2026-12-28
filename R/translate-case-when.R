@@ -279,11 +279,25 @@ infer_type_of_call <- function(expr, data, env) {
     "<" = ,
     "<=" = ,
     ">" = ,
-    ">=" = ,
-    "is.na" = ,
+    ">=" = {
+      # dplyr fails for some classes, such as factors with different levels.
+      # Calls are trusted, because their translation was accepted.
+      operands <- map(as.list(expr[-1]), strip_parens)
+      known <- map_lgl(operands, function(x) is_call(x) || !is.null(infer(x)))
+      if (all(known)) {
+        "logical"
+      }
+    },
     "!" = ,
     "&" = ,
-    "|" = ,
+    "|" = {
+      # Base R also accepts numbers, DuckDB fails for other types at run time.
+      types <- map(as.list(expr[-1]), infer_among, c("logical", "NA"))
+      if (!any(map_lgl(types, is.null))) {
+        "logical"
+      }
+    },
+    "is.na" = ,
     "%in%" = ,
     "grepl" = "logical",
     #
@@ -291,7 +305,11 @@ infer_type_of_call <- function(expr, data, env) {
     "-" = ,
     "*" = {
       types <- map(as.list(expr[-1]), infer_among, c("integer", "numeric"))
-      if (!any(map_lgl(types, is.null))) {
+      # Integer overflow is `NA` with a warning in R, and an error in DuckDB.
+      # Only the unary minus cannot overflow.
+      overflows <- length(types) > 1 &&
+        !any(map_lgl(types, identical, "numeric"))
+      if (!any(map_lgl(types, is.null)) && !overflows) {
         common_type_of_exprs(types)
       }
     },
@@ -308,10 +326,10 @@ infer_type_of_call <- function(expr, data, env) {
     "as.integer" = ,
     "n" = ,
     "row_number" = "integer",
-    # Only where the result type depends neither on the data nor on the input type:
-    # sum() and median() of integers are integer or double,
-    # min() and max() of integers are double if there is no value.
-    "mean" = ,
+    # Aggregates only where neither the type nor the value for an empty
+    # or entirely missing input differs between R and DuckDB.
+    # sum(), mean(), min() and max() give 0, NaN, Inf and -Inf in R for such an input,
+    # sum() and median() of integers are integer or double.
     "sd" = {
       args <- matched_args(get(name, envir = asNamespace(pkg)))
       if (!is.null(infer_among(args$x, c("integer", "numeric")))) {
@@ -322,21 +340,6 @@ infer_type_of_call <- function(expr, data, env) {
     "round" = {
       args <- matched_args(get(name, envir = asNamespace(pkg)))
       infer_among(args$x, "numeric")
-    },
-    "sum" = {
-      args <- as.list(expr[-1])
-      args <- args[names2(args) == ""]
-      if (length(args) == 1) {
-        infer_among(args[[1]], "numeric")
-      }
-    },
-    "min" = ,
-    "max" = {
-      args <- as.list(expr[-1])
-      args <- args[names2(args) == ""]
-      if (length(args) == 1) {
-        infer_among(args[[1]], c("numeric", "Date"))
-      }
     },
     "lag" = ,
     "lead" = ,
@@ -372,6 +375,13 @@ infer_type_of_call <- function(expr, data, env) {
     },
     NULL
   )
+}
+
+strip_parens <- function(expr) {
+  while (is_call(expr, "(", n = 1)) {
+    expr <- expr[[2]]
+  }
+  expr
 }
 
 # The common type as computed by vctrs, if DuckDB is known to agree, or `NULL`.

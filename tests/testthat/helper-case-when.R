@@ -14,11 +14,24 @@ case_when_data <- function() {
   )
 }
 
+# The result of `fun` in dplyr.
+# Attaching duckplyr overwrites the dplyr methods, also for tibbles,
+# the reference must be computed with the methods of dplyr.
+case_when_reference <- function(fun, data) {
+  methods <- asNamespace("dplyr")[[".__S3MethodsTable__."]]
+  registered <- methods[["mutate.data.frame"]]
+  if (identical(registered, asNamespace("duckplyr")$mutate.duckplyr_df)) {
+    suppressMessages(methods_restore())
+    withr::defer(suppressMessages(methods_overwrite()))
+  }
+  tibble::as_tibble(fun(data))
+}
+
 # `fun` gives the same values and classes
 # for a stingy duckplyr frame, which fails if the translation falls back,
 # and for dplyr on a tibble with the same data.
 expect_translated <- function(fun, data = case_when_data()) {
-  expected <- tibble::as_tibble(fun(data))
+  expected <- case_when_reference(fun, data)
   stingy <- duckdb_tibble(!!!data, .prudence = "stingy")
   actual <- tibble::as_tibble(dplyr::collect(fun(stingy)))
   testthat::expect_identical(actual, expected)
@@ -31,7 +44,7 @@ expect_not_translated <- function(fun, regexp, data = case_when_data()) {
   testthat::expect_error(fun(stingy), regexp, fixed = TRUE)
 
   lavish <- duckdb_tibble(!!!data, .prudence = "lavish")
-  expected <- tryCatch(tibble::as_tibble(fun(data)), error = function(e) NULL)
+  expected <- tryCatch(case_when_reference(fun, data), error = function(e) NULL)
   if (is.null(expected)) {
     testthat::expect_error(fun(lavish))
   } else {

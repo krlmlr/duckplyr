@@ -179,13 +179,15 @@ duckplyr::duckdb_tibble(
 `dplyr::case_when()` is translated if the result is known to be the same as in dplyr:
 
 - All cases are two-sided formulas, `.default` is the only other argument: `.ptype`, `.size`, and `.unmatched` are not supported.
-- All conditions are known to be logical: comparisons, `is.na()`, `%in%`, `grepl()`, logical operators, logical columns and constants.
+- All conditions are known to be logical: comparisons of columns of a supported type, `is.na()`, `%in%`, `grepl()`,
+  logical operators on logical operands, logical columns and constants.
   At least one condition depends on the data, unless all values are constants or aggregates.
 - All values and `.default` have the same type, which is logical, integer, double, character, or `Date`.
   Integer and double can be mixed, and `NA` can be used with all types.
   The type is known for columns, constants, and the functions for which it depends neither on the data nor on the type of the input.
+  Arithmetic on integers only, and `sum()`, `mean()`, `min()`, and `max()` as values are not supported.
   Factors, date-times, and other classes are not supported.
-- There are at most about 100 cases.
+- There are fewer than 100 cases, fewer still with nested conditions.
 
 As in dplyr, a condition that is `NA` does not match,
 and rows that match no condition are `NA` if no `.default` is given.

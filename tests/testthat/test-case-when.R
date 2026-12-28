@@ -62,7 +62,7 @@ test_that("case_when() keeps the type that dplyr computes", {
         lgl = case_when(a == 1 ~ l, a == 2 ~ FALSE),
         chr = case_when(a == 1 ~ s, a == 2 ~ "two", .default = word),
         date = case_when(a == 1 ~ dt, a == 2 ~ day),
-        calls = case_when(a == 1 ~ i + 1, a == 2 ~ i * 2L, .default = -i / 2L),
+        calls = case_when(a == 1 ~ i + 1, a == 2 ~ i * 2, .default = -i / 2L),
         nested = case_when(
           a == 1 ~ if_else(l, 1L, 2),
           .default = coalesce(i, 0L)
@@ -80,7 +80,7 @@ test_that("case_when() with aggregates and window functions in mutate()", {
         r3 = case_when(row_number() == 1L ~ 0L, .default = i),
         r4 = case_when(
           b > mean(b, na.rm = TRUE) ~ b,
-          .default = max(b, na.rm = TRUE)
+          .default = median(b, na.rm = TRUE)
         )
       )
   })
@@ -108,7 +108,7 @@ test_that("case_when() in summarise()", {
           is.na(sum(i)) ~ "na",
           .default = "small"
         ),
-        r3 = case_when(n() > 2L ~ mean(b), .default = 0)
+        r3 = case_when(n() > 2L ~ sd(b), .default = 0)
       )
   })
 
@@ -122,7 +122,7 @@ test_that("case_when() in summarise()", {
           is.na(sum(i)) ~ "na",
           .default = "small"
         ),
-        r4 = case_when(mean(a) > 2 ~ max(b), mean(b) > 0 ~ min(b)),
+        r4 = case_when(mean(a) > 2 ~ median(b), mean(b) > 0 ~ sd(b)),
         .by = g
       ) |>
       arrange(g)
@@ -203,14 +203,14 @@ test_that("case_when() on an empty data frame", {
   })
 })
 
-test_that("case_when() with many cases", {
-  cases <- rlang::parse_exprs(paste0("b == ", 1:90, " ~ ", 101:190, "L"))
+test_that("case_when() with fewer than 100 cases", {
+  cases <- rlang::parse_exprs(paste0("b == ", 1:98, " ~ ", 101:198, "L"))
   expect_translated(function(df) {
     df |>
       mutate(r = case_when(!!!cases))
   })
 
-  cases <- rlang::parse_exprs(paste0("b == ", 1:120, " ~ ", 101:220, "L"))
+  cases <- rlang::parse_exprs(paste0("b == ", 1:99, " ~ ", 101:199, "L"))
   expect_not_translated(
     function(df) {
       df |>
@@ -294,6 +294,24 @@ test_that("case_when() falls back if a condition is not known to be logical", {
     function(df) mutate(df, r = case_when(a + 1 ~ 1, .default = 2)),
     "known to be logical"
   )
+  # dplyr fails for factors with different levels
+  expect_not_translated(
+    function(df) mutate(df, r = case_when(f == f2 ~ 1, .default = 2)),
+    "known to be logical"
+  )
+  expect_not_translated(
+    function(df) mutate(df, r = case_when((f) == "u" ~ 1, .default = 2)),
+    "known to be logical"
+  )
+  # dplyr fails for a character operand, base R accepts numbers
+  expect_not_translated(
+    function(df) mutate(df, r = case_when(!s ~ 1, .default = 2)),
+    "known to be logical"
+  )
+  expect_not_translated(
+    function(df) mutate(df, r = case_when(l & a ~ 1, .default = 2)),
+    "known to be logical"
+  )
 })
 
 test_that("case_when() falls back if the values have different types", {
@@ -351,6 +369,40 @@ test_that("case_when() falls back if the type of a value is not known", {
   expect_not_translated(
     function(df) mutate(df, r = case_when(a == 1 ~ dt, .default = tm)),
     "got Date and unknown"
+  )
+  # Integer overflow is `NA` in R and an error in DuckDB
+  expect_not_translated(
+    function(df) mutate(df, r = case_when(a > 1 ~ i * 2L, .default = 0L)),
+    "got unknown and integer"
+  )
+  expect_not_translated(
+    function(df) mutate(df, r = case_when(a > 1 ~ i + i, .default = 0L)),
+    "got unknown and integer"
+  )
+  # Aggregates that differ between R and DuckDB for an empty or missing input
+  expect_not_translated(
+    function(df) {
+      summarise(
+        df,
+        r = case_when(n() == 0L ~ max(a, na.rm = TRUE), .default = 1)
+      )
+    },
+    "got unknown and numeric"
+  )
+  expect_not_translated(
+    function(df) {
+      summarise(df, r = case_when(n() == 0L ~ mean(a), .default = 1))
+    },
+    "got unknown and numeric"
+  )
+  expect_not_translated(
+    function(df) {
+      summarise(
+        df,
+        r = case_when(n() == 0L ~ sum(a, na.rm = TRUE), .default = 1)
+      )
+    },
+    "got unknown and numeric"
   )
   # sum() and max() of integers are integer or double, depending on the data
   expect_not_translated(
