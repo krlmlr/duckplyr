@@ -248,6 +248,8 @@ your pipelines will be executed by DuckDB in an optimized way.
 
 A stingy duckplyr frame can be converted to a lavish one with `as_duckdb_tibble(prudence = "lavish")`.
 The `collect.duckplyr_df()` method triggers computation and converts to a plain tibble.
+The columns of this tibble are converted to R vectors only when they are first accessed,
+which takes noticeable time for large character columns, see `?collect.duckplyr_df` for details.
 The difference between the two is the class of the returned object:
 
 ```{r}
