@@ -362,6 +362,8 @@ flights |>
 
 ## Further reading
 
+- [`vignette("duckplyr")`](https://duckplyr.tidyverse.org/articles/duckplyr.html): Get started with a small pipeline and a map of the other articles
+
 - [`vignette("large")`](https://duckplyr.tidyverse.org/articles/large.html): Tools for working with large data
 
 - [`vignette("prudence")`](https://duckplyr.tidyverse.org/articles/prudence.html): How duckplyr can help protect memory when working with large data
