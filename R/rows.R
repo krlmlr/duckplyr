@@ -68,6 +68,9 @@ rows_inform_by <- function(by, y) {
 
 # Signals the message dplyr emits for the columns of `y` that `rows_delete()` ignores.
 rows_inform_extra <- function(by, y) {
+  # dplyr signals its conditions with cli formatting, which wraps long messages
+  local_use_cli()
+
   extra <- setdiff(names(y), by)
   if (!is_empty(extra)) {
     message <- glue(
@@ -80,4 +83,16 @@ rows_inform_extra <- function(by, y) {
     )
   }
   invisible()
+}
+
+# The value of `conflict` or `unmatched` for the telemetry record:
+# the value dplyr validates it to, or NULL for anything else, which must not be recorded.
+rows_arg_scrub <- function(arg, values = c("error", "ignore")) {
+  if (identical(arg, values)) {
+    return(values[[1]])
+  }
+  if (is_string(arg) && arg %in% values) {
+    return(arg)
+  }
+  NULL
 }

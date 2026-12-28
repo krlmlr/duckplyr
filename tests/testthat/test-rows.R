@@ -932,3 +932,209 @@ test_that("rows_update(), rows_patch() and rows_upsert() fall back", {
     rows_upsert(x, y, by = "k")
   )
 })
+
+# Row order ---------------------------------------------------------------------
+
+test_that("rows_append() and rows_insert() sort by the row numbers of x and y", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
+
+  # DuckDB keeps the order of a union of two data frames in practice,
+  # so that comparing results does not show if the order is restored: look at the plan
+  x <- duckdb_tibble(
+    k = c(3L, 1L, 2L),
+    v = c("a", "b", "c"),
+    .prudence = "stingy"
+  )
+  y <- duckdb_tibble(
+    k = c(5L, 1L, 4L),
+    v = c("d", "e", "f"),
+    .prudence = "stingy"
+  )
+  order_union <- "Order \\[___row_number_x ASC, ___row_number_y ASC\\]\\s+Union"
+
+  out <- rows_append(x, y)
+  plan <- duckdb$rel_tostring(duckdb_rel_from_df(out))
+  expect_match(plan, order_union)
+
+  out <- rows_insert(x, y, by = "k", conflict = "ignore")
+  plan <- duckdb$rel_tostring(duckdb_rel_from_df(out))
+  expect_match(plan, order_union)
+  # The rows of y that are kept are sorted before they are numbered for the union
+  expect_match(plan, "Order \\[lhs.___row_number_x ASC\\]\\s+Join REGULAR ANTI")
+
+  out <- rows_delete(x, y, by = "k", unmatched = "ignore")
+  plan <- duckdb$rel_tostring(duckdb_rel_from_df(out))
+  expect_match(plan, "Order \\[lhs.___row_number_x ASC\\]\\s+Join REGULAR ANTI")
+})
+
+test_that("rows_append() and rows_insert() keep the row order for large shuffled inputs", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
+  withr::local_seed(20240649)
+
+  n <- 300000L
+  x <- tibble(
+    k = sample(n),
+    g = sample(c(NA, 1:50), n, replace = TRUE),
+    v = sample(n)
+  )
+  y <- tibble(
+    v = sample(n),
+    k = sample(2L * n, n),
+    g = sample(c(NA, 30:80), n, replace = TRUE)
+  )
+  sx <- as_duckdb_tibble(x, prudence = "stingy")
+  sy <- as_duckdb_tibble(y, prudence = "stingy")
+
+  expect_identical(collect(rows_append(sx, sy)), rows_append(x, y))
+  expect_identical(
+    collect(rows_insert(sx, sy, by = "k", conflict = "ignore")),
+    rows_insert(x, y, by = "k", conflict = "ignore")
+  )
+  expect_identical(
+    collect(rows_insert(sx, sy, by = c("g", "k"), conflict = "ignore")),
+    rows_insert(x, y, by = c("g", "k"), conflict = "ignore")
+  )
+})
+
+# Messages and telemetry --------------------------------------------------------
+
+test_that("rows_delete(unmatched = 'ignore') signals dplyr's condition for many long extra columns", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
+
+  x <- tibble(a = 1:4, b = 2)
+  y <- tibble::as_tibble(c(
+    list(a = 3:6),
+    set_names(as.list(1:30), paste0("a_long_column_name_", 1:30)),
+    list(`we ird` = 2)
+  ))
+
+  catch <- function(expr) {
+    cnds <- list()
+    withCallingHandlers(expr, message = function(cnd) {
+      cnds <<- c(cnds, list(cnd))
+      invokeRestart("muffleMessage")
+    })
+    cnds
+  }
+
+  expected <- catch(rows_delete(x, y, by = "a", unmatched = "ignore"))
+  actual <- catch(rows_delete(
+    as_duckdb_tibble(x, prudence = "stingy"),
+    as_duckdb_tibble(y, prudence = "stingy"),
+    by = "a",
+    unmatched = "ignore"
+  ))
+
+  expect_length(actual, 1)
+  # dplyr asks for cli formatting, which wraps the message when it is displayed
+  expect_true(expected[[1]]$use_cli_format)
+  expect_identical(
+    conditionMessage(actual[[1]]),
+    conditionMessage(expected[[1]])
+  )
+  expect_identical(class(actual[[1]]), class(expected[[1]]))
+  expect_identical(unclass(actual[[1]]), unclass(expected[[1]]))
+  expect_identical(
+    capture.output(message(actual[[1]]), type = "message"),
+    capture.output(message(expected[[1]]), type = "message")
+  )
+})
+
+test_that("telemetry for rows_insert() and rows_delete() records only validated arguments", {
+  withr::local_envvar(DUCKPLYR_TELEMETRY_TEST = "TRUE")
+
+  x <- duckdb_tibble(a = 1:3, b = 4:6)
+  y <- tibble(a = 3:4, b = 7:8)
+  record <- function(expr) {
+    tryCatch(expr, error = conditionMessage)
+  }
+
+  expect_match(
+    record(rows_insert(x, y, by = "a")),
+    '"args":{"conflict":"error"}',
+    fixed = TRUE
+  )
+  expect_match(
+    record(rows_insert(x, y, by = "a", conflict = "error")),
+    '"args":{"conflict":"error"}',
+    fixed = TRUE
+  )
+  expect_match(
+    record(rows_insert(x, y, by = "a", conflict = "ignore")),
+    '"args":{"conflict":"ignore"}',
+    fixed = TRUE
+  )
+  expect_match(
+    record(rows_delete(x, y, by = "a")),
+    '"args":{"unmatched":"error"}',
+    fixed = TRUE
+  )
+  expect_match(
+    record(rows_delete(x, y, by = "a", unmatched = "ignore")),
+    '"args":{"unmatched":"ignore"}',
+    fixed = TRUE
+  )
+
+  # Anything else is not recorded, and neither are the names in `by`
+  for (value in list(
+    "secret",
+    c("ignore", "secret"),
+    tibble(secret = 1),
+    1,
+    NULL,
+    NA_character_
+  )) {
+    out <- record(rows_insert(x, y, by = "a", conflict = value))
+    expect_match(out, '^rows_insert: .*"name":"rows_insert"')
+    expect_no_match(out, "secret|args|\"a\"")
+
+    out <- record(rows_delete(x, y, by = "a", unmatched = value))
+    expect_match(out, '^rows_delete: .*"name":"rows_delete"')
+    expect_no_match(out, "secret|args|\"a\"")
+  }
+
+  expect_identical(rows_arg_scrub(c("error", "ignore")), "error")
+  expect_identical(rows_arg_scrub("ignore"), "ignore")
+  expect_null(rows_arg_scrub(c("ignore", "error")))
+  expect_null(rows_arg_scrub(factor("ignore")))
+})
+
+test_that("rows_delete(unmatched = 'ignore') falls back if a column name of y has a brace", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
+
+  # dplyr interpolates the names of the extra columns into its message with glue
+  x <- tibble(a = 1:4, b = 2)
+  y <- tibble(a = 3:6, `{by}` = 1, `{nrow(x)}` = 2)
+
+  expect_error(
+    rows_delete(
+      as_duckdb_tibble(x, prudence = "stingy"),
+      y,
+      by = "a",
+      unmatched = "ignore"
+    ),
+    "Column names of y must not contain braces"
+  )
+
+  expected <- tryCatch(
+    rows_delete(x, y, by = "a", unmatched = "ignore"),
+    message = identity
+  )
+  actual <- tryCatch(
+    rows_delete(as_duckdb_tibble(x), y, by = "a", unmatched = "ignore"),
+    message = identity
+  )
+  expect_s3_class(expected, "dplyr_message_delete_extra_cols")
+  expect_identical(conditionMessage(actual), conditionMessage(expected))
+  expect_identical(class(actual), class(expected))
+
+  y <- tibble(a = 3:6, `{no_such_object}` = 1)
+  expect_error(
+    rows_delete(x, y, by = "a", unmatched = "ignore"),
+    "no_such_object"
+  )
+  expect_error(
+    rows_delete(as_duckdb_tibble(x), y, by = "a", unmatched = "ignore"),
+    "no_such_object"
+  )
+})

@@ -4,6 +4,9 @@
 #' See "Fallbacks" section for differences in implementation.
 #' `rows_insert()` adds the rows of `y` whose key does not occur in `x` to the end of `x`.
 #'
+#' The row order of the result is the same as in dplyr only if `DUCKPLYR_OUTPUT_ORDER` is set to `TRUE`,
+#' as for all other verbs, see [config] and the section on output order stability in `vignette("limits")`.
+#'
 #' @inheritParams dplyr::rows_insert
 #' @examples
 #' df1 <- duckdb_tibble(a = 1:3, b = c("x", "y", "z"))

@@ -54,6 +54,9 @@ when \code{FALSE}, a new object representing the resulting changes is returned.}
 This is a method for the \code{\link[dplyr:rows_delete]{dplyr::rows_delete()}} generic.
 See "Fallbacks" section for differences in implementation.
 \code{rows_delete()} removes the rows of \code{x} whose key occurs in \code{y}.
+
+The row order of the result is the same as in dplyr only if \code{DUCKPLYR_OUTPUT_ORDER} is set to \code{TRUE},
+as for all other verbs, see \link{config} and the section on output order stability in \code{vignette("limits")}.
 }
 \section{Fallbacks}{
 
@@ -63,6 +66,7 @@ There is no DuckDB translation in \code{rows_delete.duckplyr_df()}
 because the default \code{unmatched = "error"} must look at the data,
 \item if \code{copy} or \code{in_place} are not \code{FALSE},
 \item if column names are duplicated in one of the tables,
+\item if a column name of \code{y} contains a brace,
 \item if a key column has a different type in both tables.
 }
 

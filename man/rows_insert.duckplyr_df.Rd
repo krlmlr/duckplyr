@@ -55,6 +55,9 @@ when \code{FALSE}, a new object representing the resulting changes is returned.}
 This is a method for the \code{\link[dplyr:rows_insert]{dplyr::rows_insert()}} generic.
 See "Fallbacks" section for differences in implementation.
 \code{rows_insert()} adds the rows of \code{y} whose key does not occur in \code{x} to the end of \code{x}.
+
+The row order of the result is the same as in dplyr only if \code{DUCKPLYR_OUTPUT_ORDER} is set to \code{TRUE},
+as for all other verbs, see \link{config} and the section on output order stability in \code{vignette("limits")}.
 }
 \section{Fallbacks}{
 

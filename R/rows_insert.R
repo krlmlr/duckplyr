@@ -3,7 +3,7 @@
 #' @export
 rows_insert.duckplyr_df <- function(x, y, by = NULL, ..., conflict = c("error", "ignore"), copy = FALSE, in_place = FALSE) {
   # Our implementation
-  duckplyr_error <- rel_try(list(name = "rows_insert", x = x, y = y, args = try_list(conflict = conflict)),
+  duckplyr_error <- rel_try(list(name = "rows_insert", x = x, y = y, args = try_list(conflict = rows_arg_scrub(conflict))),
     #' @section Fallbacks:
     #' There is no DuckDB translation in `rows_insert.duckplyr_df()`
     #' - unless `conflict = "ignore"` is given,
