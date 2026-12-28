@@ -86,8 +86,8 @@
     Condition
       Error in `as_duckdb_tibble()`:
       ! Can't convert column `a` to relational.
-      x Datetimes must be in the time zone "UTC", this column is in the local time zone, it has no `tzone` attribute.
-      i Use `lubridate::with_tz(x, "UTC")` to change the time zone of a datetime.
+      x Datetimes must be in the time zone "UTC". This column has no `tzone` attribute, it is in the local time zone.
+      i Use `attr(x, "tzone") <- "UTC"` or `lubridate::with_tz(x, "UTC")` to change the time zone of a datetime.
       i This keeps the points in time, but changes how they are printed, and what functions such as `format()` or `lubridate::hour()` return.
     Code
       as_duckdb_tibble(data.frame(a = structure(1738971445, class = c("POSIXct",
@@ -95,25 +95,28 @@
     Condition
       Error in `as_duckdb_tibble()`:
       ! Can't convert column `a` to relational.
-      x Datetimes must be in the time zone "UTC", this column is in the local time zone, it has no `tzone` attribute.
-      i Use `lubridate::with_tz(x, "UTC")` to change the time zone of a datetime.
+      x Datetimes must be in the time zone "UTC". The `tzone` attribute of this column is not exactly "UTC".
+      i Use `attr(x, "tzone") <- "UTC"` or `lubridate::with_tz(x, "UTC")` to change the time zone of a datetime.
       i This keeps the points in time, but changes how they are printed, and what functions such as `format()` or `lubridate::hour()` return.
     Code
       duckdb_tibble(a = 1, b = as.POSIXct("2025-02-07 23:37:25", tz = "Europe/Zurich"))
     Condition
       Error in `duckdb_tibble()`:
       ! Can't convert column `b` to relational.
-      x Datetimes must be in the time zone "UTC", this column is in a different time zone.
-      i Use `lubridate::with_tz(x, "UTC")` to change the time zone of a datetime.
+      x Datetimes must be in the time zone "UTC". The `tzone` attribute of this column is not exactly "UTC".
+      i Use `attr(x, "tzone") <- "UTC"` or `lubridate::with_tz(x, "UTC")` to change the time zone of a datetime.
       i This keeps the points in time, but changes how they are printed, and what functions such as `format()` or `lubridate::hour()` return.
 
 ---
 
     Code
-      duckdb_tibble(a = ordered("a"), b = as.POSIXct("2025-02-07 23:37:25", tz = "Europe/Zurich"))
+      duckdb_tibble(a = as.POSIXct("2025-02-07 23:37:25", tz = "GMT"))
     Condition
-      Error in `duckdb_rel_from_df()`:
+      Error in `duckdb_tibble()`:
       ! Can't convert column `a` to relational.
+      x Datetimes must be in the time zone "UTC". The `tzone` attribute of this column is not exactly "UTC".
+      i Use `attr(x, "tzone") <- "UTC"` or `lubridate::with_tz(x, "UTC")` to change the time zone of a datetime.
+      i This keeps the points in time, but changes how they are printed, and what functions such as `format()` or `lubridate::hour()` return.
 
 # datetimes in UTC give the dplyr result in another local time zone
 
@@ -125,7 +128,7 @@
       i Use `compute(prudence = "lavish")` to materialize to temporary storage and continue with duckplyr.
       i See `vignette("prudence")` for other options.
       Caused by error in `mutate()`:
-      ! `strftime()` for datetimes only supported if the local time zone is UTC
+      ! `strftime()` only supported for date columns, or if the local time zone is UTC
 
 # datetimes read from Parquet give the dplyr result in another local time zone
 
@@ -137,5 +140,5 @@
       i Use `compute(prudence = "lavish")` to materialize to temporary storage and continue with duckplyr.
       i See `vignette("prudence")` for other options.
       Caused by error in `mutate()`:
-      ! `strftime()` for datetimes only supported if the local time zone is UTC
+      ! `strftime()` only supported for date columns, or if the local time zone is UTC
 

@@ -256,6 +256,19 @@ is_local_tz_utc <- function() {
   Sys.timezone() %in% utc
 }
 
+# Conversion specifications for which base::strftime() and DuckDB's strftime()
+# were compared and agree, for dates and for datetimes in UTC, in the years 1000 to 9999.
+# Before the year 1000, `%Y` is platform-dependent in R.
+# Left out on purpose: names that depend on the locale in R (`%a`, `%A`, `%b`, `%B`, `%h`, `%p`),
+# `%X`, `%G`, and the padding and width modifiers.
+is_strftime_format_safe <- function(format) {
+  if (!is_string(format) || is.na(format) || format == "") {
+    return(FALSE)
+  }
+  rest <- gsub("%[YmdHMSTyjIuwUVW%]", "", format)
+  !grepl("%", rest, fixed = TRUE)
+}
+
 classes_are_comparable <- function(left, right) {
   if (left == "integer" && right == "numeric") {
     return(TRUE)
@@ -375,12 +388,27 @@ rel_translate_lang <- function(
           call = call
         )
       }
+      # Only the conversion specifications listed in `is_strftime_format_safe()`
+      # give the same text in R and in DuckDB.
+      # Others differ (`%Z`, `%z`, `%c`, `%x`, `%g`, `%n`), depend on the locale in R,
+      # or are unknown to DuckDB.
+      format <- eval_tidy(
+        args$format,
+        data = new_failing_mask(names(data)),
+        env = env
+      )
+      if (!is_strftime_format_safe(format)) {
+        cli::cli_abort(
+          "{.code {name}()} only supported with a constant {.arg format} that uses the conversion specifications {.code %Y}, {.code %m}, {.code %d}, {.code %H}, {.code %M}, {.code %S}, {.code %T}, {.code %y}, {.code %j}, {.code %I}, {.code %u}, {.code %w}, {.code %U}, {.code %V}, {.code %W} or {.code %%}",
+          call = call
+        )
+      }
       # base::strftime() formats a datetime in the local time zone, whatever its `tzone`,
       # and DuckDB formats it in UTC.
-      # A date is formatted the same way by both.
+      # A date has no time zone in either.
       if (infer_class_of_expr(args$x, data) != "Date" && !is_local_tz_utc()) {
         cli::cli_abort(
-          "{.code {name}()} for datetimes only supported if the local time zone is UTC",
+          "{.code {name}()} only supported for date columns, or if the local time zone is UTC",
           call = call
         )
       }

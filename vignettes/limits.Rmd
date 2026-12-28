@@ -163,8 +163,8 @@ Implemented:
 
 - `is.na()`, `as.integer()`
 - `dplyr::if_else()`, `dplyr::coalesce()`
-- `strftime(x, format)` for dates, and for datetimes if the local time zone is UTC:
-  `strftime()` formats a datetime in the local time zone, whatever its own time zone is
+- `strftime(x, format)` with a constant `format` that only uses `%Y`, `%m`, `%d`, `%H`, `%M`, `%S`, `%T`, `%y`, `%j`, `%I`, `%u`, `%w`, `%U`, `%V`, `%W` and `%%`, which DuckDB and R format in the same way.
+  For datetimes, only if the local time zone is UTC: `strftime()` formats a datetime in the local time zone, whatever its own time zone is.
 
 ```{r}
 duckplyr::duckdb_tibble(a = 1, b = NA, .prudence = "stingy") |>

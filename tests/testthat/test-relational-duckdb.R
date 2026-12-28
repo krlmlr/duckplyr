@@ -161,13 +161,19 @@ test_that("duckdb_rel_from_df() says why a datetime is refused", {
     )
   })
 
-  # The first refused column is reported, with the error for that column
+  # Equivalent names of UTC are refused by duckdb, too
   expect_snapshot(error = TRUE, {
-    duckdb_tibble(
-      a = ordered("a"),
-      b = as.POSIXct("2025-02-07 23:37:25", tz = "Europe/Zurich")
-    )
+    duckdb_tibble(a = as.POSIXct("2025-02-07 23:37:25", tz = "GMT"))
   })
+
+  # If another column is refused first, the error of duckdb for that column is shown
+  cnd <- catch_cnd(duckdb_tibble(
+    a = ordered("a"),
+    b = as.POSIXct("2025-02-07 23:37:25", tz = "Europe/Zurich")
+  ))
+  expect_s3_class(cnd, "error")
+  expect_match(conditionMessage(cnd), "`a`", fixed = TRUE)
+  expect_no_match(conditionMessage(cnd), "Datetimes", fixed = TRUE)
 })
 
 test_that("datetimes outside UTC fall back to dplyr and keep their time zone", {
@@ -307,8 +313,10 @@ test_that("datetimes with a time zone read from Parquet keep their points in tim
   arrow::write_parquet(data.frame(a = zurich), path_parquet)
   duck <- read_parquet_duckdb(path_parquet, prudence = "lavish")
 
-  # The `tzone` attribute is "UTC" or the time zone of the DuckDB session,
-  # see the PR that added this test
+  # The duckdb package returns such a column with `tzone = "UTC"`
+  # before the ICU extension is loaded into the connection,
+  # and with the time zone of the DuckDB session, the local one, afterwards.
+  # Only the points in time are the same in both cases.
   out <- collect(duck)
   expect_s3_class(out$a, "POSIXct")
   expect_identical(as.numeric(out$a), as.numeric(utc))

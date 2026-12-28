@@ -704,10 +704,63 @@
       rel_translate(quo(strftime(a, "%H:%M")), df)
     Condition
       Error:
-      ! `strftime()` for datetimes only supported if the local time zone is UTC
+      ! `strftime()` only supported for date columns, or if the local time zone is UTC
     Code
       rel_translate(quo(strftime(a + 1, "%H:%M")), df)
     Condition
       Error:
-      ! `strftime()` for datetimes only supported if the local time zone is UTC
+      ! `strftime()` only supported for date columns, or if the local time zone is UTC
+
+# strftime() is only translated for formats that DuckDB and R agree on
+
+    Code
+      rel_translate(quo(strftime(d, "%Y %Z")), df)
+    Condition
+      Error:
+      ! `strftime()` only supported with a constant `format` that uses the conversion specifications `%Y`, `%m`, `%d`, `%H`, `%M`, `%S`, `%T`, `%y`, `%j`, `%I`, `%u`, `%w`, `%U`, `%V`, `%W` or `%%`
+    Code
+      rel_translate(quo(strftime(a, "%z")), df)
+    Condition
+      Error:
+      ! `strftime()` only supported with a constant `format` that uses the conversion specifications `%Y`, `%m`, `%d`, `%H`, `%M`, `%S`, `%T`, `%y`, `%j`, `%I`, `%u`, `%w`, `%U`, `%V`, `%W` or `%%`
+    Code
+      rel_translate(quo(strftime(d, "%c")), df)
+    Condition
+      Error:
+      ! `strftime()` only supported with a constant `format` that uses the conversion specifications `%Y`, `%m`, `%d`, `%H`, `%M`, `%S`, `%T`, `%y`, `%j`, `%I`, `%u`, `%w`, `%U`, `%V`, `%W` or `%%`
+    Code
+      rel_translate(quo(strftime(d, "%x")), df)
+    Condition
+      Error:
+      ! `strftime()` only supported with a constant `format` that uses the conversion specifications `%Y`, `%m`, `%d`, `%H`, `%M`, `%S`, `%T`, `%y`, `%j`, `%I`, `%u`, `%w`, `%U`, `%V`, `%W` or `%%`
+    Code
+      rel_translate(quo(strftime(d, "%g")), df)
+    Condition
+      Error:
+      ! `strftime()` only supported with a constant `format` that uses the conversion specifications `%Y`, `%m`, `%d`, `%H`, `%M`, `%S`, `%T`, `%y`, `%j`, `%I`, `%u`, `%w`, `%U`, `%V`, `%W` or `%%`
+    Code
+      rel_translate(quo(strftime(d, "%n")), df)
+    Condition
+      Error:
+      ! `strftime()` only supported with a constant `format` that uses the conversion specifications `%Y`, `%m`, `%d`, `%H`, `%M`, `%S`, `%T`, `%y`, `%j`, `%I`, `%u`, `%w`, `%U`, `%V`, `%W` or `%%`
+    Code
+      rel_translate(quo(strftime(d, "%b %a %B %A %p")), df)
+    Condition
+      Error:
+      ! `strftime()` only supported with a constant `format` that uses the conversion specifications `%Y`, `%m`, `%d`, `%H`, `%M`, `%S`, `%T`, `%y`, `%j`, `%I`, `%u`, `%w`, `%U`, `%V`, `%W` or `%%`
+    Code
+      rel_translate(quo(strftime(d, "%-d")), df)
+    Condition
+      Error:
+      ! `strftime()` only supported with a constant `format` that uses the conversion specifications `%Y`, `%m`, `%d`, `%H`, `%M`, `%S`, `%T`, `%y`, `%j`, `%I`, `%u`, `%w`, `%U`, `%V`, `%W` or `%%`
+    Code
+      rel_translate(quo(strftime(d)), df)
+    Condition
+      Error:
+      ! `strftime()` only supported with a constant `format` that uses the conversion specifications `%Y`, `%m`, `%d`, `%H`, `%M`, `%S`, `%T`, `%y`, `%j`, `%I`, `%u`, `%w`, `%U`, `%V`, `%W` or `%%`
+    Code
+      rel_translate(quo(strftime(d, f)), df)
+    Condition
+      Error:
+      ! Can't access data in this context
 

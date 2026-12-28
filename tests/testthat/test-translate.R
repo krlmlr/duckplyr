@@ -484,3 +484,77 @@ test_that("strftime() for datetimes needs UTC as the local time zone", {
     })
   }
 })
+
+test_that("strftime() is only translated for formats that DuckDB and R agree on", {
+  withr::local_timezone("UTC")
+
+  expect_true(is_strftime_format_safe("%Y-%m-%d %H:%M:%S, 100%%"))
+  expect_true(is_strftime_format_safe("no conversion"))
+  expect_true(is_strftime_format_safe("%%d"))
+  expect_false(is_strftime_format_safe("%Y %Z"))
+  expect_false(is_strftime_format_safe("%%%z"))
+  expect_false(is_strftime_format_safe("%-d"))
+  expect_false(is_strftime_format_safe("%5Y"))
+  expect_false(is_strftime_format_safe("%Y%"))
+  expect_false(is_strftime_format_safe(""))
+  expect_false(is_strftime_format_safe(NA_character_))
+  expect_false(is_strftime_format_safe(c("%Y", "%m")))
+  expect_false(is_strftime_format_safe(NULL))
+
+  df <- data.frame(
+    a = as.POSIXct("2025-02-07 23:37:25", tz = "UTC"),
+    d = as.Date("2025-02-07"),
+    f = "%Y"
+  )
+  fmt <- "%Y"
+
+  expect_s3_class(
+    rel_translate(quo(strftime(d, fmt)), df),
+    "relational_relexpr_function"
+  )
+
+  expect_snapshot(error = TRUE, {
+    rel_translate(quo(strftime(d, "%Y %Z")), df)
+    rel_translate(quo(strftime(a, "%z")), df)
+    rel_translate(quo(strftime(d, "%c")), df)
+    rel_translate(quo(strftime(d, "%x")), df)
+    rel_translate(quo(strftime(d, "%g")), df)
+    rel_translate(quo(strftime(d, "%n")), df)
+    rel_translate(quo(strftime(d, "%b %a %B %A %p")), df)
+    rel_translate(quo(strftime(d, "%-d")), df)
+    rel_translate(quo(strftime(d)), df)
+    rel_translate(quo(strftime(d, f)), df)
+  })
+})
+
+test_that("strftime() gives the same text in DuckDB and in R for each translated format", {
+  withr::local_timezone("UTC")
+
+  a <- as.POSIXct(
+    c(
+      "2025-02-07 23:37:25",
+      "2025-01-01 00:00:00",
+      "2024-12-30 05:06:07.25",
+      "2021-01-03 12:00:59",
+      "1969-07-04 03:04:05",
+      "2000-02-29 13:00:00",
+      NA
+    ),
+    tz = "UTC"
+  )
+  df <- tibble(a = a, d = as.Date(a))
+  duck <- duckdb_tibble(a = a, d = as.Date(a), .prudence = "stingy")
+
+  codes <- strsplit("YmdHMSTyjIuwUVW%", "")[[1]]
+  formats <- c(paste0("%", codes), "%Y-%m-%d %H:%M:%S, %j %%d")
+
+  for (format in formats) {
+    expect_identical(
+      duck %>%
+        mutate(a = strftime(a, !!format), d = strftime(d, !!format)) %>%
+        collect(),
+      df %>% mutate(a = strftime(a, !!format), d = strftime(d, !!format)),
+      info = format
+    )
+  }
+})

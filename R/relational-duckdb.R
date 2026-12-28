@@ -109,7 +109,9 @@ check_datetime_for_rel <- function(df, cnd, call = caller_env()) {
     if (!identical(class(col), c("POSIXct", "POSIXt"))) {
       next
     }
-    # The column that duckdb complains about
+    # The column that duckdb complains about.
+    # If duckdb ever words its error differently, nothing matches,
+    # and the caller shows duckdb's error as before.
     expected <- paste0("Can't convert column `", name, "` to relational.")
     if (!identical(msg, expected)) {
       next
@@ -120,17 +122,18 @@ check_datetime_for_rel <- function(df, cnd, call = caller_env()) {
       next
     }
 
-    if (is.null(tzone) || identical(tzone, "")) {
-      what <- "this column is in the local time zone, it has no {.code tzone} attribute."
+    if (is.null(tzone)) {
+      what <- "This column has no {.code tzone} attribute, it is in the local time zone."
     } else {
-      what <- "this column is in a different time zone."
+      # Also for equivalent names such as "GMT" or "Etc/UTC"
+      what <- "The {.code tzone} attribute of this column is not exactly {.val UTC}."
     }
 
     cli::cli_abort(
       c(
         "Can't convert column {.var {name}} to relational.",
-        x = paste0("Datetimes must be in the time zone {.val UTC}, ", what),
-        i = "Use {.code lubridate::with_tz(x, \"UTC\")} to change the time zone of a datetime.",
+        x = paste0("Datetimes must be in the time zone {.val UTC}. ", what),
+        i = "Use {.code attr(x, \"tzone\") <- \"UTC\"} or {.code lubridate::with_tz(x, \"UTC\")} to change the time zone of a datetime.",
         i = "This keeps the points in time, but changes how they are printed, and what functions such as {.fun format} or {.fun lubridate::hour} return."
       ),
       call = call
