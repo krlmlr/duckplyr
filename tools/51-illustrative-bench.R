@@ -5,7 +5,7 @@
 # Runs offline and writes data only below `tempdir()`.
 # Two exceptions: `reset_peak_rss()` writes to `/proc/self/clear_refs` of its own process,
 # and loading duckplyr creates the empty directory `~/.cache/R/duckplyr/telemetry` if it is missing.
-# The duckdb connections use `shared_home = FALSE`, so that `~/.duckdb` is not used.
+# The script's own duckdb connections use `shared_home = FALSE`; duckplyr's default connection is not covered.
 # Each measurement runs in a fresh R process, so that the peak resident set size is its own.
 # The dplyr processes never load duckplyr.
 # Prints a label for the machine and the versions, then one bullet per measurement.
