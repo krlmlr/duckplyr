@@ -195,8 +195,8 @@ To parse a string in DuckDB, with DuckDB's rules, call its functions through the
 The results of `dd$try_strptime(x, "%Y-%m-%d")` differ from base R, among others in these cases.
 Compared with `as.Date(x, format = "%Y-%m-%d")`:
 
-- Trailing non-blank characters, a blank inside the date (`"2025- 01-11"`) and extra digits (`"2025-01-011"`)
-  give a missing value in DuckDB and a date in base R.
+- Trailing non-blank characters, a blank inside the date (`"2025- 01-11"`)
+  and extra digits (`"2025-01-011"`, which base R reads as `2025-01-01`) give a missing value in DuckDB and a date in base R.
 - A leading tab is skipped in DuckDB and gives a missing value in base R.
 
 Compared with `as.Date(x)` without `format`, which tries `"%Y-%m-%d"` and then `"%Y/%m/%d"` on the first non-missing element:
