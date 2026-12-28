@@ -37,7 +37,7 @@ These features fall back to \code{\link[dplyr:select]{dplyr::select()}}, see \co
 
 \examples{
 library(duckplyr)
-select(mtcars, mpg)
+select(as_duckdb_tibble(mtcars), mpg)
 }
 \seealso{
 \code{\link[dplyr:select]{dplyr::select()}}

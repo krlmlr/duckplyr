@@ -12,8 +12,9 @@
 #' @inheritParams dplyr::arrange
 #' @examples
 #' library(duckplyr)
-#' arrange(mtcars, cyl, disp)
-#' arrange(mtcars, desc(disp))
+#' df <- as_duckdb_tibble(mtcars)
+#' arrange(df, cyl, disp)
+#' arrange(df, desc(disp))
 #' @seealso [dplyr::arrange()]
 #' @rdname arrange.duckplyr_df
 #' @name arrange.duckplyr_df

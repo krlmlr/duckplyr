@@ -176,7 +176,7 @@ about an unexpected many-to-many relationship.
 
 \examples{
 library(duckplyr)
-left_join(band_members, band_instruments)
+left_join(as_duckdb_tibble(band_members), band_instruments)
 }
 \seealso{
 \code{\link[dplyr:left_join]{dplyr::left_join()}}

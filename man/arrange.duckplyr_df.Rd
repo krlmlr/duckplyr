@@ -59,8 +59,9 @@ These features fall back to \code{\link[dplyr:arrange]{dplyr::arrange()}}, see \
 
 \examples{
 library(duckplyr)
-arrange(mtcars, cyl, disp)
-arrange(mtcars, desc(disp))
+df <- as_duckdb_tibble(mtcars)
+arrange(df, cyl, disp)
+arrange(df, desc(disp))
 }
 \seealso{
 \code{\link[dplyr:arrange]{dplyr::arrange()}}

@@ -20,6 +20,8 @@
 #'
 #' `DUCKPLYR_METHODS_OVERWRITE`: If `TRUE`, call `methods_overwrite()`
 #' when the package is loaded.
+#' With any other value, or if unset, the dplyr methods are left untouched,
+#' also when the package is attached with `library(duckplyr)`.
 #'
 #' See [fallback] for more options related to printing, logging, and uploading of fallback events.
 #'

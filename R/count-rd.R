@@ -10,7 +10,7 @@
 #' @inheritParams dplyr::count
 #' @examples
 #' library(duckplyr)
-#' count(mtcars, am)
+#' count(as_duckdb_tibble(mtcars), am)
 #' @seealso [dplyr::count()]
 #' @rdname count.duckplyr_df
 #' @name count.duckplyr_df

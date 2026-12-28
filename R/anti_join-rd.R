@@ -6,7 +6,7 @@
 #' @inheritParams dplyr::anti_join
 #' @examples
 #' library(duckplyr)
-#' band_members %>% anti_join(band_instruments)
+#' as_duckdb_tibble(band_members) %>% anti_join(band_instruments)
 #' @seealso [dplyr::anti_join()]
 #' @rdname anti_join.duckplyr_df
 #' @name anti_join.duckplyr_df

@@ -10,7 +10,7 @@
 #' @inheritParams dplyr::select
 #' @examples
 #' library(duckplyr)
-#' select(mtcars, mpg)
+#' select(as_duckdb_tibble(mtcars), mpg)
 #' @seealso [dplyr::select()]
 #' @rdname select.duckplyr_df
 #' @name select.duckplyr_df
