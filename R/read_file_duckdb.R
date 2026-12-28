@@ -4,13 +4,19 @@
 #' `read_file_duckdb()` uses arbitrary readers to read data.
 #' See <https://duckdb.org/docs/data/overview> for a documentation of the available functions and their options.
 #' To read multiple files with the same schema,
-#' pass a wildcard or a character vector to the `path` argument,
+#' pass a wildcard or a character vector to the `path` argument.
 #'
 #' Some readers are provided by DuckDB extensions,
 #' for example `read_xlsx` for Excel files by the excel extension.
-#' An extension is downloaded when it is first installed,
-#' which needs internet access,
-#' see <https://duckdb.org/docs/extensions/overview> for details.
+#' With DuckDB's default settings,
+#' `read_xlsx` installs and loads its extension by itself on first use.
+#' Installing an extension downloads it, which needs internet access.
+#' Without a `~/.duckdb` directory,
+#' extensions are kept in a temporary directory
+#' and downloaded again in each session,
+#' see [duckdb::duckdb_storage] for details.
+#' `read_xlsx` accepts a single path or a wildcard,
+#' but not a character vector of paths.
 #'
 #' @inheritParams rlang::args_dots_empty
 #'
@@ -40,16 +46,16 @@
 #' @export
 #' @examplesIf identical(Sys.getenv("IN_PKGDOWN"), "true")
 #'
-#' # Reading Excel files needs the excel extension,
-#' # installing it needs internet access
+#' # Create a simple Excel file.
+#' # Writing needs the excel extension to be loaded explicitly,
+#' # installing it needs internet access.
 #' db_exec("INSTALL excel")
 #' db_exec("LOAD excel")
 #'
-#' # Create a simple Excel file
 #' path <- tempfile("duckplyr_test_", fileext = ".xlsx")
 #' sql <- paste0(
 #'   "COPY (SELECT 1 AS a, 'x' AS b UNION ALL SELECT 2, 'y') ",
-#'   "TO '", path, "' WITH (FORMAT xlsx, HEADER true)"
+#'   "TO '", gsub("'", "''", path), "' WITH (FORMAT xlsx, HEADER true)"
 #' )
 #' db_exec(sql)
 #'

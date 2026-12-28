@@ -41,13 +41,19 @@ A duckplyr frame, see \code{\link[=as_duckdb_tibble]{as_duckdb_tibble()}} for de
 \code{read_file_duckdb()} uses arbitrary readers to read data.
 See \url{https://duckdb.org/docs/data/overview} for a documentation of the available functions and their options.
 To read multiple files with the same schema,
-pass a wildcard or a character vector to the \code{path} argument,
+pass a wildcard or a character vector to the \code{path} argument.
 
 Some readers are provided by DuckDB extensions,
 for example \code{read_xlsx} for Excel files by the excel extension.
-An extension is downloaded when it is first installed,
-which needs internet access,
-see \url{https://duckdb.org/docs/extensions/overview} for details.
+With DuckDB's default settings,
+\code{read_xlsx} installs and loads its extension by itself on first use.
+Installing an extension downloads it, which needs internet access.
+Without a \verb{~/.duckdb} directory,
+extensions are kept in a temporary directory
+and downloaded again in each session,
+see \link[duckdb:duckdb_storage]{duckdb::duckdb_storage} for details.
+\code{read_xlsx} accepts a single path or a wildcard,
+but not a character vector of paths.
 }
 \section{Fine-tuning prudence}{
 
@@ -62,16 +68,16 @@ The equivalent of \code{"thrifty"} is \code{c(cells = 1e6)}.
 \examples{
 \dontshow{if (identical(Sys.getenv("IN_PKGDOWN"), "true")) withAutoprint(\{ # examplesIf}
 
-# Reading Excel files needs the excel extension,
-# installing it needs internet access
+# Create a simple Excel file.
+# Writing needs the excel extension to be loaded explicitly,
+# installing it needs internet access.
 db_exec("INSTALL excel")
 db_exec("LOAD excel")
 
-# Create a simple Excel file
 path <- tempfile("duckplyr_test_", fileext = ".xlsx")
 sql <- paste0(
   "COPY (SELECT 1 AS a, 'x' AS b UNION ALL SELECT 2, 'y') ",
-  "TO '", path, "' WITH (FORMAT xlsx, HEADER true)"
+  "TO '", gsub("'", "''", path), "' WITH (FORMAT xlsx, HEADER true)"
 )
 db_exec(sql)
 
