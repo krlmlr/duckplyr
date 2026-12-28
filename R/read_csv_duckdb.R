@@ -15,8 +15,9 @@
 #'   and `data.frame(b = "VARCHAR")` to set them by name.
 #'   By name, the columns can be given in any order,
 #'   and columns that are not mentioned are detected automatically.
-#'   Names in a character vector are ignored,
-#'   the types are then matched by position.
+#'   Names are ignored in every other shape that DuckDB accepts,
+#'   such as `list(c(b = "VARCHAR"))` or `list(b = "VARCHAR")`:
+#'   the types are then matched by position, without a warning.
 #'
 #' @seealso [read_parquet_duckdb()], [read_json_duckdb()]
 #'

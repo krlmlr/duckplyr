@@ -39,8 +39,9 @@ use \code{list(c("DOUBLE", "VARCHAR"))} to set them by position,
 and \code{data.frame(b = "VARCHAR")} to set them by name.
 By name, the columns can be given in any order,
 and columns that are not mentioned are detected automatically.
-Names in a character vector are ignored,
-the types are then matched by position.}
+Names are ignored in every other shape that DuckDB accepts,
+such as \code{list(c(b = "VARCHAR"))} or \code{list(b = "VARCHAR")}:
+the types are then matched by position, without a warning.}
 }
 \description{
 \code{read_csv_duckdb()} reads a CSV file using DuckDB's \code{read_csv_auto()} table function.

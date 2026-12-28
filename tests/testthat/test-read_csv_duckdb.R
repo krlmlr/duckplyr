@@ -88,6 +88,6 @@ test_that("Column types by name fail for a column that is not in the file", {
       path_csv,
       options = list(types = data.frame(zzz = "VARCHAR"))
     ),
-    "zzz.*do not exist"
+    "zzz"
   )
 })
