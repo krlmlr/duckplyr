@@ -24,7 +24,8 @@
 #' `for (col in df) col[1]`.
 #'
 #' Currently, for the result of `compute()`,
-#' also after `select()`, `rename()` or `relocate()`,
+#' also after verbs that only select, rename or reorder columns,
+#' such as `select()`, `rename()` or `relocate()`,
 #' `collect()` does not read the columns.
 #' Changing or dropping the table before a column is first accessed
 #' changes the collected data or causes an error.

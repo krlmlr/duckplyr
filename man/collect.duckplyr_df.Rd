@@ -38,7 +38,8 @@ To convert all columns right away, access one value of each column, for example 
 \code{for (col in df) col[1]}.
 
 Currently, for the result of \code{compute()},
-also after \code{select()}, \code{rename()} or \code{relocate()},
+also after verbs that only select, rename or reorder columns,
+such as \code{select()}, \code{rename()} or \code{relocate()},
 \code{collect()} does not read the columns.
 Changing or dropping the table before a column is first accessed
 changes the collected data or causes an error.
