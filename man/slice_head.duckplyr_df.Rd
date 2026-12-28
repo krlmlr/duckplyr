@@ -31,14 +31,12 @@ A negative value of \code{n} or \code{prop} will be subtracted from the group
 size. For example, \code{n = -2} with a group of 5 rows will select 5 - 2 = 3
 rows; \code{prop = -0.25} with 8 rows will select 8 * (1 - 0.25) = 6 rows.}
 
-\item{by}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
-
-<\code{\link[dplyr:dplyr_tidy_select]{tidy-select}}> Optionally, a selection of columns to
+\item{by}{<\code{\link[dplyr:dplyr_tidy_select]{tidy-select}}> Optionally, a selection of columns to
 group by for just this operation, functioning as an alternative to \code{\link[dplyr:group_by]{group_by()}}. For
 details and examples, see \link[dplyr:dplyr_by]{?dplyr_by}.}
 }
 \description{
-This is a method for the \code{\link[dplyr:slice]{dplyr::slice_head()}} generic.
+This is a method for the \code{\link[dplyr:slice_head]{dplyr::slice_head()}} generic.
 \code{slice_head()} selects the first rows.
 }
 \section{Fallbacks}{
@@ -49,7 +47,7 @@ There is no DuckDB translation in \code{slice_head.duckplyr_df()}
 \item with a negative \code{n}.
 }
 
-These features fall back to \code{\link[dplyr:slice]{dplyr::slice_head()}}, see \code{vignette("fallback")} for details.
+These features fall back to \code{\link[dplyr:slice_head]{slice_head()}}, see \code{vignette("fallback")} for details.
 }
 
 \examples{
@@ -59,5 +57,5 @@ df <- slice_head(df, n = 2)
 df
 }
 \seealso{
-\code{\link[dplyr:slice]{dplyr::slice_head()}}
+\code{\link[dplyr:slice_head]{dplyr::slice_head()}}
 }
