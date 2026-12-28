@@ -86,6 +86,9 @@ test_that("fallback error for a stingy duckplyr frame", {
 })
 
 test_that("fallback error for a thrifty duckplyr frame that is too large", {
+  # The message must not depend on number formatting options
+  local_options(OutDec = ",", warn = 2)
+
   # Thrifty is the default for read_sql_duckdb()
   df <- read_sql_duckdb("SELECT range AS a FROM range(1000001)")
   expect_identical(get_prudence_duckplyr_df(df), "thrifty")
@@ -102,18 +105,34 @@ test_that("fallback error for a thrifty duckplyr frame that is too large", {
   )
 })
 
-test_that("fallback error names custom prudence limits", {
+test_that("fallback error for custom prudence limits", {
   df_rows <- duckdb_tibble(a = 1:10, .prudence = c(rows = 5))
-  df_both <- duckdb_tibble(
-    a = 1:10,
-    b = 1,
-    .prudence = c(rows = 50, cells = 10)
-  )
-  df_one <- duckdb_tibble(a = 1:10, .prudence = c(rows = 1))
+  df_cells <- duckdb_tibble(a = 1:10, b = 1, c = 2, .prudence = c(cells = 10))
 
   expect_snapshot(error = TRUE, {
     df_rows %>% mutate(b = nchar(a))
-    df_both %>% mutate(b = nchar(a))
-    df_one %>% mutate(b = nchar(a))
+    df_cells %>% mutate(d = nchar(a))
+  })
+})
+
+test_that("fallback error for a thrifty duckplyr frame on a remote file", {
+  # A URL counts as remote, file:// needs no network
+  path <- withr::local_tempfile(fileext = ".csv")
+  write.csv(data.frame(a = 1:2000), path, row.names = FALSE)
+  df <- read_csv_duckdb(paste0("file://", path))
+
+  expect_snapshot(error = TRUE, {
+    df %>% mutate(b = nchar(a))
+  })
+})
+
+test_that("fallback error if materialization fails for another reason", {
+  df <- read_sql_duckdb(
+    "SELECT CASE WHEN range = 5 THEN error('{boom}') ELSE range END AS a
+     FROM range(10)"
+  )
+
+  expect_snapshot(error = TRUE, {
+    df %>% mutate(b = nchar(a))
   })
 })
