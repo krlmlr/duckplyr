@@ -91,8 +91,19 @@ rows_arg_scrub <- function(arg, values = c("error", "ignore")) {
   if (identical(arg, values)) {
     return(values[[1]])
   }
-  if (is_string(arg) && arg %in% values) {
-    return(arg)
+  if (is_string(arg)) {
+    # A constant of our own, so that no class or attribute of the user's object is recorded
+    loc <- match(as.character(unclass(arg)), values)
+    if (!is.na(loc)) {
+      return(values[[loc]])
+    }
   }
   NULL
+}
+
+# TRUE if dplyr's message for the columns of `y` that `rows_delete()` ignores is not plain text:
+# dplyr builds it with glue from the names of these columns.
+rows_extra_has_brace <- function(by, y) {
+  extra <- setdiff(names(y), rows_by_default(by, y))
+  any(grepl("[{}]", extra))
 }

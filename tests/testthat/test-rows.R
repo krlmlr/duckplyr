@@ -1113,7 +1113,7 @@ test_that("rows_delete(unmatched = 'ignore') falls back if a column name of y ha
       by = "a",
       unmatched = "ignore"
     ),
-    "Column names of y must not contain braces"
+    "Extra column names of y must not contain braces"
   )
 
   expected <- tryCatch(
@@ -1136,5 +1136,103 @@ test_that("rows_delete(unmatched = 'ignore') falls back if a column name of y ha
   expect_error(
     rows_delete(as_duckdb_tibble(x), y, by = "a", unmatched = "ignore"),
     "no_such_object"
+  )
+})
+
+test_that("rows_delete(unmatched = 'ignore') is translated if only a key column name has a brace", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
+
+  x <- tibble(`{k}` = 1:4, b = c("a", "b", "c", "d"))
+  y <- tibble(`{k}` = 3:6, z = 1)
+  catch <- function(expr) {
+    cnds <- list()
+    out <- withCallingHandlers(expr, message = function(cnd) {
+      cnds <<- c(cnds, list(cnd))
+      invokeRestart("muffleMessage")
+    })
+    list(
+      out = out,
+      messages = map_chr(cnds, conditionMessage),
+      classes = map(cnds, class)
+    )
+  }
+
+  for (by in list("{k}", NULL)) {
+    expected <- catch(rows_delete(x, y, by = by, unmatched = "ignore"))
+    actual <- catch(collect(rows_delete(
+      as_duckdb_tibble(x, prudence = "stingy"),
+      as_duckdb_tibble(y, prudence = "stingy"),
+      by = by,
+      unmatched = "ignore"
+    )))
+    expect_identical(actual, expected)
+  }
+
+  # No extra column at all
+  out <- rows_delete(
+    as_duckdb_tibble(x, prudence = "stingy"),
+    y["{k}"],
+    by = "{k}",
+    unmatched = "ignore"
+  )
+  expect_identical(
+    collect(out),
+    rows_delete(x, y["{k}"], by = "{k}", unmatched = "ignore")
+  )
+
+  # The same name as an extra column falls back
+  y <- tibble(b = "a", `{k}` = 3L)
+  expect_error(
+    rows_delete(
+      as_duckdb_tibble(x, prudence = "stingy"),
+      y,
+      by = "b",
+      unmatched = "ignore"
+    ),
+    "Extra column names of y must not contain braces"
+  )
+})
+
+test_that("rows_insert() and rows_delete() agree with dplyr for classed, named and attributed arguments", {
+  # Fallback logging is on if `DUCKPLYR_FALLBACK_COLLECT` is unset
+  withr::local_envvar(
+    DUCKPLYR_OUTPUT_ORDER = "TRUE",
+    DUCKPLYR_FALLBACK_COLLECT = NA,
+    DUCKPLYR_FALLBACK_LOG_DIR = withr::local_tempdir()
+  )
+
+  x <- tibble(a = 1:3, b = 4:6)
+  y <- tibble(a = 3:4, b = 7:8)
+  run <- function(expr) {
+    tryCatch(suppressMessages(collect(expr)), error = function(cnd) class(cnd))
+  }
+
+  values <- list(
+    classed = structure("ignore", class = "foo"),
+    named = c(n = "ignore"),
+    attributed = structure("ignore", note = "secret"),
+    factor = factor("ignore"),
+    classed_error = structure("error", class = "foo")
+  )
+
+  for (name in names(values)) {
+    value <- values[[name]]
+    expect_identical(
+      run(rows_insert(as_duckdb_tibble(x), y, by = "a", conflict = value)),
+      run(rows_insert(x, y, by = "a", conflict = value)),
+      info = name
+    )
+    expect_identical(
+      run(rows_delete(as_duckdb_tibble(x), y, by = "a", unmatched = value)),
+      run(rows_delete(x, y, by = "a", unmatched = value)),
+      info = name
+    )
+  }
+
+  expect_identical(rows_arg_scrub(structure("ignore", class = "foo")), "ignore")
+  expect_identical(rows_arg_scrub(c(n = "error")), "error")
+  expect_identical(
+    rows_arg_scrub(structure("ignore", note = "secret")),
+    "ignore"
   )
 })

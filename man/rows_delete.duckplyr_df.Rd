@@ -66,7 +66,7 @@ There is no DuckDB translation in \code{rows_delete.duckplyr_df()}
 because the default \code{unmatched = "error"} must look at the data,
 \item if \code{copy} or \code{in_place} are not \code{FALSE},
 \item if column names are duplicated in one of the tables,
-\item if a column name of \code{y} contains a brace,
+\item if the name of a column of \code{y} that is not a key contains a brace,
 \item if a key column has a different type in both tables.
 }
 

@@ -10,7 +10,7 @@ rows_delete.duckplyr_df <- function(x, y, by = NULL, ..., unmatched = c("error",
     #'   because the default `unmatched = "error"` must look at the data,
     #' - if `copy` or `in_place` are not `FALSE`,
     #' - if column names are duplicated in one of the tables,
-    #' - if a column name of `y` contains a brace,
+    #' - if the name of a column of `y` that is not a key contains a brace,
     #' - if a key column has a different type in both tables.
     #'
     #' These features fall back to [dplyr::rows_delete()], see `vignette("fallback")` for details.
@@ -19,7 +19,7 @@ rows_delete.duckplyr_df <- function(x, y, by = NULL, ..., unmatched = c("error",
     "unmatched must be \"ignore\"" = !identical(unmatched, "ignore"),
     "by must name columns of x and y" = !rows_by_valid(by, x, y),
     "No duplicate names" = anyDuplicated(names(x)) || anyDuplicated(names(y)),
-    "Column names of y must not contain braces" = any(grepl("[{}]", names(y))),
+    "Extra column names of y must not contain braces" = rows_extra_has_brace(by, y),
     "Key columns of x and y must have identical types" = !rows_ptype_identical(x, y, rows_by_default(by, y)),
     {
       key <- rows_by_default(by, y)
