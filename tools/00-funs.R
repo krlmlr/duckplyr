@@ -985,6 +985,11 @@ test_extra_arg_map <- list(
   slice_head = 'n = 2',
   slice_max = 'a',
   slice_min = 'a',
+  slice_tail = c(
+    "",
+    "n = 2",
+    NULL
+  ),
   summarise = c(
     "c = mean(a)",
     "c = mean(a), .by = b",
@@ -1060,7 +1065,6 @@ test_skip_map <- c(
   slice_max = "External vector?",
   slice_min = "External vector?",
   slice_sample = "External vector?",
-  slice_tail = "External vector?",
   ungroup = "Grouped",
   NULL
 )
