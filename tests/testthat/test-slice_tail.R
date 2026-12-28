@@ -355,6 +355,46 @@ test_that("slice_tail() gives the same result or error as dplyr for special expr
   )
 })
 
+test_that("slice_tail() treats a condition object as value of n like dplyr", {
+  df <- tibble(a = 1:5)
+
+  # The calls are wrapped in functions so that `n` reaches slice_tail() unevaluated
+  outcome <- function(f, data) {
+    cnd <- rlang::catch_cnd(f(data))
+    list(
+      class = class(cnd),
+      message = conditionMessage(cnd),
+      has_parent = !is.null(cnd$parent)
+    )
+  }
+
+  cases <- list(
+    constructed = function(data) {
+      slice_tail(data, n = simpleError("i am a value"))
+    },
+    caught = function(data) {
+      slice_tail(data, n = tryCatch(stop("caught"), error = identity))
+    },
+    caught_rlang = function(data) {
+      slice_tail(data, n = rlang::catch_cnd(rlang::abort("caught")))
+    },
+    missing = function(data) slice_tail(data, n = rlang::missing_arg())
+  )
+
+  for (name in names(cases)) {
+    expect_identical(
+      outcome(cases[[!!name]], duckdb_tibble(!!!df)),
+      outcome(cases[[!!name]], df)
+    )
+  }
+
+  expect_false(outcome(cases$constructed, duckdb_tibble(!!!df))$has_parent)
+  expect_match(
+    outcome(cases$caught, duckdb_tibble(!!!df))$message,
+    "round number"
+  )
+})
+
 test_that("slice_tail() evaluates n as often as dplyr", {
   df <- tibble(a = 1:5, b = c("x", "y", "x", "y", "x"))
 

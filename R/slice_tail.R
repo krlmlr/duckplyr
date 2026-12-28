@@ -12,9 +12,11 @@ slice_tail.duckplyr_df <- function(.data, ..., n, prop, by = NULL) {
     # Forces the promise once, as dplyr does, a successful evaluation is cached.
     # A failure is kept and raised again when the fallback forces `n`,
     # so that dplyr wraps it as usual and `n` is never evaluated twice.
-    limit <- (function(x) tryCatch(force(x), error = identity))(n)
-    if (inherits(limit, "error")) {
-      n_error <- limit
+    n_error <- NULL
+    limit <- (function(x) tryCatch(force(x), error = function(e) n_error <<- e))(n)
+    if (is_missing(limit)) {
+      limit <- NULL
+    } else if (!is.null(n_error)) {
       delayedAssign("n", stop(n_error))
     }
   }
