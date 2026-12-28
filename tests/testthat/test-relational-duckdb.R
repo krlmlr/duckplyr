@@ -67,6 +67,53 @@ test_that("duckdb_rel_from_df() error call", {
   })
 })
 
+test_that("duckdb_rel_from_df() names all refused columns and their classes", {
+  skip_if(Sys.getenv("DUCKPLYR_CHECK_ROUNDTRIP") == "TRUE")
+
+  df <- tibble(
+    a = 1:2,
+    b = ordered(c("x", "y")),
+    c = c(u = 1, v = 2),
+    `d{e}` = vctrs::new_vctr(1:2)
+  )
+
+  expect_snapshot(error = TRUE, {
+    as_duckdb_tibble(df)
+  })
+})
+
+test_that("duckdb_rel_from_df() abbreviates a long list of refused columns", {
+  df <- as.data.frame(set_names(rep(list(ordered("x")), 7), letters[1:7]))
+
+  expect_snapshot(error = TRUE, {
+    as_duckdb_tibble(df)
+  })
+})
+
+test_that("duckdb_rel_from_df() keeps the error for a refused data frame", {
+  expect_snapshot(error = TRUE, {
+    as_duckdb_tibble(data.frame())
+  })
+})
+
+test_that("duckdb_rel_from_df() returns for a column refused late", {
+  # A complex column is refused inside duckdb, after the checks of the classes.
+  # Trying the columns before duckdb has unwound from that error hangs.
+  df <- data.frame(x = 1:2, y = 1:2 + 2i)
+
+  expect_error(as_duckdb_tibble(df), "`y` <complex>", fixed = TRUE)
+})
+
+test_that("the remedy named for ordered factors works", {
+  x <- factor(c("b", "a", "c", NA), levels = c("c", "a", "b"), ordered = TRUE)
+  df <- data.frame(a = factor(x, ordered = FALSE))
+
+  out <- as_duckdb_tibble(df) %>% arrange(a) %>% collect()
+
+  expect_identical(out$a, sort(df$a, na.last = TRUE))
+  expect_identical(levels(out$a), levels(x))
+})
+
 test_that("rel_aggregate()", {
   skip_if_not_installed("palmerpenguins")
 

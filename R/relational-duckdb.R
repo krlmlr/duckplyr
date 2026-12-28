@@ -79,7 +79,15 @@ duckdb_rel_from_df <- function(df, call = caller_env()) {
 
   # FIXME: For some reason, it seems crucial to assign the result to a variable before returning it
   experimental <- (Sys.getenv("DUCKPLYR_EXPERIMENTAL") == "TRUE")
-  out <- duckdb$rel_from_df(con, df, experimental = experimental)
+  # An exiting handler: duckdb must have unwound before it is called again,
+  # a calling handler that does so hangs
+  out <- tryCatch(
+    duckdb$rel_from_df(con, df, experimental = experimental),
+    error = identity
+  )
+  if (inherits(out, "error")) {
+    abort_rel_from_df(out, con, df, experimental, call)
+  }
 
   check_df_for_rel(out, df, call)
   meta_rel_register_df(out, df)
@@ -88,6 +96,59 @@ duckdb_rel_from_df <- function(df, call = caller_env()) {
 
   # Causes protection errors
   # duckdb$rel_from_df(get_default_duckdb_connection(), df)
+}
+
+# Called when duckdb refuses a data frame.
+# Its error names one column and neither that column's class nor a remedy.
+# Each column is tried on its own,
+# to avoid a second copy of the rules duckdb applies.
+abort_rel_from_df <- function(cnd, con, df, experimental, call) {
+  cols <- unclass(df)
+  n <- nrow(df)
+
+  bad <- map_lgl(cols, function(col) {
+    one <- vctrs::new_data_frame(list(x = col), n = n)
+    tryCatch(
+      {
+        duckdb$rel_from_df(con, one, experimental = experimental)
+        FALSE
+      },
+      error = function(e) TRUE
+    )
+  })
+
+  if (!any(bad)) {
+    # The data frame as a whole is refused, the original error says why
+    cnd_signal(cnd)
+  }
+
+  bad_cols <- cols[bad]
+  bullets <- map2_chr(names(bad_cols), bad_cols, function(name, col) {
+    text <- cli::format_inline("{.var {name}} {.cls {class(col)}}")
+    # Braces in a column name must survive the second pass in cli_abort()
+    gsub("}", "}}", gsub("{", "{{", text, fixed = TRUE), fixed = TRUE)
+  })
+  bullets <- set_names(bullets, "x")
+  if (length(bullets) > 5) {
+    bullets <- c(bullets[1:5], x = "... and {sum(bad) - 5} more")
+  }
+
+  is_ordered <- map_lgl(bad_cols, is.ordered)
+  hint <- if (any(is_ordered)) {
+    c(
+      i = "Ordered factors are not supported: {.code factor(x, ordered = FALSE)} keeps the levels and their order."
+    )
+  }
+
+  cli::cli_abort(
+    c(
+      "Can't convert {cli::qty(sum(bad))}{?this/these} column{?s} to relational:",
+      bullets,
+      hint
+    ),
+    parent = cnd,
+    call = call
+  )
 }
 
 check_df_for_rel <- function(rel, df, call = caller_env()) {
