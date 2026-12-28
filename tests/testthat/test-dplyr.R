@@ -128,3 +128,26 @@ test_that("no homonyms", {
 
   expect_identical(objs_duckplyr, objs_dplyr[names(objs_duckplyr)])
 })
+
+test_that("methods for dplyr generics are registered with dplyr", {
+  dplyr <- asNamespace("dplyr")
+  duckplyr <- asNamespace("duckplyr")
+
+  # A copy of a dplyr generic in the duckplyr namespace
+  # makes R register its methods with duckplyr instead,
+  # where `dplyr::generic()` does not find them.
+  methods <- duckplyr$.__NAMESPACE__.$S3methods
+  is_dplyr_generic <- vapply(
+    methods[, 1],
+    function(generic) {
+      fun <- get0(generic, dplyr, inherits = FALSE)
+      is.function(fun) && identical(environment(fun), dplyr)
+    },
+    logical(1)
+  )
+  methods <- paste0(methods[, 1], ".", methods[, 2])[is_dplyr_generic]
+  expect_gt(length(methods), 0)
+
+  registered <- ls(dplyr$.__S3MethodsTable__., all.names = TRUE)
+  expect_identical(setdiff(methods, registered), character())
+})
