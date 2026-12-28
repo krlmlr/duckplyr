@@ -178,14 +178,15 @@ rel_find_call_candidates <- function(fun, call = caller_env()) {
       ))
     }
   } else if (name[[1]] == "$") {
-    # Passthrough for functions prefixed with dd$
+    # Passthrough for functions prefixed with dd$,
+    # or with .sql$ as in dbplyr (sketch, under discussion)
     my_pkg <- name[[2]]
     name <- name[[3]]
 
-    if (identical(my_pkg, "dd")) {
+    if (identical(my_pkg, "dd") || identical(my_pkg, ".sql")) {
       # Check performed by DuckDB
       return(list(
-        packages = my_pkg,
+        packages = "dd",
         name = name,
         check = FALSE
       ))
