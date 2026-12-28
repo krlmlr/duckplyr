@@ -75,6 +75,8 @@ duckdb_rel_from_df <- function(df, call = caller_env()) {
     df <- as_duckplyr_df_impl(df)
   }
 
+  check_duplicate_names_df(df, call)
+
   con <- get_default_duckdb_connection()
 
   # FIXME: For some reason, it seems crucial to assign the result to a variable before returning it
@@ -529,6 +531,21 @@ check_duplicate_names <- function(rel) {
   if (anyDuplicated(tolower(duckdb$rel_names(rel)))) {
     cli::cli_abort(
       "Column names are case-insensitive in duckdb, fallback required."
+    )
+  }
+}
+
+check_duplicate_names_df <- function(df, call = caller_env()) {
+  # Without this check, DuckDB fails with a binder error that is hard to read.
+  # The message must not contain the column names, it ends up in the fallback log.
+  # https://github.com/duckdb/duckdb/discussions/14682
+  if (anyDuplicated(tolower(names(df)))) {
+    cli::cli_abort(
+      c(
+        "Can't convert a data frame with column names that differ only by case to DuckDB.",
+        "i" = "Column names are case-insensitive in DuckDB."
+      ),
+      call = call
     )
   }
 }
