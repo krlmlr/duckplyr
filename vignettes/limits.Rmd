@@ -126,13 +126,14 @@ duckplyr::duckdb_tibble(
 
 ### Basic arithmetics
 
-Implemented: `+`, `-`, `*`, `/`.
+Implemented: `+`, `-`, `*`, `/`, `^`.
+`^` is translated for integer and double operands, logical operands fall back to dplyr.
 
 Reference: `?Arithmetic`.
 
 ```{r}
 duckplyr::duckdb_tibble(a = 1, b = 2, c = 3, .prudence = "stingy") |>
-  mutate(a + b, a / b, a - b, a * b)
+  mutate(a + b, a / b, a - b, a * b, b^c)
 ```
 
 ### Math functions

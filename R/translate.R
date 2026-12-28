@@ -18,6 +18,30 @@ duckplyr_macros <- c(
   #
   "___log10" = "(x) AS CASE WHEN x < 0 THEN CAST('NaN' AS double) WHEN x = 0 THEN CAST('-Inf' AS double) ELSE log10(x) END",
   "___log" = "(x) AS CASE WHEN x < 0 THEN CAST('NaN' AS double) WHEN x = 0 THEN CAST('-Inf' AS double) ELSE ln(x) END",
+  #
+  # x ^ y as in R_pow() in R's arithmetic.c, for x and y of type double, with p = pow(x, y).
+  # The order of the branches matters:
+  # DuckDB sorts NaN above Infinity, and NULL must not win over 1 ^ NA and NA ^ 0.
+  "___pow_double" = paste(
+    "(x, y, p) AS CASE",
+    "WHEN x = 1 OR y = 0 THEN CAST(1 AS double)",
+    "WHEN y IS NULL THEN NULL",
+    "WHEN x IS NULL THEN CASE WHEN isnan(y) THEN y ELSE NULL END",
+    "WHEN isnan(x) OR isnan(y) THEN CAST('NaN' AS double)",
+    "WHEN x = 0 THEN CASE WHEN y > 0 THEN CAST(0 AS double) ELSE CAST('+Infinity' AS double) END",
+    "WHEN isfinite(x) AND isfinite(y) THEN CASE WHEN y = 2 THEN x * x ELSE p END",
+    "WHEN x = CAST('+Infinity' AS double) THEN CASE WHEN y < 0 THEN CAST(0 AS double) ELSE x END",
+    "WHEN x = CAST('-Infinity' AS double) THEN CASE",
+    "WHEN isinf(y) OR y <> floor(y) THEN CAST('NaN' AS double)",
+    "WHEN y < 0 THEN CAST(0 AS double)",
+    "WHEN y % 2 <> 0 THEN x",
+    "ELSE -x END",
+    "WHEN x < 0 THEN CAST('NaN' AS double)",
+    "WHEN (y > 0) = (x >= 1) THEN CAST('+Infinity' AS double)",
+    "ELSE CAST(0 AS double) END"
+  ),
+  # pow() binds for numeric operands only, which makes all other types fall back.
+  "___pow" = "(x, y) AS ___pow_double(CAST(x AS double), CAST(y AS double), pow(x, y))",
   # TPCH
 
   # https://github.com/duckdb/duckdb/discussions/8599
@@ -89,7 +113,7 @@ rel_find_packages <- function(name) {
     # "as.numeric" = "base",
     "|" = "base",
     # "factor" = "base",
-    # "^" = "base",
+    "^" = "base",
     "min" = "base",
     # "replace" = "base",
     "sub" = "base",
@@ -444,6 +468,32 @@ rel_translate_lang <- function(
           call = call
         )
       }
+    },
+    "^" = {
+      args <- map(as.list(expr[-1]), do_translate, in_window = in_window)
+
+      # R fails for most non-numeric operands, but DuckDB casts constant strings to double.
+      # Logical operands are valid in R but not in DuckDB, they fall back too.
+      # Checking the translated operands also covers `(x)`, `.data$x` and `.env$x`.
+      # Operands that are calls are left to DuckDB,
+      # where pow() only binds for numeric types, see the `___pow` macro.
+      for (arg in args) {
+        if (inherits(arg, "relational_relexpr_constant")) {
+          arg_class <- class(arg$val)[[1]]
+        } else if (inherits(arg, "relational_relexpr_reference")) {
+          arg_class <- class(data[[arg$name]])[[1]]
+        } else {
+          next
+        }
+        if (!(arg_class %in% c("integer", "numeric"))) {
+          cli::cli_abort(
+            "Can't translate {.code ^} with an operand of class {.cls {arg_class}}.",
+            call = call
+          )
+        }
+      }
+
+      return(relexpr_function("___pow", args))
     },
     "nth" = {
       n <- expr$n
