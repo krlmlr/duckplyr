@@ -18,8 +18,10 @@
 #' it can take several garbage collections until the last object that reads it is released,
 #' and DuckDB holds on to the frame that it materialized last.
 #' A view is never dropped inside a transaction.
-#' It is dropped by the next call to `as_tbl()` or the next duckplyr verb after the transaction has ended,
-#' not by the commit or rollback itself.
+#' The commit or rollback does not drop it either.
+#' After the transaction has ended, the view is dropped by the next call to `as_tbl()`,
+#' by the next garbage collection that releases another such view,
+#' or by a duckplyr verb, which tries at most once per second.
 #' Checking for a transaction runs a query,
 #' which fixes the snapshot of a transaction that has not read or written anything yet.
 #'
@@ -90,7 +92,8 @@ as_tbl_views <- new_environment(list(
   pending = new_environment(),
   # TRUE while as_tbl_drop_pending() is at work
   dropping = FALSE,
-  # The time, as of as_tbl_now(), before which rel_to_df() does not try again
+  # rel_to_df() does not try again in the second before this time, as of as_tbl_now().
+  # Reset by a call without a refusal and with the default connection.
   retry_after = -Inf
 ))
 
@@ -133,38 +136,43 @@ as_tbl_drop_pending <- function(force = TRUE) {
     return(invisible())
   }
 
-  if (!force && as_tbl_now() < as_tbl_views$retry_after) {
-    return(invisible())
+  if (!force) {
+    # Only inside the window, the clock may have been set back
+    wait <- as_tbl_views$retry_after - as_tbl_now()
+    if (wait > 0 && wait <= 1) {
+      return(invisible())
+    }
   }
 
-  # A finalizer that runs during the loop below only adds its view,
-  # the loop or the next call picks it up.
+  # A finalizer that runs during the loop below only adds its view.
+  # The loop works on the names it has seen at its start,
+  # the next call picks up the new view.
   if (as_tbl_views$dropping) {
     return(invisible())
   }
   as_tbl_views$dropping <- TRUE
   on.exit(as_tbl_views$dropping <- FALSE)
 
-  # If a drop is refused, the others on the same connection are refused too
-  refused <- list()
+  # All views are on the default connection, a view on an earlier one is gone with it:
+  # if a drop is refused, the others are refused too
+  refused <- FALSE
 
   for (key in env_names(pending)) {
     view <- env_get(pending, key, default = NULL)
     if (is.null(view)) {
       next
     }
-    if (some(refused, identical, view$con)) {
-      next
+    if (!as_tbl_drop_view(view)) {
+      refused <- TRUE
+      break
     }
-    if (as_tbl_drop_view(view)) {
-      env_unbind(pending, key)
-    } else {
-      refused <- c(refused, list(view$con))
-    }
+    env_unbind(pending, key)
   }
 
-  if (length(refused) > 0) {
+  if (refused) {
     as_tbl_views$retry_after <- as_tbl_now() + 1
+  } else {
+    as_tbl_views$retry_after <- -Inf
   }
 
   invisible()

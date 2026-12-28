@@ -241,6 +241,7 @@ test_that("read_sql_duckdb() keeps the view of as_tbl() alive", {
 
 test_that("a refused drop of the view of as_tbl() is silent and tried again (#973)", {
   skip_if_not_installed("dbplyr")
+  local_as_tbl_views()
 
   con <- get_default_duckdb_connection()
 
@@ -264,6 +265,7 @@ test_that("a refused drop of the view of as_tbl() is silent and tried again (#97
 
 test_that("a refused drop of the view of as_tbl() is tried again by as_tbl() (#973)", {
   skip_if_not_installed("dbplyr")
+  local_as_tbl_views()
 
   con <- get_default_duckdb_connection()
 
@@ -283,6 +285,7 @@ test_that("a refused drop of the view of as_tbl() is tried again by as_tbl() (#9
 
 test_that("a refused drop of the view of as_tbl() is tried again by a later query (#973)", {
   skip_if_not_installed("dbplyr")
+  local_as_tbl_views()
 
   con <- get_default_duckdb_connection()
 
@@ -314,6 +317,7 @@ test_that("a refused drop of the view of as_tbl() is tried again by a later quer
 
 test_that("the view of as_tbl() is not dropped inside a transaction", {
   skip_if_not_installed("dbplyr")
+  local_as_tbl_views()
 
   con <- get_default_duckdb_connection()
 
@@ -355,6 +359,7 @@ test_that("the view of as_tbl() is not dropped inside a transaction", {
 
 test_that("queries in a transaction do not check a pending view each time", {
   skip_if_not_installed("dbplyr")
+  local_as_tbl_views()
 
   con <- get_default_duckdb_connection()
 
@@ -389,8 +394,35 @@ test_that("queries in a transaction do not check a pending view each time", {
   expect_true(env_has(as_tbl_views$pending, tolower(name)))
 })
 
+test_that("a clock that goes backwards does not keep queries from dropping a view", {
+  skip_if_not_installed("dbplyr")
+  local_as_tbl_views()
+
+  con <- get_default_duckdb_connection()
+
+  now <- 1000
+  local_mocked_bindings(as_tbl_now = function() now)
+
+  tbl <- as_tbl(duckdb_tibble(a = 1L))
+  name <- as.character(dbplyr::remote_name(tbl))
+  rm(tbl)
+
+  with_mocked_bindings(
+    as_tbl_drop_view = function(view) FALSE,
+    gc_repeat()
+  )
+  expect_true(env_has(as_tbl_views$pending, tolower(name)))
+  expect_equal(as_tbl_views$retry_after, 1001)
+
+  now <- 500
+  out <- duckdb_tibble(a = 2L) %>% mutate(b = a + 1L)
+  expect_false(DBI::dbExistsTable(con, name))
+  expect_equal(as_tbl_views$retry_after, -Inf)
+})
+
 test_that("dropping the views of as_tbl() can be re-entered", {
   skip_if_not_installed("dbplyr")
+  local_as_tbl_views()
 
   con <- get_default_duckdb_connection()
 

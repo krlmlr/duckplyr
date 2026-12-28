@@ -30,8 +30,10 @@ The view is not dropped right away:
 it can take several garbage collections until the last object that reads it is released,
 and DuckDB holds on to the frame that it materialized last.
 A view is never dropped inside a transaction.
-It is dropped by the next call to \code{as_tbl()} or the next duckplyr verb after the transaction has ended,
-not by the commit or rollback itself.
+The commit or rollback does not drop it either.
+After the transaction has ended, the view is dropped by the next call to \code{as_tbl()},
+by the next garbage collection that releases another such view,
+or by a duckplyr verb, which tries at most once per second.
 Checking for a transaction runs a query,
 which fixes the snapshot of a transaction that has not read or written anything yet.
 

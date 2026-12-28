@@ -22,6 +22,8 @@ reset_default_duckdb_connection <- function(e = NULL) {
   DBI::dbDisconnect(e$con)
   # duckdb::duckdb_shutdown(e$con@driver)
   e$con <- NULL
+  # The views of as_tbl() are gone with the connection, nothing to wait for
+  as_tbl_views$retry_after <- -Inf
 }
 
 create_default_duckdb_connection <- function() {
