@@ -51,7 +51,7 @@ test_that(".sql$ prefix yields to a user object named `.sql`", {
   expect_error(
     duckdb_tibble(n = c(-1, 2), .prudence = "stingy") |>
       mutate(b = .sql$abs(n)),
-    "if an object `.sql` is defined",
+    "if a column or object `.sql` exists",
     fixed = TRUE
   )
 })
@@ -60,7 +60,7 @@ test_that(".sql$ prefix yields to a column named `.sql`", {
   expect_error(
     duckdb_tibble(.sql = 1, n = -1, .prudence = "stingy") |>
       mutate(b = .sql$abs(n)),
-    "if an object `.sql` is defined",
+    "if a column or object `.sql` exists",
     fixed = TRUE
   )
 })
@@ -73,4 +73,70 @@ test_that("other shapes with `.sql` are not recognized", {
   expect_error(mutate(df, b = .sql$x$ascii(a)), "Can't translate")
   expect_error(mutate(df, b = .sql::ascii(a)), "Can't translate")
   expect_error(mutate(df, b = .sql[["ascii"]](a)), "Can't translate")
+})
+
+test_that(".sql$ prefix yields to a summary variable named `.sql`", {
+  expect_identical(
+    tryCatch(
+      duckdb_tibble(n = c(-1, 2)) |>
+        summarise(.sql = 1, b = .sql$max(n)),
+      error = function(e) conditionMessage(e$parent)
+    ),
+    tryCatch(
+      tibble::tibble(n = c(-1, 2)) |>
+        dplyr::summarise(.sql = 1, b = .sql$max(n)),
+      error = function(e) conditionMessage(e$parent)
+    )
+  )
+  expect_error(
+    tibble::tibble(n = c(-1, 2)) |>
+      dplyr::summarise(.sql = 1, b = .sql$max(n)),
+    "$ operator is invalid for atomic vectors",
+    fixed = TRUE
+  )
+  expect_error(
+    duckdb_tibble(n = c(-1, 2), .prudence = "stingy") |>
+      summarise(.sql = 1, b = .sql$max(n)),
+    "if a column or object `.sql` exists",
+    fixed = TRUE
+  )
+})
+
+test_that(".sql$ prefix yields to a local `.sql` in a wrapper function", {
+  wrapper <- function(data) {
+    .sql <- list(abs = function(x) x + 100)
+    dplyr::mutate(data, b = .sql$abs(n))
+  }
+
+  expect_identical(
+    collect(wrapper(duckdb_tibble(n = c(-1, 2)))),
+    wrapper(tibble::tibble(n = c(-1, 2)))
+  )
+  expect_error(
+    wrapper(duckdb_tibble(n = c(-1, 2), .prudence = "stingy")),
+    "if a column or object `.sql` exists",
+    fixed = TRUE
+  )
+})
+
+test_that(".sql$ prefix in an across() lambda", {
+  out <- duckdb_tibble(n = c(-1, 2), m = c(3, -4), .prudence = "stingy") |>
+    mutate(across(c(n, m), ~ .sql$abs(.x)))
+  expect_identical(collect(out), tibble::tibble(n = c(1, 2), m = c(3, 4)))
+
+  .sql <- list(abs = function(x) x + 100)
+
+  expect_identical(
+    duckdb_tibble(n = c(-1, 2), m = c(3, -4)) |>
+      mutate(across(c(n, m), ~ .sql$abs(.x))) |>
+      collect(),
+    tibble::tibble(n = c(-1, 2), m = c(3, -4)) |>
+      dplyr::mutate(dplyr::across(c(n, m), ~ .sql$abs(.x)))
+  )
+  expect_error(
+    duckdb_tibble(n = c(-1, 2), m = c(3, -4), .prudence = "stingy") |>
+      mutate(across(c(n, m), ~ .sql$abs(.x))),
+    "if a column or object `.sql` exists",
+    fixed = TRUE
+  )
 })

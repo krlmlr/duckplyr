@@ -272,7 +272,8 @@ rel_translate_lang <- function(
   in_window,
   need_window,
   call = caller_env(),
-  record_window = NULL
+  record_window = NULL,
+  names_forbidden = NULL
 ) {
   pkg_name <- rel_find_call(expr[[1]], env, call = call)
   pkg <- pkg_name[[1]]
@@ -281,11 +282,14 @@ rel_translate_lang <- function(
   # `.sql$fun()` is a passthrough only if `.sql` is dbplyr's pronoun (`NULL`) or undefined.
   # With a column or a user object of that name, dplyr calls the user's function instead.
   if (pkg == ".sql") {
+    # `names_forbidden` are the summary variables created earlier in the same call
     if (
-      ".sql" %in% names(data) || !is.null(get0(".sql", env, inherits = TRUE))
+      ".sql" %in%
+        c(names(data), names_forbidden) ||
+        !is.null(get0(".sql", env, inherits = TRUE))
     ) {
       cli::cli_abort(
-        "Can't translate {.code .sql${name}()} if an object {.code .sql} is defined.",
+        "Can't translate {.code .sql${name}()} if a column or object {.code .sql} exists.",
         call = call
       )
     }
@@ -799,7 +803,8 @@ rel_translate <- function(
         call = call,
         record_window = function() {
           used_window <<- TRUE
-        }
+        },
+        names_forbidden = names_forbidden
       ),
       #
       cli::cli_abort(
