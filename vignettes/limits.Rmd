@@ -162,7 +162,7 @@ duckplyr::duckdb_tibble(a = FALSE, b = TRUE, c = NA, .prudence = "stingy") |>
 Implemented:
 
 - `is.na()`, `as.integer()`
-- `dplyr::if_else(condition, true, false, missing)`, `dplyr::coalesce()`
+- `dplyr::if_else()`, `dplyr::coalesce()`
 - `strftime(x, format)`
 
 ```{r}
@@ -175,7 +175,8 @@ duckplyr::duckdb_tibble(
   mutate(strftime(a, "%H:%M:%S"))
 ```
 
-`if_else()` falls back to dplyr with the `ptype` and `size` arguments,
+`if_else()` supports the `missing` argument.
+It falls back to dplyr with the `ptype` and `size` arguments,
 and where DuckDB would be more lenient than dplyr:
 if `condition` is not known to be logical,
 if `condition` is a scalar but `true`, `false`, or `missing` has one value per row,
