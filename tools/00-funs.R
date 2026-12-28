@@ -952,6 +952,12 @@ test_extra_arg_map <- list(
     "d = round(a / 10 + 0.04, digits = 1)",
     "d = round(a, digits = -1)",
 
+    # case_when using .default
+    "d = case_when(
+      a == 1 ~ 4
+      a == 2 ~ 5,
+      .default = 6
+    )",
     NULL
   ),
   nest_join = "join_by(a)",

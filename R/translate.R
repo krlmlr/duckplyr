@@ -122,6 +122,7 @@ rel_find_packages <- function(name) {
     # "sqrt" = "base",
     "abs" = "base",
     "if_else" = "dplyr",
+    "case_when" = "dplyr",
     #
     "any" = "base",
     "all" = "base",
@@ -481,6 +482,45 @@ rel_translate_lang <- function(
         expr$digits <- as.integer(digits)
       }
     },
+    "case_when" = {
+      args <- rlang::call_args(expr)
+
+      # .ptype and .size unimplemented
+      allowed_parameters <- c("", ".default")
+      bad <- !(names(args) %in% c("", ".default"))
+
+      if (any(bad)) {
+        cli::cli_abort(
+          "{name}({names(args)[which(bad)[[1]]]} = ) not supported",
+          call = call
+        )
+      }
+      formulas <- args[!names(args) %in% ".default"]
+      default <- args[[".default"]]
+      if (is.null(default)) {
+        default <- NA
+      }
+      whens <- lapply(formulas, function(arg) {
+        if (!rlang::is_formula(arg)) {
+          cli::cli_abort(
+            "All arguments to case_when() must be formulas. {arg} is not a formula.",
+            call = call
+          )
+        }
+        cond <- do_translate(rlang::f_lhs(arg))
+        val <- do_translate(rlang::f_rhs(arg))
+        list(cond = cond, val = val)
+      })
+      # Build nested if_else, ending with .default
+      case_expr <- do_translate(default)
+      for (when in rev(whens)) {
+        case_expr <- relexpr_function(
+          "if_else",
+          list(when$cond, when$val, case_expr)
+        )
+      }
+      return(case_expr)
+    }
   )
 
   aliases <- c(
