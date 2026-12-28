@@ -486,6 +486,26 @@ rel_translate_lang <- function(
     "^" = {
       args <- map(as.list(expr[-1]), do_translate, in_window = in_window)
 
+      # Fold a signed numeric constant such as `-1`, so that `x^-1` counts as simple below.
+      args <- map(args, function(arg) {
+        if (
+          !inherits(arg, "relational_relexpr_function") ||
+            !(arg$name %in% c("-", "+")) ||
+            length(arg$args) != 1
+        ) {
+          return(arg)
+        }
+        val <- arg$args[[1]]$val
+        if (
+          !inherits(arg$args[[1]], "relational_relexpr_constant") ||
+            !(class(val)[[1]] %in% c("integer", "numeric")) ||
+            length(val) != 1
+        ) {
+          return(arg)
+        }
+        relexpr_constant(if (arg$name == "-") -val else val)
+      })
+
       # R fails for most non-numeric operands, but DuckDB casts constant strings to double.
       # Logical operands are valid in R but not in DuckDB, they fall back too.
       # Checking the translated operands also covers `(x)`, `.data$x` and `.env$x`.

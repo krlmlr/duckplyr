@@ -163,7 +163,7 @@ test_that("`^` keeps the precedence and the associativity of R", {
     mutate(
       a = -x^2, b = (-x)^2, c = x^-1, d = 2^3^2, e = (2^3)^2, f = x**2,
       g = x^i^2, h = -x^-i, k = x^two, l = x^.env$two, m = .data$x^2, n = (x)^(2),
-      o = suppressWarnings(x)^2
+      o = suppressWarnings(x)^2, p = x^(-1), q = x^+2, r = x^-2L, s = (-2)^i, t = -2^i
     ) %>%
     collect()
 
@@ -180,6 +180,18 @@ test_that("`^` keeps the precedence and the associativity of R", {
   expect_identical(out$m, c(4, 9, NA, 0.25))
   expect_identical(out$n, c(4, 9, NA, 0.25))
   expect_identical(out$o, c(4, 9, NA, 0.25))
+  expect_identical(out$p, c(-0.5, 1 / 3, NA, 2))
+  expect_identical(out$q, c(4, 9, NA, 0.25))
+  expect_identical(out$r, c(0.25, 1 / 9, NA, 4))
+  expect_identical(out$s, c(4, -0.5, -8, NA))
+  expect_identical(out$t, c(-4, -0.5, -8, NA))
+
+  # A signed constant is folded, and does not make the operand a call
+  rel <- rel_translate(quo(x^-1), df)
+  expect_identical(rel$name, "___pow")
+  expect_identical(rel$args[[2]]$val, -1)
+  rel <- rel_translate(quo((x + 1)^-1), df)
+  expect_identical(rel$name, "___pow_let")
 })
 
 test_that("nested `^` is translated in linear size", {
