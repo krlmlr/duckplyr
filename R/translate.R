@@ -483,6 +483,15 @@ rel_translate_lang <- function(
         )
       }
     },
+    "nth" = {
+      n <- expr$n
+      if (!is.numeric(n) || length(n) != 1L || is.na(n) || n <= 0) {
+        cli::cli_abort(
+          "{.fun nth} can only be translated with a positive scalar {.arg n}",
+          call = call
+        )
+      }
+    },
     "^" = {
       args <- map(as.list(expr[-1]), do_translate, in_window = in_window)
 
@@ -540,15 +549,6 @@ rel_translate_lang <- function(
       # Columns and constants are cheap to repeat, everything else is not.
       macro <- if (simple) "___pow" else "___pow_let"
       return(relexpr_function(macro, args))
-    },
-    "nth" = {
-      n <- expr$n
-      if (!is.numeric(n) || length(n) != 1L || is.na(n) || n <= 0) {
-        cli::cli_abort(
-          "{.fun nth} can only be translated with a positive scalar {.arg n}",
-          call = call
-        )
-      }
     },
     "round" = {
       if (is.null(expr$digits)) {
