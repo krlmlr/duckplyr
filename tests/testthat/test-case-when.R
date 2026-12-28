@@ -294,15 +294,6 @@ test_that("case_when() falls back if a condition is not known to be logical", {
     function(df) mutate(df, r = case_when(a + 1 ~ 1, .default = 2)),
     "known to be logical"
   )
-  # dplyr fails for factors with different levels
-  expect_not_translated(
-    function(df) mutate(df, r = case_when(f == f2 ~ 1, .default = 2)),
-    "known to be logical"
-  )
-  expect_not_translated(
-    function(df) mutate(df, r = case_when((f) == "u" ~ 1, .default = 2)),
-    "known to be logical"
-  )
   # dplyr fails for a character operand, base R accepts numbers
   expect_not_translated(
     function(df) mutate(df, r = case_when(!s ~ 1, .default = 2)),
@@ -370,15 +361,6 @@ test_that("case_when() falls back if the type of a value is not known", {
     function(df) mutate(df, r = case_when(a == 1 ~ dt, .default = tm)),
     "got Date and unknown"
   )
-  # Integer overflow is `NA` in R and an error in DuckDB
-  expect_not_translated(
-    function(df) mutate(df, r = case_when(a > 1 ~ i * 2L, .default = 0L)),
-    "got unknown and integer"
-  )
-  expect_not_translated(
-    function(df) mutate(df, r = case_when(a > 1 ~ i + i, .default = 0L)),
-    "got unknown and integer"
-  )
   # Aggregates that differ between R and DuckDB for an empty or missing input
   expect_not_translated(
     function(df) {
@@ -442,6 +424,120 @@ test_that("case_when() falls back if no condition depends on the data", {
       mutate(
         r1 = case_when(TRUE ~ 1),
         r2 = case_when(mean(a, na.rm = TRUE) > 2 ~ "high", .default = "low")
+      )
+  })
+})
+
+test_that("the reference of the case_when() tests is computed by dplyr", {
+  # duckplyr compares NaN as DuckDB does, see vignette("limits")
+  reference <- case_when_reference(
+    function(df) mutate(df, r = a > 1, s = case_when(a > 1 ~ 1, .default = 0)),
+    tibble::tibble(a = c(NaN, 2))
+  )
+  expect_identical(reference$r, c(NA, TRUE))
+  expect_identical(reference$s, c(0, 1))
+})
+
+test_that("case_when() with a factor compared with a string", {
+  expect_translated(function(df) {
+    df |>
+      mutate(
+        r1 = case_when(f == "u" ~ 1, f != "v" ~ 2, .default = 0),
+        r2 = case_when("v" == f ~ "v", (f) == "no level" ~ "none"),
+        r3 = case_when(is.na(f) ~ 1L, f %in% c("u") ~ 2L, grepl("v", f) ~ 3L)
+      )
+  })
+})
+
+test_that("case_when() falls back for integer arithmetic that can overflow", {
+  data <- case_when_data()
+  data$i[[5]] <- .Machine$integer.max
+  withr::local_options(warn = -1)
+
+  expect_not_translated(
+    data = data,
+    function(df) mutate(df, r = case_when(a > 1 ~ i * 2L, .default = 0L)),
+    "with `i * 2L`: integer arithmetic can overflow"
+  )
+  expect_not_translated(
+    data = data,
+    function(df) mutate(df, r = case_when(i + 1L > 0L ~ 1, .default = 0)),
+    "with `i + 1L`: integer arithmetic can overflow"
+  )
+  expect_not_translated(
+    data = data,
+    function(df) mutate(df, r = case_when(is.na(i * 2L) ~ 1, .default = 0)),
+    "with `i * 2L`: integer arithmetic can overflow"
+  )
+  expect_not_translated(
+    data = data,
+    function(df) {
+      mutate(df, r = case_when(a > 1 ~ as.integer(i + 1L), .default = 0L))
+    },
+    "with `i + 1L`: integer arithmetic can overflow"
+  )
+  expect_not_translated(
+    data = data,
+    function(df) {
+      mutate(
+        df,
+        r = case_when(a > 1 ~ if_else(i + 1L > 0L, 1, 2), .default = 0)
+      )
+    },
+    "with `i + 1L`: integer arithmetic can overflow"
+  )
+
+  expect_translated(data = data, function(df) {
+    df |>
+      mutate(r = case_when(i + 1 > 0 ~ i * 2, a > 1 ~ -i / 2L, .default = 0))
+  })
+})
+
+test_that("case_when() falls back for comparisons that differ from dplyr", {
+  day <- as.Date("2020-01-02")
+
+  # dplyr fails for factors with different levels
+  expect_not_translated(
+    function(df) mutate(df, r = case_when(f == f2 ~ 1, .default = 2)),
+    "a factor can only be compared with a string for equality"
+  )
+  expect_not_translated(
+    function(df) mutate(df, r = case_when((f == f2) == TRUE ~ 1, .default = 0)),
+    "a factor can only be compared with a string for equality"
+  )
+  # Strings are ordered by the locale in R
+  expect_not_translated(
+    function(df) mutate(df, r = case_when(s < "Y" ~ 1, .default = 0)),
+    "strings are ordered differently"
+  )
+  expect_not_translated(
+    function(df) {
+      mutate(df, r = case_when(is.na(s) | s >= "y" ~ 1, .default = 0))
+    },
+    "strings are ordered differently"
+  )
+  expect_not_translated(
+    function(df) mutate(df, r = case_when(tm > tm ~ 1, .default = 0)),
+    "not known to be comparable"
+  )
+  expect_not_translated(
+    function(df) mutate(df, r = case_when(s == 1 ~ 1, .default = 0)),
+    "not known to be comparable"
+  )
+  # as.integer() of a factor gives the codes in R
+  expect_not_translated(
+    function(df) {
+      mutate(df, r = case_when(a > 1 ~ as.integer(f), .default = 0L))
+    },
+    "the type of the argument is not known"
+  )
+
+  expect_translated(function(df) {
+    df |>
+      mutate(
+        r1 = case_when(s == "x" ~ 1, s != "y" ~ 2, .default = 0),
+        r2 = case_when(a > 1 ~ as.integer(b), l ~ as.integer(l), .default = 0L),
+        r3 = case_when(dt > day ~ 1, .default = 0)
       )
   })
 })

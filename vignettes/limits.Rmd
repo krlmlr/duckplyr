@@ -164,7 +164,7 @@ Implemented:
 - `is.na()`, `as.integer()`
 - `dplyr::if_else()`, `dplyr::coalesce()`
 - `strftime(x, format)`
-- `dplyr::case_when()`, with restrictions, see below
+- `dplyr::case_when()`, with restrictions, see the section on `case_when()`
 
 ```{r}
 duckplyr::duckdb_tibble(a = 1, b = NA, .prudence = "stingy") |>
@@ -174,30 +174,6 @@ duckplyr::duckdb_tibble(
   a = as.POSIXct("2025-01-11 19:23:46", tz = "UTC"),
   .prudence = "stingy") |>
   mutate(strftime(a, "%H:%M:%S"))
-```
-
-`dplyr::case_when()` is translated if the result is known to be the same as in dplyr:
-
-- All cases are two-sided formulas, `.default` is the only other argument: `.ptype`, `.size`, and `.unmatched` are not supported.
-- All conditions are known to be logical: comparisons of columns of a supported type, `is.na()`, `%in%`, `grepl()`,
-  logical operators on logical operands, logical columns and constants.
-  At least one condition depends on the data, unless all values are constants or aggregates.
-- All values and `.default` have the same type, which is logical, integer, double, character, or `Date`.
-  Integer and double can be mixed, and `NA` can be used with all types.
-  The type is known for columns, constants, and the functions for which it depends neither on the data nor on the type of the input.
-  Arithmetic on integers only, and `sum()`, `mean()`, `min()`, and `max()` as values are not supported.
-  Factors, date-times, and other classes are not supported.
-- There are fewer than 100 cases, fewer still with nested conditions.
-
-As in dplyr, a condition that is `NA` does not match,
-and rows that match no condition are `NA` if no `.default` is given.
-
-```{r}
-duckplyr::duckdb_tibble(a = c(1, 2, NA, 4), .prudence = "stingy") |>
-  mutate(
-    b = case_when(a == 1 ~ "one", a > 3 ~ "many", .default = "other"),
-    c = case_when(is.na(a) ~ 0, a > 1 ~ a)
-  )
 ```
 
 ### String manipulation
@@ -288,6 +264,36 @@ The only ranking function currently implemented is `dplyr::row_number()`.
 ```{r}
 duckplyr::duckdb_tibble(a = c(1, 2, 2, 3), .prudence = "stingy") |>
   mutate(row_number())
+```
+
+### `case_when()`
+
+`dplyr::case_when()` is translated if the result is known to be the same as in dplyr:
+
+- All cases are two-sided formulas, `.default` is the only other argument: `.ptype`, `.size`, and `.unmatched` are not supported.
+- All conditions are known to be logical: comparisons, `is.na()`, `%in%`, `grepl()`,
+  logical operators on logical operands, logical columns and constants.
+  At least one condition depends on the data, unless all values are constants or aggregates.
+- All values and `.default` have the same type, which is logical, integer, double, character, or `Date`.
+  Integer and double can be mixed, and `NA` can be used with all types.
+  The type is known for columns, constants, and the functions for which it depends neither on the data nor on the type of the input.
+  Factor and date-time columns, and `sum()`, `mean()`, `min()`, and `max()`, are not supported as values.
+- Nowhere in the call are there comparisons of operands of different or unknown types, such as date-times,
+  comparisons with a factor other than `==` or `!=` with a string,
+  `<`, `<=`, `>`, or `>=` on strings, which R orders by the locale,
+  or `+`, `-`, or `*` on integers only, which can overflow.
+  Other uses of factors and date-times, such as `is.na()`, `%in%`, `grepl()`, or `strftime()`, are supported.
+- There are fewer than 100 cases, fewer still with nested conditions.
+
+As in dplyr, a condition that is `NA` does not match,
+and rows that match no condition are `NA` if no `.default` is given.
+
+```{r}
+duckplyr::duckdb_tibble(a = c(1, 2, NA, 4), .prudence = "stingy") |>
+  mutate(
+    b = case_when(a == 1 ~ "one", a > 3 ~ "many", .default = "other"),
+    c = case_when(is.na(a) ~ 0, a > 1 ~ a)
+  )
 ```
 
 ### Special cases

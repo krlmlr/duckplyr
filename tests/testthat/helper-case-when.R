@@ -16,12 +16,17 @@ case_when_data <- function() {
 
 # The result of `fun` in dplyr.
 # Attaching duckplyr overwrites the dplyr methods, also for tibbles,
-# the reference must be computed with the methods of dplyr.
+# so the methods of dplyr are always restored for the reference.
+# They are overwritten again if they were overwritten before.
+# If that detection ever fails, the methods stay restored and the reference is still dplyr's.
 case_when_reference <- function(fun, data) {
   methods <- asNamespace("dplyr")[[".__S3MethodsTable__."]]
-  registered <- methods[["mutate.data.frame"]]
-  if (identical(registered, asNamespace("duckplyr")$mutate.duckplyr_df)) {
-    suppressMessages(methods_restore())
+  overwritten <- identical(
+    methods[["mutate.data.frame"]],
+    asNamespace("duckplyr")$mutate.duckplyr_df
+  )
+  suppressMessages(methods_restore())
+  if (overwritten) {
     withr::defer(suppressMessages(methods_overwrite()))
   }
   tibble::as_tibble(fun(data))
@@ -37,11 +42,14 @@ expect_translated <- function(fun, data = case_when_data()) {
   testthat::expect_identical(actual, expected)
 }
 
-# `fun` is not translated: a stingy duckplyr frame fails with `regexp`,
+# `fun` is not translated: a stingy duckplyr frame fails with the text `regexp`,
 # a lavish duckplyr frame gives the same as dplyr, or fails if dplyr fails.
 expect_not_translated <- function(fun, regexp, data = case_when_data()) {
   stingy <- duckdb_tibble(!!!data, .prudence = "stingy")
-  testthat::expect_error(fun(stingy), regexp, fixed = TRUE)
+  # cli wraps messages, any space in `regexp` matches any whitespace
+  pattern <- gsub("([][{}()+*^$|?.\\\\])", "\\\\\\1", regexp)
+  pattern <- gsub(" +", "\\\\s+", pattern)
+  testthat::expect_error(fun(stingy), pattern)
 
   lavish <- duckdb_tibble(!!!data, .prudence = "lavish")
   expected <- tryCatch(case_when_reference(fun, data), error = function(e) NULL)
