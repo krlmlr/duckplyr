@@ -477,3 +477,81 @@ test_that("unsupported shapes of sum(), any() and all() fall back", {
     df[c(1, 3), ]
   )
 })
+
+test_that("a missing value divided by a sum of zero is NA", {
+  df <- duckdb_tibble(
+    g = c(1, 1, 2),
+    d = c(1, 2, NA),
+    i = c(1L, 2L, NA),
+    .prudence = "stingy"
+  )
+
+  out <-
+    df |>
+    mutate(
+      share = d / sum(d, na.rm = TRUE),
+      percent = 100 * d / sum(d, na.rm = TRUE),
+      .by = g,
+      .keep = "none"
+    ) |>
+    collect()
+
+  expect_identical(
+    out,
+    tibble(
+      g = c(1, 1, 2),
+      share = c(1 / 3, 2 / 3, NA),
+      percent = c(100 / 3, 200 / 3, NA)
+    )
+  )
+
+  out <-
+    df |>
+    summarise(
+      mean = mean(d) / sum(d, na.rm = TRUE),
+      first = first(d) / sum(d, na.rm = TRUE),
+      max = max(i) / sum(i, na.rm = TRUE),
+      sum = sum(d) / sum(d, na.rm = TRUE),
+      .by = g
+    ) |>
+    arrange(g) |>
+    collect()
+
+  expect_identical(
+    out,
+    tibble(
+      g = c(1, 2),
+      mean = c(0.5, NA),
+      first = c(1 / 3, NA),
+      max = c(2 / 3, NA),
+      sum = c(1, NA)
+    )
+  )
+})
+
+test_that("sum(), any() and all() of `.env$x` fall back if a column has the same name", {
+  withr::local_envvar(DUCKPLYR_FALLBACK_INFO = "false")
+
+  d <- 100
+
+  stingy <- duckdb_tibble(g = c(1, 1, 2), d = c(1, 2, 3), .prudence = "stingy")
+  expect_error(summarise(stingy, s = sum(.env$d)))
+  expect_error(summarise(stingy, s = sum(.env$d, na.rm = TRUE), .by = g))
+  expect_error(mutate(stingy, s = sum(.env$d, na.rm = TRUE)))
+  expect_error(summarise(stingy, s = any(.env$d > 1)))
+
+  lavish <- duckdb_tibble(g = c(1, 1, 2), d = c(1, 2, 3), .prudence = "lavish")
+
+  out <- collect(summarise(lavish, s = sum(.env$d), a = all(.env$d > 1)))
+  expect_identical(out, tibble(s = 100, a = TRUE))
+
+  out <- collect(summarise(lavish, s = sum(.env$d, na.rm = TRUE), .by = g))
+  expect_identical(out, tibble(g = c(1, 2), s = c(100, 100)))
+
+  out <- collect(mutate(lavish, s = sum(.env$d, na.rm = TRUE), .keep = "none"))
+  expect_identical(out, tibble(s = c(100, 100, 100)))
+
+  # A column in the same argument is aggregated
+  out <- collect(summarise(stingy, s = sum(d + .env$d), s2 = sum(.data$d)))
+  expect_identical(out, tibble(s = 306, s2 = 6))
+})

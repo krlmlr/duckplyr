@@ -367,7 +367,8 @@ tibble(a = 1:1000000) |>
 
 Empty vectors occur when summarizing an empty table without grouping,
 and when all values in a group are missing and `na.rm = TRUE` is used.
-For `sum()`, `any()` and `all()`, duckplyr returns the same results as dplyr: `0`, `FALSE` and `TRUE`.
+For `sum()`, `any()` and `all()`, duckplyr returns the same values as dplyr: `0`, `FALSE` and `TRUE`.
+The zero is a numeric value also for integers and logicals, see the previous section.
 For `min()`, `max()` and `mean()`, duckplyr returns `NA`, and the behavior of dplyr is different:
 
 - `min()` and `max()` return infinity values (with a warning)

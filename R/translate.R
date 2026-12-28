@@ -11,7 +11,9 @@ duckplyr_macros <- c(
   "==" = "(x, y) AS (x == y)",
   "!=" = "(x, y) AS (x != y)",
   #
-  "___divide" = "(x, y) AS CASE WHEN y = 0 THEN CASE WHEN x = 0 THEN CAST('NaN' AS double) WHEN x > 0 THEN CAST('+Infinity' AS double) ELSE CAST('-Infinity' AS double) END ELSE CAST(x AS double) / y END",
+  # R: NaN / y is NaN also for a missing y, otherwise a missing operand gives NA.
+  # Division by zero is spelled out to not depend on the ieee_floating_point_ops setting.
+  "___divide" = "(x, y) AS CASE WHEN isnan(CAST(x AS double)) THEN CAST('NaN' AS double) WHEN x IS NULL OR y IS NULL THEN NULL WHEN y = 0 THEN CASE WHEN x = 0 THEN CAST('NaN' AS double) WHEN (x > 0) = signbit(CAST(y AS double)) THEN CAST('-Infinity' AS double) ELSE CAST('+Infinity' AS double) END ELSE CAST(x AS double) / y END",
   #
   "is.na" = "(x) AS (x IS NULL)",
   "n" = "() AS CAST(COUNT(*) AS int32)",
@@ -697,7 +699,7 @@ rel_translate_lang <- function(
 
   args <- map(as.list(expr[-1]), do_translate, in_window = in_window || window)
 
-  if (!is.null(empty_value) && !any(all.vars(expr[[2]]) %in% names(data))) {
+  if (!is.null(empty_value) && !relexpr_has_reference(args[[1]])) {
     # A constant is a vector of length one in R,
     # DuckDB aggregates it once per row.
     cli::cli_abort(
@@ -751,6 +753,17 @@ rel_translate_lang <- function(
     }
   }
   fun
+}
+
+# Does a translated expression refer to a column?
+relexpr_has_reference <- function(x) {
+  if (inherits(x, "relational_relexpr_reference")) {
+    return(TRUE)
+  }
+  if (!is.list(x)) {
+    return(FALSE)
+  }
+  some(unclass(x), relexpr_has_reference)
 }
 
 rel_translate <- function(
