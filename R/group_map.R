@@ -7,24 +7,30 @@ group_map.duckplyr_df <- function(.data, .f, ..., .keep = FALSE, keep = deprecat
   }
 
   # Our implementation
-  rel_try(NULL,
+  duckplyr_error <- rel_try(NULL,
     # Always fall back to dplyr
-    "No relational implementation for group_map()" = TRUE,
+    "No relational implementation for {.code group_map()}" = TRUE,
     {
       return(out)
     }
   )
 
   # dplyr forward
+  check_prudence(.data, duckplyr_error)
+
   group_map <- dplyr$group_map.data.frame
   out <- group_map(.data, .f, ..., .keep = .keep)
   return(out)
 
   # dplyr implementation
   if (!missing(keep)) {
-    lifecycle::deprecate_warn("1.0.0", "group_map(keep = )", "group_map(.keep = )", always = TRUE)
-    .keep <- keep
+    lifecycle::deprecate_stop(
+      "1.0.0",
+      "group_map(keep = )",
+      "group_map(.keep = )"
+    )
   }
+
   .f <- as_group_map_function(.f)
 
   # call the function on each group
@@ -40,13 +46,16 @@ group_map.duckplyr_df <- function(.data, .f, ..., .keep = FALSE, keep = deprecat
     map2(chunks, group_keys, .f, ...)
   } else {
     # calling .f with .x and .y set to prototypes
-    structure(list(), ptype = .f(attr(chunks, "ptype"), keys[integer(0L), ], ...))
+    structure(
+      list(),
+      ptype = .f(attr(chunks, "ptype"), keys[integer(0L), ], ...)
+    )
   }
 }
 
 duckplyr_group_map <- function(.data, ...) {
   try_fetch(
-    .data <- as_duckplyr_df(.data),
+    .data <- as_duckplyr_df_impl(.data),
     error = function(e) {
       testthat::skip(conditionMessage(e))
     }

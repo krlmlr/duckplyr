@@ -6,25 +6,108 @@ template:
 
   includes:
     in_header: |
-      <script defer data-domain="duckplyr.tidyverse.org,all.tidyverse.org" src="https://plausible.io/js/plausible.js"></script>
+      <script src="https://cdn.jsdelivr.net/gh/posit-dev/supported-by-posit/js/badge.min.js" data-max-height="43" data-light-bg="#666f76" data-light-fg="#f9f9f9"></script>
+      <!-- Privacy-friendly analytics by Plausible -->
+      <script async src="https://plausible.io/js/pa-FkMRH0i0gPvavEz4OV93E.js"></script>
+      <script>
+        window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};
+        plausible.init()
+      </script>
+
+articles:
+- title: Articles
+  navbar:
+  contents:
+  - large
+  - prudence
+  - fallback
+  - limits
+  - duckdb
+  - developers
+  - telemetry
+
+- title: internal
+  contents:
+  - extend
 
 reference:
-- title: Using duckplyr for single data frames
+- title: Using duckplyr
   contents:
-  - as_duckplyr_df
-  - is_duckplyr_df
+  - duckdb_tibble
+  - read_parquet_duckdb
+  - read_csv_duckdb
+  - read_json_duckdb
+  - read_file_duckdb
+  - read_tbl_duckdb
+  - read_sql_duckdb
+
+- title: dplyr verbs
+
+- subtitle: Computing and materializing data
+  contents:
+  - compute.duckplyr_df
+  - compute_parquet
+  - compute_csv
+  - as_tbl
+  - collect.duckplyr_df
+  - pull.duckplyr_df
+  - explain.duckplyr_df
+
+- subtitle: Verbs that affect rows
+  contents:
+  - arrange.duckplyr_df
+  - distinct.duckplyr_df
+  - filter.duckplyr_df
+  - slice_head.duckplyr_df
+  - head.duckplyr_df
+
+- subtitle: Verbs that affect columns
+  contents:
+  - mutate.duckplyr_df
+  - transmute.duckplyr_df
+  - select.duckplyr_df
+  - rename.duckplyr_df
+  - relocate.duckplyr_df
+
+- subtitle: Grouping and summarising verbs
+  contents:
+  - count.duckplyr_df
+  - summarise.duckplyr_df
+
+- subtitle: Verbs that work with multiple tables
+  contents:
+  - left_join.duckplyr_df
+  - right_join.duckplyr_df
+  - inner_join.duckplyr_df
+  - full_join.duckplyr_df
+  - semi_join.duckplyr_df
+  - anti_join.duckplyr_df
+  - intersect.duckplyr_df
+  - union.duckplyr_df
+  - union_all.duckplyr_df
+  - setdiff.duckplyr_df
+  - symdiff.duckplyr_df
+
+- subtitle: Unsupported verbs
+  contents:
+  - unsupported
+
 - title: Using duckplyr for all data frames
   contents:
   - methods_overwrite
-- title: Data ingestion
+
+- subtitle: Datasets
   contents:
-  - df_from_file
+  - flights_df
+
 - title: Configuration, telemetry, and internals
   contents:
   - config
   - fallback
   - stats_show
-  - duckplyr_execute
+  - last_rel
+  - db_exec
+
 - title: Relational operations and expressions
   contents:
   - new_relational
@@ -32,6 +115,11 @@ reference:
 
 development:
   mode: auto
+
+news:
+  releases:
+  - text: "Version 1.1.0"
+    href: https://tidyverse.org/blog/2025/06/duckplyr-1-1-0/
 
 authors:
   Hannes Mühleisen:
