@@ -3,7 +3,11 @@ test_that("compute()", {
 
   df <- duckdb_tibble(x = c(1, 2))
   out <- compute(df)
-  expect_snapshot(transform = scrub_plan, {
+  scrub <- function(x) {
+    gsub("0x[0-9a-f]+", "0xdeadbeef", scrub_plan(x))
+  }
+
+  expect_snapshot(transform = scrub, {
     duckdb_rel_from_df(out)
   })
 
