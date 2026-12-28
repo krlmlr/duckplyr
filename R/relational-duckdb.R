@@ -75,6 +75,8 @@ duckdb_rel_from_df <- function(df, call = caller_env()) {
     df <- as_duckplyr_df_impl(df)
   }
 
+  check_df_factor_levels(df, call)
+
   con <- get_default_duckdb_connection()
 
   # FIXME: For some reason, it seems crucial to assign the result to a variable before returning it
@@ -294,6 +296,7 @@ rel_distinct.duckdb_relation <- function(rel, ...) {
 
 #' @export
 rel_set_intersect.duckdb_relation <- function(rel_a, rel_b, ...) {
+  check_rel_set_factor(rel_a, rel_b)
   out <- duckdb$rel_set_intersect(rel_a, rel_b)
 
   meta_rel_register(
@@ -309,6 +312,7 @@ rel_set_intersect.duckdb_relation <- function(rel_a, rel_b, ...) {
 
 #' @export
 rel_set_diff.duckdb_relation <- function(rel_a, rel_b, ...) {
+  check_rel_set_factor(rel_a, rel_b)
   out <- duckdb$rel_set_diff(rel_a, rel_b)
 
   meta_rel_register(
@@ -324,6 +328,7 @@ rel_set_diff.duckdb_relation <- function(rel_a, rel_b, ...) {
 
 #' @export
 rel_set_symdiff.duckdb_relation <- function(rel_a, rel_b, ...) {
+  check_rel_set_factor(rel_a, rel_b)
   out <- duckdb$rel_set_symdiff(rel_a, rel_b)
 
   meta_rel_register(
@@ -339,6 +344,7 @@ rel_set_symdiff.duckdb_relation <- function(rel_a, rel_b, ...) {
 
 #' @export
 rel_union_all.duckdb_relation <- function(rel_a, rel_b, ...) {
+  check_rel_set_factor(rel_a, rel_b)
   out <- duckdb$rel_union_all(rel_a, rel_b)
 
   meta_rel_register(

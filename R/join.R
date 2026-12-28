@@ -27,6 +27,7 @@ rel_join_impl <- function(
 
   x_by <- by$x
   y_by <- by$y
+  check_join_factor(x, y, x_by, y_by, call = error_call)
   x_rel <- duckdb_rel_from_df(x)
   x_rel <- rel_set_alias(x_rel, "lhs")
   y_rel <- duckdb_rel_from_df(y)
