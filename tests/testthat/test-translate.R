@@ -134,12 +134,17 @@ test_that("anyNA() translation", {
 
   expect_snapshot({
     "anyNA() as aggregate"
-    rel_translate(expr(anyNA(a)), df)
+    show_relexpr(rel_translate(expr(anyNA(a)), df))
   })
 
   expect_snapshot({
     "anyNA() as window function with partition"
-    rel_translate(expr(anyNA(a)), df, need_window = TRUE, partition = "b")
+    show_relexpr(rel_translate(
+      expr(anyNA(a)),
+      df,
+      need_window = TRUE,
+      partition = "b"
+    ))
   })
 
   expect_true(attr(
@@ -158,7 +163,7 @@ test_that("anyNA() translation", {
 
   expect_snapshot({
     "anyNA() for a double column also checks for NaN"
-    rel_translate(expr(anyNA(a)), data.frame(a = 1))
+    show_relexpr(rel_translate(expr(anyNA(a)), data.frame(a = 1)))
   })
 
   expect_snapshot(error = TRUE, {
