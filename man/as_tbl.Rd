@@ -20,6 +20,11 @@ This allows using dbplyr functions on the data,
 including hand-written SQL queries.
 Use \code{\link[=as_duckdb_tibble]{as_duckdb_tibble()}} to convert back to a lazy duckplyr frame.
 }
+\details{
+The data is exposed to dbplyr as a temporary view.
+The view is dropped when the dbplyr table, everything derived from it with dbplyr verbs,
+and every duckplyr frame created from those with \code{\link[=as_duckdb_tibble]{as_duckdb_tibble()}} have been garbage-collected.
+}
 \examples{
 \dontshow{if (requireNamespace("dbplyr", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 df <- duckdb_tibble(a = 1L)

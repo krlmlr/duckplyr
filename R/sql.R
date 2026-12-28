@@ -35,6 +35,9 @@ read_sql_duckdb <- function(
 
   rel <- duckdb$rel_from_sql(con, sql)
 
+  # Views created by as_tbl() that the query reads must outlive the relation
+  rel <- as_tbl_protect_rel(rel, sql)
+
   meta_rel_register(rel, expr(duckdb$rel_from_sql(con, !!sql)))
 
   rel_to_df(rel, prudence = prudence)
