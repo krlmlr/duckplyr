@@ -447,6 +447,25 @@ test_that("case_when() with a factor compared with a string", {
         r3 = case_when(is.na(f) ~ 1L, f %in% c("u") ~ 2L, grepl("v", f) ~ 3L)
       )
   })
+
+  level <- "u"
+  expect_translated(function(df) {
+    df |>
+      mutate(
+        r1 = case_when(f == level ~ 1, f != .env$level ~ 2, .default = 0),
+        r2 = case_when(.data$f == "u" ~ 1, "v" != .data$f ~ 2, .default = 0)
+      )
+  })
+
+  missing <- NA_character_
+  expect_not_translated(
+    function(df) mutate(df, r = case_when(f == missing ~ 1, .default = 0)),
+    "a factor column can only be compared with a string"
+  )
+  expect_not_translated(
+    function(df) mutate(df, r = case_when(f == s ~ 1, .default = 0)),
+    "a factor column can only be compared with a string"
+  )
 })
 
 test_that("case_when() falls back for integer arithmetic that can overflow", {
@@ -487,6 +506,38 @@ test_that("case_when() falls back for integer arithmetic that can overflow", {
     "with `i + 1L`: integer arithmetic can overflow"
   )
 
+  # The sum of integers is an integer in R
+  expect_not_translated(
+    data = data,
+    function(df) {
+      summarise(df, r = case_when(sum(i) + 1L > 2 ~ 1, .default = 0), .by = g)
+    },
+    "with `sum(i) + 1L`: integer arithmetic can overflow"
+  )
+  expect_not_translated(
+    data = data,
+    function(df) {
+      mutate(
+        df,
+        r = case_when(is.na(sum(i, na.rm = TRUE) * 2L) ~ 1, a > 1 ~ 2),
+        .by = g
+      )
+    },
+    "integer arithmetic can overflow"
+  )
+  expect_not_translated(
+    data = data,
+    function(df) {
+      summarise(df, r = case_when(sum(l) + 1L > 2 ~ 1, .default = 0))
+    },
+    "with `sum(l) + 1L`: integer arithmetic can overflow"
+  )
+  expect_not_translated(
+    data = data,
+    function(df) mutate(df, r = case_when(i + TRUE > 1 ~ 1, .default = 0)),
+    "with `i + TRUE`: the operands are not known to be numbers"
+  )
+
   expect_translated(data = data, function(df) {
     df |>
       mutate(r = case_when(i + 1 > 0 ~ i * 2, a > 1 ~ -i / 2L, .default = 0))
@@ -499,11 +550,11 @@ test_that("case_when() falls back for comparisons that differ from dplyr", {
   # dplyr fails for factors with different levels
   expect_not_translated(
     function(df) mutate(df, r = case_when(f == f2 ~ 1, .default = 2)),
-    "a factor can only be compared with a string for equality"
+    "a factor column can only be compared with a string"
   )
   expect_not_translated(
     function(df) mutate(df, r = case_when((f == f2) == TRUE ~ 1, .default = 0)),
-    "a factor can only be compared with a string for equality"
+    "a factor column can only be compared with a string"
   )
   # Strings are ordered by the locale in R
   expect_not_translated(
@@ -529,7 +580,7 @@ test_that("case_when() falls back for comparisons that differ from dplyr", {
     function(df) {
       mutate(df, r = case_when(a > 1 ~ as.integer(f), .default = 0L))
     },
-    "the type of the argument is not known"
+    "with `as.integer(f)`: only logical, numeric, and character input"
   )
 
   expect_translated(function(df) {
@@ -540,4 +591,78 @@ test_that("case_when() falls back for comparisons that differ from dplyr", {
         r3 = case_when(dt > day ~ 1, .default = 0)
       )
   })
+})
+
+test_that("case_when() with aggregates and counts in comparisons", {
+  data <- case_when_data()
+  # A group that consists of missing values only
+  data$a[data$g == 2L] <- NA
+  data$i[data$g == 2L] <- NA
+  data$l[data$g == 2L] <- NA
+
+  for (input in list(case_when_data(), data, data[0, ])) {
+    expect_translated(data = input, function(df) {
+      df |>
+        summarise(
+          r1 = case_when(sum(l) > 1 ~ 1, sum(a > 1) > 2 ~ 2, .default = 0),
+          r2 = case_when(
+            max(l) == TRUE ~ 1,
+            n_distinct(s) > 2 ~ 2,
+            .default = 0
+          ),
+          r3 = case_when(nth(a, 2) > 1 ~ 1, sum(i) > 10L ~ 2, .default = 0),
+          r4 = case_when(mean(i) > 2 ~ 1, min(i) < 2L ~ 2, max(b) >= 4 ~ 3),
+          .by = g
+        ) |>
+        arrange(g)
+    })
+    expect_translated(data = input, function(df) {
+      df |>
+        summarise(
+          r1 = case_when(sum(l) > 1 ~ 1, sum(a > 1) > 2 ~ 2, .default = 0),
+          r2 = case_when(
+            n_distinct(g) > 1 ~ 1,
+            max(l) == TRUE ~ 2,
+            .default = 0
+          )
+        )
+    })
+    expect_translated(data = input, function(df) {
+      df |>
+        mutate(
+          r1 = case_when(lag(i, default = 0L) > 1 ~ 1, a > 1 ~ 2, .default = 0),
+          r2 = case_when(sum(l, na.rm = TRUE) > 1 ~ 1, a > 1 ~ 2, .default = 0),
+          r3 = case_when(round(i) > 1 ~ 1, lead(s, default = "x") == "x" ~ 2),
+          .by = g
+        )
+    })
+  }
+})
+
+test_that("case_when() with parts of a date-time in comparisons", {
+  skip_if_not_installed("lubridate")
+
+  expect_translated(function(df) {
+    df |>
+      mutate(
+        r1 = case_when(lubridate::hour(tm) > 5 ~ 1, .default = 0),
+        r2 = case_when(
+          lubridate::second(tm) < 3 ~ 1,
+          lubridate::minute(tm) == 0 ~ 2
+        ),
+        r3 = case_when(lubridate::wday(dt) == 1 ~ "Sunday", .default = "other")
+      )
+  })
+})
+
+test_that("case_when() falls back for any() and all()", {
+  # They differ from R for empty input and for missing values
+  expect_not_translated(
+    function(df) summarise(df, r = case_when(is.na(all(l)) ~ 1, .default = 0)),
+    "with `all(l)`: the result differs for empty input"
+  )
+  expect_not_translated(
+    function(df) summarise(df, r = case_when(any(a > 3) ~ 1, .default = 0)),
+    "with `any(a > 3)`: the result differs for empty input"
+  )
 })

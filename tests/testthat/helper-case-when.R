@@ -29,7 +29,8 @@ case_when_reference <- function(fun, data) {
   if (overwritten) {
     withr::defer(suppressMessages(methods_overwrite()))
   }
-  tibble::as_tibble(fun(data))
+  # Warnings are not compared, for example from max() of an empty input
+  suppressWarnings(tibble::as_tibble(fun(data)))
 }
 
 # `fun` gives the same values and classes

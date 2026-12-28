@@ -52,8 +52,9 @@ rel_translate_case_when <- function(expr, do_translate, data, env, call) {
   rel_values <- map(values, do_translate)
 
   # No sub-expression may be one whose translation is known to differ from dplyr.
+  cache <- new_environment()
   for (checked in c(conditions, values)) {
-    unsafe <- find_unsafe_call(checked, data, env)
+    unsafe <- find_unsafe_call(checked, data, env, cache)
     if (!is.null(unsafe)) {
       cli::cli_abort(
         "{.code case_when()} can't be translated with {.code {expr_deparse(unsafe$expr)}}: {unsafe$reason}",
@@ -62,7 +63,13 @@ rel_translate_case_when <- function(expr, do_translate, data, env, call) {
     }
   }
 
-  condition_types <- map(conditions, infer_type_of_expr, data, env)
+  condition_types <- map(
+    conditions,
+    infer_type_of_expr,
+    data,
+    env,
+    cache = cache
+  )
   bad <- !map_lgl(condition_types, function(type) {
     identical(type, "logical") || identical(type, "NA")
   })
@@ -73,7 +80,7 @@ rel_translate_case_when <- function(expr, do_translate, data, env, call) {
     )
   }
 
-  value_types <- map(values, infer_type_of_expr, data, env)
+  value_types <- map(values, infer_type_of_expr, data, env, cache = cache)
   type <- common_type_of_exprs(value_types)
   if (is.null(type)) {
     shown <- map_chr(value_types, function(type) type %||% "unknown")
@@ -199,7 +206,24 @@ is_scalar_expr <- function(expr, data) {
 # With `loose = TRUE`, the type that DuckDB computes with is returned where it is known,
 # even if R differs for an empty or entirely missing input, and "factor" for a factor.
 # This is only good for deciding if operands are compatible.
-infer_type_of_expr <- function(expr, data, env, loose = FALSE) {
+#
+# `cache` is an environment that remembers the types of calls and of variables in `env`,
+# so that the walk in find_unsafe_call() does not infer them again at every level.
+infer_type_of_expr <- function(
+  expr,
+  data,
+  env,
+  loose = FALSE,
+  cache = new_environment()
+) {
+  cached <- function(key, value) {
+    if (is.null(cache[[key]])) {
+      # Wrapped, because the type can be `NULL`
+      cache[[key]] <- list(value)
+    }
+    cache[[key]][[1]]
+  }
+
   switch(
     typeof(expr),
     logical = ,
@@ -211,10 +235,16 @@ infer_type_of_expr <- function(expr, data, env, loose = FALSE) {
       if (name %in% names(data)) {
         infer_type_of_value(data[[name]], scalar = FALSE, loose = loose)
       } else {
-        infer_type_of_value(eval_tidy(expr, env = env), scalar = TRUE)
+        cached(
+          paste0("symbol ", name),
+          infer_type_of_value(eval_tidy(expr, env = env), scalar = TRUE)
+        )
       }
     },
-    language = infer_type_of_call(expr, data, env, loose),
+    language = cached(
+      paste("call", loose, hash(expr)),
+      infer_type_of_call(expr, data, env, loose, cache)
+    ),
     NULL
   )
 }
@@ -247,7 +277,7 @@ infer_type_of_value <- function(x, scalar, loose = FALSE) {
   )
 }
 
-infer_type_of_call <- function(expr, data, env, loose = FALSE) {
+infer_type_of_call <- function(expr, data, env, loose, cache) {
   name <- translated_call_name(expr)
   if (is.null(name)) {
     return(NULL)
@@ -258,7 +288,7 @@ infer_type_of_call <- function(expr, data, env, loose = FALSE) {
   }
 
   infer <- function(x) {
-    infer_type_of_expr(x, data, env, loose)
+    infer_type_of_expr(x, data, env, loose, cache)
   }
   # The type of the argument, if it is one of `types`
   infer_among <- function(x, types) {
@@ -337,6 +367,13 @@ infer_type_of_call <- function(expr, data, env, loose = FALSE) {
     "as.integer" = ,
     "n" = ,
     "row_number" = "integer",
+    # Counts and parts of a date-time, only good as operands of a comparison:
+    # their class in R is not always the one that the translation returns.
+    "n_distinct" = ,
+    "hour" = ,
+    "minute" = ,
+    "wday" = if (loose) "integer",
+    "second" = if (loose) "numeric",
     # Aggregates only where neither the type nor the value for an empty
     # or entirely missing input differs between R and DuckDB.
     # sum(), mean(), min() and max() give 0, NaN, Inf and -Inf in R for such an input,
@@ -353,7 +390,7 @@ infer_type_of_call <- function(expr, data, env, loose = FALSE) {
     "median" = ,
     "round" = {
       args <- matched_args(get(name, envir = asNamespace(pkg)))
-      if (loose && name == "median") {
+      if (loose) {
         if (!is.null(infer_among(args$x, c("integer", "numeric")))) {
           "numeric"
         }
@@ -369,21 +406,31 @@ infer_type_of_call <- function(expr, data, env, loose = FALSE) {
       if (!loose || length(args) != 1) {
         NULL
       } else if (name == "sum") {
-        # DuckDB sums integers in a wider type
-        if (!is.null(infer_among(args[[1]], c("integer", "numeric")))) {
-          "numeric"
-        }
+        # The sum of integers or logicals is an integer in R, and can overflow there.
+        type <- infer_among(args[[1]], c("logical", "integer", "numeric"))
+        if (identical(type, "logical")) "integer" else type
       } else {
-        infer_among(args[[1]], c("integer", "numeric", "character", "Date"))
+        types <- c("logical", "integer", "numeric", "character", "Date")
+        infer_among(args[[1]], types)
       }
     },
     "lag" = ,
     "lead" = ,
     "first" = ,
-    "last" = {
+    "last" = ,
+    "nth" = {
       args <- matched_args(get(name, envir = asNamespace("dplyr")))
-      if (is.null(args$default)) {
+      if (name == "nth" && !loose) {
+        NULL
+      } else if (is.null(args$default)) {
         infer(args$x)
+      } else if (loose) {
+        types <- list(infer(args$x), infer(args$default))
+        if (!any(map_lgl(types, is.null)) && length(unique(types)) == 1) {
+          types[[1]]
+        } else {
+          common_type_of_exprs(types)
+        }
       }
     },
     #
@@ -417,7 +464,7 @@ infer_type_of_call <- function(expr, data, env, loose = FALSE) {
 # for some input, as a list with the call and the reason, or `NULL` if there is none.
 # The translation of such a call is correct on `main` where it stands alone,
 # or the difference is not visible at translation time.
-find_unsafe_call <- function(expr, data, env) {
+find_unsafe_call <- function(expr, data, env, cache = new_environment()) {
   if (!is_call(expr)) {
     return(NULL)
   }
@@ -427,13 +474,24 @@ find_unsafe_call <- function(expr, data, env) {
     return(NULL)
   }
 
-  types <- map(args, infer_type_of_expr, data, env, loose = TRUE)
+  # Innermost first, so that the call that is the cause is reported.
+  # The right-hand side of `%in%` is evaluated in R.
+  for (arg in if (name == "%in%") args[1] else args) {
+    unsafe <- find_unsafe_call(arg, data, env, cache)
+    if (!is.null(unsafe)) {
+      return(unsafe)
+    }
+  }
+
+  types <- map(args, infer_type_of_expr, data, env, loose = TRUE, cache = cache)
   known <- !any(map_lgl(types, is.null))
 
   reason <- NULL
   if (name %in% c("+", "-", "*") && length(args) == 2) {
-    # Integer overflow is `NA` with a warning in R, and an error at run time in DuckDB.
-    if (!any(map_lgl(types, identical, "numeric"))) {
+    if (!known || !all(unlist(types) %in% c("integer", "numeric"))) {
+      reason <- "the operands are not known to be numbers"
+    } else if (!("numeric" %in% unlist(types))) {
+      # `NA` with a warning in R, an error at run time in DuckDB
       reason <- "integer arithmetic can overflow"
     }
   } else if (
@@ -445,16 +503,13 @@ find_unsafe_call <- function(expr, data, env) {
     } else if (any(is_factor)) {
       # dplyr fails for factors with different levels.
       # A factor column can be compared with a string for equality.
-      column <- strip_parens(args[[which(is_factor)[[1]]]])
-      other <- args[[which(!is_factor)[1]]]
       if (
         sum(is_factor) != 1 ||
           !(name %in% c("==", "!=")) ||
-          !is_symbol(column) ||
-          !(as.character(column) %in% names(data)) ||
-          !is_string(other)
+          !is_column_expr(args[[which(is_factor)]], data) ||
+          !is_string_expr(args[[which(!is_factor)]], data, env)
       ) {
-        reason <- "a factor can only be compared with a string for equality"
+        reason <- "a factor column can only be compared with a string, with `==` or `!=`"
       }
     } else {
       types <- setdiff(unlist(types), "NA")
@@ -466,32 +521,45 @@ find_unsafe_call <- function(expr, data, env) {
       }
     }
   } else if (name == "as.integer") {
-    # A factor gives its codes in R
-    if (
-      !known ||
-        !all(
-          unlist(types) %in%
-            c("logical", "integer", "numeric", "character", "NA")
-        )
-    ) {
-      reason <- "the type of the argument is not known"
+    # A factor gives its codes in R, a date the number of days
+    good <- c("logical", "integer", "numeric", "character", "NA")
+    if (!known || !all(unlist(types) %in% good)) {
+      reason <- "only logical, numeric, and character input is known to give the same"
     }
+  } else if (name %in% c("any", "all")) {
+    # `NA` for an empty input and for a missing value next to a decisive one
+    reason <- "the result differs for empty input and for missing values"
   }
   if (!is.null(reason)) {
     return(list(expr = expr, reason = reason))
   }
 
-  if (name == "%in%") {
-    # The right-hand side is evaluated in R
-    args <- args[1]
-  }
-  for (arg in args) {
-    unsafe <- find_unsafe_call(arg, data, env)
-    if (!is.null(unsafe)) {
-      return(unsafe)
-    }
-  }
   NULL
+}
+
+# Is `expr` a column of `data`, as `x`, `(x)` or `.data$x`?
+is_column_expr <- function(expr, data) {
+  expr <- strip_parens(expr)
+  if (is_call(expr, "$", n = 2) && identical(expr[[2]], quote(.data))) {
+    expr <- expr[[3]]
+  }
+  is_symbol(expr) && as.character(expr) %in% names(data)
+}
+
+# Is `expr` a string, as a constant, a variable in `env` or `.env$x`?
+is_string_expr <- function(expr, data, env) {
+  expr <- strip_parens(expr)
+  if (is_call(expr, "$", n = 2) && identical(expr[[2]], quote(.env))) {
+    name <- as.character(expr[[3]])
+    return(exists(name, envir = env) && is_string(get(name, env)))
+  }
+  if (is_symbol(expr)) {
+    if (as.character(expr) %in% names(data)) {
+      return(FALSE)
+    }
+    expr <- eval_tidy(expr, env = env)
+  }
+  is_string(expr) && !is.na(expr)
 }
 
 strip_parens <- function(expr) {
