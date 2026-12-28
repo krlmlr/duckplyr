@@ -249,6 +249,23 @@ infer_class_of_expr <- function(expr, data) {
   return(class(expr)[[1]])
 }
 
+# TRUE if `expr` is a reference to a list column in `data`,
+# including a `LIST` or `MAP` column read from DuckDB.
+# DuckDB compares and sorts these by value and treats a `NULL` element as missing,
+# R and dplyr do neither.
+# `.subset2()` and `typeof()` do not materialize a lazy column.
+is_list_col_ref <- function(expr, data) {
+  if (typeof(expr) != "symbol") {
+    return(FALSE)
+  }
+  name <- as.character(expr)
+  if (!(name %in% names(data))) {
+    return(FALSE)
+  }
+  col <- .subset2(data, name)
+  typeof(col) == "list" && !is.data.frame(col)
+}
+
 classes_are_comparable <- function(left, right) {
   if (left == "integer" && right == "numeric") {
     return(TRUE)
@@ -435,6 +452,14 @@ rel_translate_lang <- function(
             call = call
           )
         }
+      }
+    },
+    "is.na" = {
+      if (length(expr) >= 2 && is_list_col_ref(expr[[2]], data)) {
+        cli::cli_abort(
+          "Can't translate {.fun is.na} for list column {.var {as.character(expr[[2]])}}.",
+          call = call
+        )
       }
     },
     "coalesce" = {
