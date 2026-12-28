@@ -24,6 +24,16 @@ Use \code{\link[=as_duckdb_tibble]{as_duckdb_tibble()}} to convert back to a laz
 The data is exposed to dbplyr as a temporary view.
 The view is dropped when the dbplyr table, everything derived from it with dbplyr verbs,
 and every duckplyr frame created from those with \code{\link[=as_duckdb_tibble]{as_duckdb_tibble()}} have been garbage-collected.
+A duckplyr frame created with \code{\link[=read_sql_duckdb]{read_sql_duckdb()}} from SQL that names the view keeps it alive in the same way.
+
+The view is not dropped right away:
+it can take several garbage collections until the last object that reads it is released,
+DuckDB holds on to the frame that it materialized last,
+and a view is never dropped inside a transaction.
+
+\code{\link[dplyr:collapse]{dplyr::collapse()}} and \code{tbl(con, sql(...))} create a dbplyr table from SQL text
+and do not keep the view alive.
+Keep the original dbplyr table as long as such a table is in use.
 }
 \examples{
 \dontshow{if (requireNamespace("dbplyr", quietly = TRUE)) withAutoprint(\{ # examplesIf}

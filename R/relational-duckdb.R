@@ -177,6 +177,9 @@ rel_to_df.duckdb_relation <- function(
     cli::cli_abort("Argument {.arg {prudence}} is missing.")
   }
 
+  # Every duckplyr query passes here: cheap if there is nothing to drop
+  as_tbl_drop_pending()
+
   # Same code in new_duckdb_tibble(), to avoid recursion there
   prudence_parsed <- prudence_parse(prudence, remote)
   out <- duckdb$rel_to_altrep(

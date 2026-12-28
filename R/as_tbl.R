@@ -12,6 +12,16 @@
 #' The data is exposed to dbplyr as a temporary view.
 #' The view is dropped when the dbplyr table, everything derived from it with dbplyr verbs,
 #' and every duckplyr frame created from those with [as_duckdb_tibble()] have been garbage-collected.
+#' A duckplyr frame created with [read_sql_duckdb()] from SQL that names the view keeps it alive in the same way.
+#'
+#' The view is not dropped right away:
+#' it can take several garbage collections until the last object that reads it is released,
+#' DuckDB holds on to the frame that it materialized last,
+#' and a view is never dropped inside a transaction.
+#'
+#' [dplyr::collapse()] and `tbl(con, sql(...))` create a dbplyr table from SQL text
+#' and do not keep the view alive.
+#' Keep the original dbplyr table as long as such a table is in use.
 #'
 #' @param .data A lazy duckplyr frame or a data frame.
 #' @return A dbplyr table.
@@ -33,8 +43,6 @@ as_tbl <- function(.data) {
   # fail before creating it elsewhere
   check_df_default_connection(.data)
 
-  # A good moment to drop views whose drop was refused earlier:
-  # we are about to use the connection anyway.
   as_tbl_drop_pending()
 
   rel <- duckdb_rel_from_df(.data)
@@ -56,60 +64,81 @@ as_tbl <- function(.data) {
 # The life cycle of the view behind as_tbl():
 #
 # - The view lives as long as its scope guard, an environment with a finalizer.
-# - The dbplyr table holds the guard in an attribute of its base lazy query,
+# - The dbplyr table holds the guard in an attribute of its base lazy query.
 #   dbplyr verbs nest that query and keep the attribute.
 # - `live` finds the guard by the name of the view, without keeping it alive.
 #   A relation created from SQL that names the view takes hold of the guard,
 #   see as_tbl_protect_rel().
 # - The finalizer moves the view to `pending` and tries to drop it.
-#   A view stays in `pending`, together with the data it reads, until the drop has succeeded.
+#   A view stays in `pending`, together with the data it reads,
+#   until the drop has succeeded.
+#   as_tbl() and rel_to_df() try again.
+#
+# A finalizer can run at any allocation, also in the middle of the functions below.
+# `live` and `pending` are therefore environments with one binding per view:
+# creating and removing a binding does not rewrite the other entries,
+# as modifying a list would, so no entry is lost if a finalizer comes in between.
+# The names are in lower case, DuckDB identifiers are case-insensitive.
 as_tbl_views <- new_environment(list(
-  # Named list of weak references to scope guards, by view name
-  live = list(),
-  # List of views to drop, each a list with components `con`, `name` and `rel`
-  pending = list()
+  # Weak references to scope guards, by view name
+  live = new_environment(),
+  # Views to drop, by view name, each a list with components `con`, `name` and `rel`
+  pending = new_environment(),
+  # TRUE while as_tbl_drop_pending() is at work
+  dropping = FALSE
 ))
 
-as_tbl_view_name_rx <- "as_tbl_duckplyr_[a-zA-Z0-9]{10}"
+as_tbl_view_name_rx <- "as_tbl_duckplyr_[a-z0-9]{10}"
 
 as_tbl_new_scope_guard <- function(con, name, rel) {
   # The view reads from the relation and from the data behind it,
-  # both must stay alive until the view is dropped.
+  # both must stay alive until the view is dropped
   scope_guard <- new_environment(list(con = con, name = name, rel = rel))
   reg.finalizer(scope_guard, as_tbl_finalize_scope_guard, onexit = FALSE)
 
-  as_tbl_views$live[[name]] <- new_weakref(scope_guard)
+  env_poke(as_tbl_views$live, tolower(name), new_weakref(scope_guard))
 
   scope_guard
 }
 
 as_tbl_finalize_scope_guard <- function(scope_guard) {
-  as_tbl_views$live[[scope_guard$name]] <- NULL
-  as_tbl_views$pending <- c(as_tbl_views$pending, list(as.list(scope_guard)))
+  key <- tolower(scope_guard$name)
+  env_poke(as_tbl_views$pending, key, as.list(scope_guard))
+  env_unbind(as_tbl_views$live, key)
 
   as_tbl_drop_pending()
 }
 
 # Drops the views whose scope guard is gone.
 #
-# Called from a finalizer, at an arbitrary point in time:
-# must never fail and never write to the console.
+# Called from a finalizer, at an arbitrary point in time, and before queries:
+# must be cheap if nothing is pending, must never fail and never write to the console.
 # DuckDB refuses the statement if the garbage collection that runs the finalizer
-# comes while it works on another query or signals the error of one,
-# the view is then kept for the next attempt.
+# comes while it works on another query or signals the error of one.
+# The view is then kept for the next attempt.
 as_tbl_drop_pending <- function() {
   pending <- as_tbl_views$pending
   if (length(pending) == 0) {
     return(invisible())
   }
 
-  # Not reentrant: a garbage collection during the loop below can call us again.
-  as_tbl_views$pending <- list()
+  # A finalizer that runs during the loop below only adds its view,
+  # the loop or the next call picks it up.
+  # This cannot be forced in a test.
+  if (as_tbl_views$dropping) {
+    return(invisible())
+  }
+  as_tbl_views$dropping <- TRUE
+  on.exit(as_tbl_views$dropping <- FALSE)
 
-  dropped <- map_lgl(pending, as_tbl_drop_view)
-
-  # Views that failed to drop come first, new ones may have been added in the meantime
-  as_tbl_views$pending <- c(pending[!dropped], as_tbl_views$pending)
+  for (key in env_names(pending)) {
+    view <- env_get(pending, key, default = NULL)
+    # If one drop is refused, the others are refused too
+    if (!is.null(view) && !as_tbl_drop_view(view)) {
+      break
+    }
+    env_unbind(pending, key)
+  }
 
   invisible()
 }
@@ -118,16 +147,36 @@ as_tbl_drop_pending <- function() {
 as_tbl_drop_view <- function(view) {
   tryCatch(
     {
+      con <- view$con
+
       # A temporary view goes away with its connection
-      if (DBI::dbIsValid(view$con)) {
-        DBI::dbExecute(view$con, paste0("DROP VIEW IF EXISTS ", view$name))
+      if (!DBI::dbIsValid(con)) {
+        return(TRUE)
       }
+
+      # A rollback would bring the view back after we have released its data
+      if (as_tbl_in_transaction(con)) {
+        return(FALSE)
+      }
+
+      DBI::dbExecute(con, paste0("DROP VIEW IF EXISTS ", view$name))
       TRUE
     },
     error = function(e) {
       FALSE
     }
   )
+}
+
+# duckdb has no accessor for the transaction state of a connection.
+# Outside of a transaction, each statement runs in a transaction of its own
+# and sees a new identifier.
+# Fails if the transaction is aborted or the connection is busy.
+as_tbl_in_transaction <- function(con) {
+  sql <- "SELECT txid_current() AS id"
+  first <- DBI::dbGetQuery(con, sql)$id
+  second <- DBI::dbGetQuery(con, sql)$id
+  identical(first, second)
 }
 
 # Returns the scope guards of the as_tbl() views that the SQL names
@@ -137,14 +186,17 @@ as_tbl_scope_guards <- function(sql) {
     return(list())
   }
 
-  names <- unique(regmatches(sql, gregexpr(as_tbl_view_name_rx, sql))[[1]])
-  names <- intersect(names, names(live))
+  sql <- tolower(sql)
+  keys <- unique(regmatches(sql, gregexpr(as_tbl_view_name_rx, sql))[[1]])
 
-  # NULL if the guard has been collected already
-  compact(map(live[names], wref_key))
+  # NULL if the view is not ours, or if the guard has been collected already
+  compact(map(keys, function(key) {
+    wref <- env_get(live, key, default = NULL)
+    if (is.null(wref)) NULL else wref_key(wref)
+  }))
 }
 
-# Makes a relation created from SQL keep the as_tbl() views alive that the SQL names.
+# Makes a relation created from SQL keep alive the as_tbl() views that the SQL names.
 #
 # The guards are attached to the relation object, an external pointer.
 # Everything that can still run the query holds on to this very object:

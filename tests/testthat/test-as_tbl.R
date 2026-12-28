@@ -59,27 +59,17 @@ test_that("as_tbl() drops the view when the last frame that reads it is gone", {
 
   df <- as_duckdb_tibble(tbl)
   rm(tbl)
-  # Each layer of relations and frames takes a garbage collection to unravel
-  for (i in 1:5) {
-    gc()
-  }
+  gc_repeat()
   expect_true(DBI::dbExistsTable(con, name))
 
   derived <- df %>% filter(a > 1L)
   rm(df)
-  # Each layer of relations and frames takes a garbage collection to unravel
-  for (i in 1:5) {
-    gc()
-  }
+  gc_repeat()
   expect_true(DBI::dbExistsTable(con, name))
 
   # Not materialized: duckdb holds on to the frame that it materialized last
   rm(derived)
-  # Each layer of relations and frames takes a garbage collection to unravel
-  for (i in 1:5) {
-    gc()
-  }
-  expect_false(DBI::dbExistsTable(con, name))
+  expect_true(gc_until(function() !DBI::dbExistsTable(con, name)))
 })
 
 test_that("as_duckdb_tibble() keeps the view of as_tbl() alive (#800)", {
@@ -91,20 +81,14 @@ test_that("as_duckdb_tibble() keeps the view of as_tbl() alive (#800)", {
     mutate(y = 1) %>%
     as_duckdb_tibble()
 
-  # Each layer of relations and frames takes a garbage collection to unravel
-  for (i in 1:5) {
-    gc()
-  }
+  gc_repeat()
 
   expect_equal(collect(df), tibble(x = 1, y = 1))
 
   # Derived from a materialized frame
   out <- df %>% mutate(z = x + y)
   rm(df)
-  # Each layer of relations and frames takes a garbage collection to unravel
-  for (i in 1:5) {
-    gc()
-  }
+  gc_repeat()
 
   expect_equal(collect(out), tibble(x = 1, y = 1, z = 2))
 })
@@ -120,10 +104,7 @@ test_that("duckplyr verbs keep the view of as_tbl() alive", {
     summarise(n = sum(a), .by = b) %>%
     arrange(b)
 
-  # Each layer of relations and frames takes a garbage collection to unravel
-  for (i in 1:5) {
-    gc()
-  }
+  gc_repeat()
 
   expect_equal(collect(out), tibble(b = 2, n = 5L))
 })
@@ -138,20 +119,12 @@ test_that("compute() keeps the view of as_tbl() alive until it has run", {
 
   df <- tbl %>% mutate(b = a + 1L) %>% as_duckdb_tibble()
   rm(tbl)
-  # Each layer of relations and frames takes a garbage collection to unravel
-  for (i in 1:5) {
-    gc()
-  }
+  gc_repeat()
 
   out <- compute(df)
   rm(df)
-  # Each layer of relations and frames takes a garbage collection to unravel
-  for (i in 1:5) {
-    gc()
-  }
-
   # The computed table does not read the view
-  expect_false(DBI::dbExistsTable(con, name))
+  expect_true(gc_until(function() !DBI::dbExistsTable(con, name)))
   expect_equal(collect(out), tibble(a = 1:3, b = 2:4))
 })
 
@@ -170,10 +143,7 @@ test_that("a join of two as_tbl() sources keeps both views alive", {
     arrange(a)
 
   rm(x, y)
-  # Each layer of relations and frames takes a garbage collection to unravel
-  for (i in 1:5) {
-    gc()
-  }
+  gc_repeat()
 
   expect_true(all(map_lgl(names, DBI::dbExistsTable, conn = con)))
   expect_equal(collect(out), tibble(a = 2:3, b = 5:6, c = 7:8))
@@ -188,10 +158,7 @@ test_that("a join of two frames from as_tbl() keeps both views alive", {
   out <- inner_join(x, y, by = "a") %>% arrange(a)
 
   rm(x, y)
-  # Each layer of relations and frames takes a garbage collection to unravel
-  for (i in 1:5) {
-    gc()
-  }
+  gc_repeat()
 
   expect_equal(collect(out), tibble(a = 2:3, b = 5:6, c = 7:8))
 })
@@ -220,10 +187,7 @@ test_that("nested lazy queries keep the views of as_tbl() alive", {
     union_all(z %>% filter(a > 0L))
 
   rm(x, y, z)
-  # Each layer of relations and frames takes a garbage collection to unravel
-  for (i in 1:5) {
-    gc()
-  }
+  gc_repeat()
 
   expect_true(all(map_lgl(names, DBI::dbExistsTable, conn = con)))
   expect_equal(
@@ -234,10 +198,7 @@ test_that("nested lazy queries keep the views of as_tbl() alive", {
   out <- tbl %>% as_duckdb_tibble() %>% arrange(a)
 
   rm(tbl)
-  # Each layer of relations and frames takes a garbage collection to unravel
-  for (i in 1:5) {
-    gc()
-  }
+  gc_repeat()
 
   expect_true(all(map_lgl(names, DBI::dbExistsTable, conn = con)))
   expect_equal(
@@ -259,10 +220,7 @@ test_that("a frame keeps the view alive if the lazy query has lost its attribute
   out <- as_duckdb_tibble(tbl)
 
   rm(guard)
-  # Each layer of relations and frames takes a garbage collection to unravel
-  for (i in 1:5) {
-    gc()
-  }
+  gc_repeat()
 
   expect_equal(collect(out), tibble(a = 1:3))
 })
@@ -276,10 +234,7 @@ test_that("read_sql_duckdb() keeps the view of as_tbl() alive", {
   out <- read_sql_duckdb(paste0("SELECT a + 1 AS b FROM ", name))
 
   rm(tbl)
-  # Each layer of relations and frames takes a garbage collection to unravel
-  for (i in 1:5) {
-    gc()
-  }
+  gc_repeat()
 
   expect_equal(collect(out), tibble(b = 2:4))
 })
@@ -324,6 +279,68 @@ test_that("a refused drop of the view of as_tbl() is tried again by as_tbl() (#9
 
   tbl <- as_tbl(duckdb_tibble(a = 2L))
   expect_false(DBI::dbExistsTable(con, name))
+})
+
+test_that("a refused drop of the view of as_tbl() is tried again by the next query (#973)", {
+  skip_if_not_installed("dbplyr")
+
+  con <- get_default_duckdb_connection()
+
+  tbl <- as_tbl(duckdb_tibble(a = 1L))
+  name <- as.character(dbplyr::remote_name(tbl))
+  rm(tbl)
+
+  with_mocked_bindings(
+    as_tbl_drop_view = function(view) FALSE,
+    gc()
+  )
+  expect_true(DBI::dbExistsTable(con, name))
+
+  # Not materialized
+  out <- duckdb_tibble(a = 2L) %>% mutate(b = a + 1L)
+  expect_false(DBI::dbExistsTable(con, name))
+})
+
+test_that("the view of as_tbl() is not dropped inside a transaction", {
+  skip_if_not_installed("dbplyr")
+
+  con <- get_default_duckdb_connection()
+
+  tbl <- as_tbl(duckdb_tibble(a = 1:3))
+  name <- as.character(dbplyr::remote_name(tbl))
+
+  DBI::dbBegin(con)
+  withr::defer(try(DBI::dbRollback(con), silent = TRUE))
+
+  rm(tbl)
+  expect_silent(gc())
+  # Tries again, still in the transaction
+  out <- duckdb_tibble(a = 2L) %>% mutate(b = a + 1L)
+
+  DBI::dbRollback(con)
+
+  # A drop inside the transaction would have been undone, with the data gone
+  expect_equal(
+    DBI::dbGetQuery(con, paste0("SELECT * FROM ", name)),
+    data.frame(a = 1:3)
+  )
+
+  out <- duckdb_tibble(a = 2L) %>% mutate(b = a + 1L)
+  expect_false(DBI::dbExistsTable(con, name))
+})
+
+test_that("read_sql_duckdb() finds the view of as_tbl() in any case", {
+  skip_if_not_installed("dbplyr")
+
+  tbl <- as_tbl(duckdb_tibble(a = 1:3))
+  name <- as.character(dbplyr::remote_name(tbl))
+
+  out <- read_sql_duckdb(paste0("SELECT * FROM ", toupper(name)))
+
+  rm(tbl)
+  gc_repeat()
+
+  expect_equal(collect(out), tibble(a = 1:3))
 })
 
 test_that("a garbage collection during a failing statement does not leak the view (#973)", {
