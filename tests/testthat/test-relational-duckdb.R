@@ -7,7 +7,11 @@ test_that("duckdb_rel_from_df()", {
     # FACTOR = factor("five"), # https://github.com/duckdb/duckdb/issues/8561
     DATE = as.Date("2023-08-05"),
     DATE_INTEGER = structure(19574L, class = "Date"),
-    TIMESTAMP = structure(1691210978.25436, class = c("POSIXct", "POSIXt"), tzone = "UTC"),
+    TIMESTAMP = structure(
+      1691210978.25436,
+      class = c("POSIXct", "POSIXt"),
+      tzone = "UTC"
+    ),
     TIME_SECONDS = structure(6, class = "difftime", units = "secs"),
     # TIME_MINUTES etc.: Loss ok
     TIME_SECONDS_INTEGER = structure(11L, class = "difftime", units = "secs"),
@@ -57,13 +61,23 @@ test_that("duckdb_rel_from_df() and changing column names", {
   expect_equal(x %>% duckplyr_filter(b == 1), data.frame(b = 1))
 })
 
+test_that("duckdb_rel_from_df() error call", {
+  expect_snapshot(error = TRUE, {
+    as_duckdb_tibble(data.frame(a = ordered(letters)))
+  })
+})
+
 test_that("rel_aggregate()", {
   skip_if_not_installed("palmerpenguins")
 
   expr_species <- relexpr_reference("species")
-  expr_aggregate <- relexpr_function(alias = "mean_bill_length_mm", "avg", list(
-    relexpr_reference("bill_length_mm")
-  ))
+  expr_aggregate <- relexpr_function(
+    alias = "mean_bill_length_mm",
+    "avg",
+    list(
+      relexpr_reference("bill_length_mm")
+    )
+  )
 
   grouped <-
     palmerpenguins::penguins %>%
@@ -87,10 +101,10 @@ test_that("rel_aggregate()", {
 
   expect_snapshot({
     grouped %>%
-      rel_to_df() %>%
+      rel_to_df(prudence = "lavish") %>%
       arrange(species)
     ungrouped %>%
-      rel_to_df()
+      rel_to_df(prudence = "lavish")
   })
 })
 
@@ -109,7 +123,7 @@ test_that("duckdb_rel_from_df() uses materialized results", {
 
   transform <- function(x) {
     x <- gsub("0x[0-9a-f]+", "0xdeadbeef", x)
-    x
+    scrub_plan(x)
   }
 
   expect_equal(n_calls, 0)

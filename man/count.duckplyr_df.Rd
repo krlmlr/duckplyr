@@ -41,18 +41,16 @@ on to \code{\link[dplyr:group_by]{group_by()}}.
 For \code{count()}: if \code{FALSE} will include counts for empty groups (i.e. for
 levels of factors that don't exist in the data).
 
-\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} For \code{add_count()}: deprecated since it
+\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#defunct}{\figure{lifecycle-defunct.svg}{options: alt='[Defunct]'}}}{\strong{[Defunct]}} For \code{add_count()}: defunct since it
 can't actually affect the output.}
 }
 \description{
 This is a method for the \code{\link[dplyr:count]{dplyr::count()}} generic.
 See "Fallbacks" section for differences in implementation.
 \code{count()} lets you quickly count the unique values of one or more variables:
-\code{df \%>\% count(a, b)} is roughly equivalent to
-\code{df \%>\% group_by(a, b) \%>\% summarise(n = n())}.
-\code{count()} is paired with \code{tally()}, a lower-level helper that is equivalent
-to \code{df \%>\% summarise(n = n())}. Supply \code{wt} to perform weighted counts,
-switching the summary from \code{n = n()} to \code{n = sum(wt)}.
+\code{df \%>\% count(a, b)} is roughly equivalent to \code{df \%>\% group_by(a, b) \%>\% summarise(n = n())}.
+\code{count()} is paired with \code{tally()}, a lower-level helper that is equivalent to \code{df \%>\% summarise(n = n())}.
+Supply \code{wt} to perform weighted counts, switching the summary from \code{n = n()} to \code{n = sum(wt)}.
 }
 \section{Fallbacks}{
 

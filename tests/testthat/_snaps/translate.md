@@ -4,7 +4,7 @@
       rel_translate(quo(c(1, b = 2)))
     Condition
       Error:
-      ! No translation for function `c()`.
+      ! Can't translate function `c()`.
 
 # a %in% b
 
@@ -17,101 +17,93 @@
 # comparison expression translated
 
     Code
-      rel_translate(quo(a > 123L), df)
+      show_relexpr(rel_translate(quo(a > 123L), df))
     Output
-      List of 2
-       $ cmp_op: chr ">"
-       $ exprs :List of 2
-        ..$ :List of 3
-        .. ..$ name : chr "a"
-        .. ..$ rel  : NULL
-        .. ..$ alias: NULL
-        .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_reference" "relational_relexpr"
-        ..$ :List of 2
-        .. ..$ val  : int 123
-        .. ..$ alias: NULL
-        .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_constant" "relational_relexpr"
-       - attr(*, "class")= chr [1:2] "relational_relexpr_comparison" "relational_relexpr"
-       - attr(*, "used")= chr "a"
+      <relational_relexpr_comparison/relational_relexpr>
+        cmp_op: ">"
+        exprs: list(2)
+          [[1]]: <relational_relexpr_reference/relational_relexpr>
+            name: "a"
+            rel: NULL
+            alias: NULL
+          [[2]]: <relational_relexpr_constant/relational_relexpr>
+            val: 123L
+            alias: NULL
+        @used: "a"
+        @has_window: FALSE
 
 ---
 
     Code
-      rel_translate(quo(a > 123), df)
+      show_relexpr(rel_translate(quo(a > 123), df))
     Output
-      List of 2
-       $ cmp_op: chr ">"
-       $ exprs :List of 2
-        ..$ :List of 3
-        .. ..$ name : chr "a"
-        .. ..$ rel  : NULL
-        .. ..$ alias: NULL
-        .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_reference" "relational_relexpr"
-        ..$ :List of 2
-        .. ..$ val  : num 123
-        .. ..$ alias: NULL
-        .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_constant" "relational_relexpr"
-       - attr(*, "class")= chr [1:2] "relational_relexpr_comparison" "relational_relexpr"
-       - attr(*, "used")= chr "a"
+      <relational_relexpr_comparison/relational_relexpr>
+        cmp_op: ">"
+        exprs: list(2)
+          [[1]]: <relational_relexpr_reference/relational_relexpr>
+            name: "a"
+            rel: NULL
+            alias: NULL
+          [[2]]: <relational_relexpr_constant/relational_relexpr>
+            val: 123
+            alias: NULL
+        @used: "a"
+        @has_window: FALSE
 
 ---
 
     Code
-      rel_translate(quo(a == b), df)
+      show_relexpr(rel_translate(quo(a == b), df))
     Output
-      List of 2
-       $ cmp_op: chr "=="
-       $ exprs :List of 2
-        ..$ :List of 3
-        .. ..$ name : chr "a"
-        .. ..$ rel  : NULL
-        .. ..$ alias: NULL
-        .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_reference" "relational_relexpr"
-        ..$ :List of 3
-        .. ..$ name : chr "b"
-        .. ..$ rel  : NULL
-        .. ..$ alias: NULL
-        .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_reference" "relational_relexpr"
-       - attr(*, "class")= chr [1:2] "relational_relexpr_comparison" "relational_relexpr"
-       - attr(*, "used")= chr [1:2] "a" "b"
+      <relational_relexpr_comparison/relational_relexpr>
+        cmp_op: "=="
+        exprs: list(2)
+          [[1]]: <relational_relexpr_reference/relational_relexpr>
+            name: "a"
+            rel: NULL
+            alias: NULL
+          [[2]]: <relational_relexpr_reference/relational_relexpr>
+            name: "b"
+            rel: NULL
+            alias: NULL
+        @used: c("a", "b")
+        @has_window: FALSE
 
 ---
 
     Code
-      rel_translate(quo(a <= c), df)
+      show_relexpr(rel_translate(quo(a <= c), df))
     Output
-      List of 2
-       $ cmp_op: chr "<="
-       $ exprs :List of 2
-        ..$ :List of 3
-        .. ..$ name : chr "a"
-        .. ..$ rel  : NULL
-        .. ..$ alias: NULL
-        .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_reference" "relational_relexpr"
-        ..$ :List of 3
-        .. ..$ name : chr "c"
-        .. ..$ rel  : NULL
-        .. ..$ alias: NULL
-        .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_reference" "relational_relexpr"
-       - attr(*, "class")= chr [1:2] "relational_relexpr_comparison" "relational_relexpr"
-       - attr(*, "used")= chr [1:2] "a" "c"
+      <relational_relexpr_comparison/relational_relexpr>
+        cmp_op: "<="
+        exprs: list(2)
+          [[1]]: <relational_relexpr_reference/relational_relexpr>
+            name: "a"
+            rel: NULL
+            alias: NULL
+          [[2]]: <relational_relexpr_reference/relational_relexpr>
+            name: "c"
+            rel: NULL
+            alias: NULL
+        @used: c("a", "c")
+        @has_window: FALSE
 
 # aggregation primitives
 
     Code
-      rel_translate(expr(sum(a)), df)
+      show_relexpr(rel_translate(expr(sum(a)), df))
     Output
-      List of 3
-       $ name : chr "___sum_na"
-       $ args :List of 1
-        ..$ :List of 3
-        .. ..$ name : chr "a"
-        .. ..$ rel  : NULL
-        .. ..$ alias: NULL
-        .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_reference" "relational_relexpr"
-       $ alias: NULL
-       - attr(*, "class")= chr [1:2] "relational_relexpr_function" "relational_relexpr"
-       - attr(*, "used")= chr "a"
+      <relational_relexpr_function/relational_relexpr>
+        name: "___sum_na"
+        args: list(1)
+          [[1]]: <relational_relexpr_reference/relational_relexpr>
+            name: "a"
+            rel: NULL
+            alias: NULL
+        order_bys: list(0)
+        alias: NULL
+        @used: "a"
+        @has_window: FALSE
 
 ---
 
@@ -124,36 +116,36 @@
 ---
 
     Code
-      rel_translate(expr(sum(a, na.rm = TRUE)), df)
+      show_relexpr(rel_translate(expr(sum(a, na.rm = TRUE)), df))
     Output
-      List of 3
-       $ name : chr "sum"
-       $ args :List of 1
-        ..$ :List of 3
-        .. ..$ name : chr "a"
-        .. ..$ rel  : NULL
-        .. ..$ alias: NULL
-        .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_reference" "relational_relexpr"
-       $ alias: NULL
-       - attr(*, "class")= chr [1:2] "relational_relexpr_function" "relational_relexpr"
-       - attr(*, "used")= chr "a"
+      <relational_relexpr_function/relational_relexpr>
+        name: "sum"
+        args: list(1)
+          [[1]]: <relational_relexpr_reference/relational_relexpr>
+            name: "a"
+            rel: NULL
+            alias: NULL
+        order_bys: list(0)
+        alias: NULL
+        @used: "a"
+        @has_window: FALSE
 
 ---
 
     Code
-      rel_translate(expr(sum(a, na.rm = FALSE)), df)
+      show_relexpr(rel_translate(expr(sum(a, na.rm = FALSE)), df))
     Output
-      List of 3
-       $ name : chr "___sum_na"
-       $ args :List of 1
-        ..$ :List of 3
-        .. ..$ name : chr "a"
-        .. ..$ rel  : NULL
-        .. ..$ alias: NULL
-        .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_reference" "relational_relexpr"
-       $ alias: NULL
-       - attr(*, "class")= chr [1:2] "relational_relexpr_function" "relational_relexpr"
-       - attr(*, "used")= chr "a"
+      <relational_relexpr_function/relational_relexpr>
+        name: "___sum_na"
+        args: list(1)
+          [[1]]: <relational_relexpr_reference/relational_relexpr>
+            name: "a"
+            rel: NULL
+            alias: NULL
+        order_bys: list(0)
+        alias: NULL
+        @used: "a"
+        @has_window: FALSE
 
 ---
 
@@ -183,155 +175,155 @@
 ---
 
     Code
-      rel_translate(expr(min(a)), df)
+      show_relexpr(rel_translate(expr(min(a)), df))
     Output
-      List of 3
-       $ name : chr "___min_na"
-       $ args :List of 1
-        ..$ :List of 3
-        .. ..$ name : chr "a"
-        .. ..$ rel  : NULL
-        .. ..$ alias: NULL
-        .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_reference" "relational_relexpr"
-       $ alias: NULL
-       - attr(*, "class")= chr [1:2] "relational_relexpr_function" "relational_relexpr"
-       - attr(*, "used")= chr "a"
+      <relational_relexpr_function/relational_relexpr>
+        name: "___min_na"
+        args: list(1)
+          [[1]]: <relational_relexpr_reference/relational_relexpr>
+            name: "a"
+            rel: NULL
+            alias: NULL
+        order_bys: list(0)
+        alias: NULL
+        @used: "a"
+        @has_window: FALSE
 
 ---
 
     Code
-      rel_translate(expr(min(a, na.rm = TRUE)), df)
+      show_relexpr(rel_translate(expr(min(a, na.rm = TRUE)), df))
     Output
-      List of 3
-       $ name : chr "min"
-       $ args :List of 1
-        ..$ :List of 3
-        .. ..$ name : chr "a"
-        .. ..$ rel  : NULL
-        .. ..$ alias: NULL
-        .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_reference" "relational_relexpr"
-       $ alias: NULL
-       - attr(*, "class")= chr [1:2] "relational_relexpr_function" "relational_relexpr"
-       - attr(*, "used")= chr "a"
+      <relational_relexpr_function/relational_relexpr>
+        name: "min"
+        args: list(1)
+          [[1]]: <relational_relexpr_reference/relational_relexpr>
+            name: "a"
+            rel: NULL
+            alias: NULL
+        order_bys: list(0)
+        alias: NULL
+        @used: "a"
+        @has_window: FALSE
 
 ---
 
     Code
-      rel_translate(expr(max(a)), df)
+      show_relexpr(rel_translate(expr(max(a)), df))
     Output
-      List of 3
-       $ name : chr "___max_na"
-       $ args :List of 1
-        ..$ :List of 3
-        .. ..$ name : chr "a"
-        .. ..$ rel  : NULL
-        .. ..$ alias: NULL
-        .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_reference" "relational_relexpr"
-       $ alias: NULL
-       - attr(*, "class")= chr [1:2] "relational_relexpr_function" "relational_relexpr"
-       - attr(*, "used")= chr "a"
+      <relational_relexpr_function/relational_relexpr>
+        name: "___max_na"
+        args: list(1)
+          [[1]]: <relational_relexpr_reference/relational_relexpr>
+            name: "a"
+            rel: NULL
+            alias: NULL
+        order_bys: list(0)
+        alias: NULL
+        @used: "a"
+        @has_window: FALSE
 
 ---
 
     Code
-      rel_translate(expr(max(a, na.rm = TRUE)), df)
+      show_relexpr(rel_translate(expr(max(a, na.rm = TRUE)), df))
     Output
-      List of 3
-       $ name : chr "max"
-       $ args :List of 1
-        ..$ :List of 3
-        .. ..$ name : chr "a"
-        .. ..$ rel  : NULL
-        .. ..$ alias: NULL
-        .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_reference" "relational_relexpr"
-       $ alias: NULL
-       - attr(*, "class")= chr [1:2] "relational_relexpr_function" "relational_relexpr"
-       - attr(*, "used")= chr "a"
+      <relational_relexpr_function/relational_relexpr>
+        name: "max"
+        args: list(1)
+          [[1]]: <relational_relexpr_reference/relational_relexpr>
+            name: "a"
+            rel: NULL
+            alias: NULL
+        order_bys: list(0)
+        alias: NULL
+        @used: "a"
+        @has_window: FALSE
 
 ---
 
     Code
-      rel_translate(expr(any(a)), df)
+      show_relexpr(rel_translate(expr(any(a)), df))
     Output
-      List of 3
-       $ name : chr "___any_na"
-       $ args :List of 1
-        ..$ :List of 3
-        .. ..$ name : chr "a"
-        .. ..$ rel  : NULL
-        .. ..$ alias: NULL
-        .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_reference" "relational_relexpr"
-       $ alias: NULL
-       - attr(*, "class")= chr [1:2] "relational_relexpr_function" "relational_relexpr"
-       - attr(*, "used")= chr "a"
+      <relational_relexpr_function/relational_relexpr>
+        name: "___any_na"
+        args: list(1)
+          [[1]]: <relational_relexpr_reference/relational_relexpr>
+            name: "a"
+            rel: NULL
+            alias: NULL
+        order_bys: list(0)
+        alias: NULL
+        @used: "a"
+        @has_window: FALSE
 
 ---
 
     Code
-      rel_translate(expr(any(a, na.rm = TRUE)), df)
+      show_relexpr(rel_translate(expr(any(a, na.rm = TRUE)), df))
     Output
-      List of 3
-       $ name : chr "any"
-       $ args :List of 1
-        ..$ :List of 3
-        .. ..$ name : chr "a"
-        .. ..$ rel  : NULL
-        .. ..$ alias: NULL
-        .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_reference" "relational_relexpr"
-       $ alias: NULL
-       - attr(*, "class")= chr [1:2] "relational_relexpr_function" "relational_relexpr"
-       - attr(*, "used")= chr "a"
+      <relational_relexpr_function/relational_relexpr>
+        name: "any"
+        args: list(1)
+          [[1]]: <relational_relexpr_reference/relational_relexpr>
+            name: "a"
+            rel: NULL
+            alias: NULL
+        order_bys: list(0)
+        alias: NULL
+        @used: "a"
+        @has_window: FALSE
 
 ---
 
     Code
-      rel_translate(expr(all(a)), df)
+      show_relexpr(rel_translate(expr(all(a)), df))
     Output
-      List of 3
-       $ name : chr "___all_na"
-       $ args :List of 1
-        ..$ :List of 3
-        .. ..$ name : chr "a"
-        .. ..$ rel  : NULL
-        .. ..$ alias: NULL
-        .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_reference" "relational_relexpr"
-       $ alias: NULL
-       - attr(*, "class")= chr [1:2] "relational_relexpr_function" "relational_relexpr"
-       - attr(*, "used")= chr "a"
+      <relational_relexpr_function/relational_relexpr>
+        name: "___all_na"
+        args: list(1)
+          [[1]]: <relational_relexpr_reference/relational_relexpr>
+            name: "a"
+            rel: NULL
+            alias: NULL
+        order_bys: list(0)
+        alias: NULL
+        @used: "a"
+        @has_window: FALSE
 
 ---
 
     Code
-      rel_translate(expr(all(a, na.rm = TRUE)), df)
+      show_relexpr(rel_translate(expr(all(a, na.rm = TRUE)), df))
     Output
-      List of 3
-       $ name : chr "all"
-       $ args :List of 1
-        ..$ :List of 3
-        .. ..$ name : chr "a"
-        .. ..$ rel  : NULL
-        .. ..$ alias: NULL
-        .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_reference" "relational_relexpr"
-       $ alias: NULL
-       - attr(*, "class")= chr [1:2] "relational_relexpr_function" "relational_relexpr"
-       - attr(*, "used")= chr "a"
+      <relational_relexpr_function/relational_relexpr>
+        name: "all"
+        args: list(1)
+          [[1]]: <relational_relexpr_reference/relational_relexpr>
+            name: "a"
+            rel: NULL
+            alias: NULL
+        order_bys: list(0)
+        alias: NULL
+        @used: "a"
+        @has_window: FALSE
 
 ---
 
     Code
-      rel_translate(expr(mean(a)), df)
+      show_relexpr(rel_translate(expr(mean(a)), df))
     Output
-      List of 3
-       $ name : chr "___mean_na"
-       $ args :List of 1
-        ..$ x:List of 3
-        .. ..$ name : chr "a"
-        .. ..$ rel  : NULL
-        .. ..$ alias: NULL
-        .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_reference" "relational_relexpr"
-       $ alias: NULL
-       - attr(*, "class")= chr [1:2] "relational_relexpr_function" "relational_relexpr"
-       - attr(*, "used")= chr "a"
+      <relational_relexpr_function/relational_relexpr>
+        name: "___mean_na"
+        args: list(1)
+          x: <relational_relexpr_reference/relational_relexpr>
+            name: "a"
+            rel: NULL
+            alias: NULL
+        order_bys: list(0)
+        alias: NULL
+        @used: "a"
+        @has_window: FALSE
 
 ---
 
@@ -344,36 +336,36 @@
 ---
 
     Code
-      rel_translate(expr(mean(a, na.rm = TRUE)), df)
+      show_relexpr(rel_translate(expr(mean(a, na.rm = TRUE)), df))
     Output
-      List of 3
-       $ name : chr "mean"
-       $ args :List of 1
-        ..$ x:List of 3
-        .. ..$ name : chr "a"
-        .. ..$ rel  : NULL
-        .. ..$ alias: NULL
-        .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_reference" "relational_relexpr"
-       $ alias: NULL
-       - attr(*, "class")= chr [1:2] "relational_relexpr_function" "relational_relexpr"
-       - attr(*, "used")= chr "a"
+      <relational_relexpr_function/relational_relexpr>
+        name: "mean"
+        args: list(1)
+          x: <relational_relexpr_reference/relational_relexpr>
+            name: "a"
+            rel: NULL
+            alias: NULL
+        order_bys: list(0)
+        alias: NULL
+        @used: "a"
+        @has_window: FALSE
 
 ---
 
     Code
-      rel_translate(expr(mean(a, na.rm = FALSE)), df)
+      show_relexpr(rel_translate(expr(mean(a, na.rm = FALSE)), df))
     Output
-      List of 3
-       $ name : chr "___mean_na"
-       $ args :List of 1
-        ..$ x:List of 3
-        .. ..$ name : chr "a"
-        .. ..$ rel  : NULL
-        .. ..$ alias: NULL
-        .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_reference" "relational_relexpr"
-       $ alias: NULL
-       - attr(*, "class")= chr [1:2] "relational_relexpr_function" "relational_relexpr"
-       - attr(*, "used")= chr "a"
+      <relational_relexpr_function/relational_relexpr>
+        name: "___mean_na"
+        args: list(1)
+          x: <relational_relexpr_reference/relational_relexpr>
+            name: "a"
+            rel: NULL
+            alias: NULL
+        order_bys: list(0)
+        alias: NULL
+        @used: "a"
+        @has_window: FALSE
 
 ---
 
@@ -399,4 +391,310 @@
       Error:
       ! `mean(na.rm = FALSE)` not supported in window functions
       i Use `mean(na.rm = TRUE)` after checking for missing values
+
+# aggregation primitives with na.rm and window functions
+
+    Code
+      # Test aggregation primitives with na.rm = TRUE in window functions
+      show_relexpr(rel_translate(expr(sum(a, na.rm = TRUE)), df, need_window = TRUE))
+    Output
+      <relational_relexpr_window/relational_relexpr>
+        expr: <relational_relexpr_function/relational_relexpr>
+          name: "sum"
+          args: list(1)
+            [[1]]: <relational_relexpr_reference/relational_relexpr>
+              name: "a"
+              rel: NULL
+              alias: NULL
+          order_bys: NULL
+          alias: NULL
+        partitions: list(0)
+        order_bys: list(0)
+        offset_expr: NULL
+        default_expr: NULL
+        alias: NULL
+        @used: "a"
+        @has_window: TRUE
+
+---
+
+    Code
+      show_relexpr(rel_translate(expr(min(a, na.rm = TRUE)), df, need_window = TRUE))
+    Output
+      <relational_relexpr_window/relational_relexpr>
+        expr: <relational_relexpr_function/relational_relexpr>
+          name: "min"
+          args: list(1)
+            [[1]]: <relational_relexpr_reference/relational_relexpr>
+              name: "a"
+              rel: NULL
+              alias: NULL
+          order_bys: NULL
+          alias: NULL
+        partitions: list(0)
+        order_bys: list(0)
+        offset_expr: NULL
+        default_expr: NULL
+        alias: NULL
+        @used: "a"
+        @has_window: TRUE
+
+---
+
+    Code
+      show_relexpr(rel_translate(expr(max(a, na.rm = TRUE)), df, need_window = TRUE))
+    Output
+      <relational_relexpr_window/relational_relexpr>
+        expr: <relational_relexpr_function/relational_relexpr>
+          name: "max"
+          args: list(1)
+            [[1]]: <relational_relexpr_reference/relational_relexpr>
+              name: "a"
+              rel: NULL
+              alias: NULL
+          order_bys: NULL
+          alias: NULL
+        partitions: list(0)
+        order_bys: list(0)
+        offset_expr: NULL
+        default_expr: NULL
+        alias: NULL
+        @used: "a"
+        @has_window: TRUE
+
+---
+
+    Code
+      show_relexpr(rel_translate(expr(mean(a, na.rm = TRUE)), df, need_window = TRUE))
+    Output
+      <relational_relexpr_window/relational_relexpr>
+        expr: <relational_relexpr_function/relational_relexpr>
+          name: "mean"
+          args: list(1)
+            x: <relational_relexpr_reference/relational_relexpr>
+              name: "a"
+              rel: NULL
+              alias: NULL
+          order_bys: NULL
+          alias: NULL
+        partitions: list(0)
+        order_bys: list(0)
+        offset_expr: NULL
+        default_expr: NULL
+        alias: NULL
+        @used: "a"
+        @has_window: TRUE
+
+---
+
+    Code
+      # Test error when na.rm = FALSE in window functions
+      rel_translate(expr(sum(a, na.rm = FALSE)), df, need_window = TRUE)
+    Condition
+      Error:
+      ! `sum(na.rm = FALSE)` not supported in window functions
+      i Use `sum(na.rm = TRUE)` after checking for missing values
+
+---
+
+    Code
+      rel_translate(expr(mean(a, na.rm = FALSE)), df, need_window = TRUE)
+    Condition
+      Error:
+      ! `mean(na.rm = FALSE)` not supported in window functions
+      i Use `mean(na.rm = TRUE)` after checking for missing values
+
+# n() in window functions
+
+    Code
+      # n() as window function (no partition)
+      show_relexpr(rel_translate(expr(n()), df, need_window = TRUE))
+    Output
+      <relational_relexpr_function/relational_relexpr>
+        name: "r_base::as.integer"
+        args: list(1)
+          [[1]]: <relational_relexpr_window/relational_relexpr>
+            expr: <relational_relexpr_function/relational_relexpr>
+              name: "count_star"
+              args: list(0)
+              order_bys: NULL
+              alias: NULL
+            partitions: list(0)
+            order_bys: list(0)
+            offset_expr: NULL
+            default_expr: NULL
+            alias: NULL
+        order_bys: NULL
+        alias: NULL
+        @used: character(0)
+        @has_window: TRUE
+
+---
+
+    Code
+      # n() as window function with partition
+      show_relexpr(rel_translate(expr(n()), df, need_window = TRUE, partition = "b"))
+    Output
+      <relational_relexpr_function/relational_relexpr>
+        name: "r_base::as.integer"
+        args: list(1)
+          [[1]]: <relational_relexpr_window/relational_relexpr>
+            expr: <relational_relexpr_function/relational_relexpr>
+              name: "count_star"
+              args: list(0)
+              order_bys: NULL
+              alias: NULL
+            partitions: list(1)
+              [[1]]: <relational_relexpr_reference/relational_relexpr>
+                name: "b"
+                rel: NULL
+                alias: NULL
+            order_bys: list(0)
+            offset_expr: NULL
+            default_expr: NULL
+            alias: NULL
+        order_bys: NULL
+        alias: NULL
+        @used: character(0)
+        @has_window: TRUE
+
+# rel_find_call() success paths
+
+    Code
+      # Success: Translate base function
+      rel_find_call(quote(mean), env)
+    Output
+      [1] "base" "mean"
+
+---
+
+    Code
+      # Success: Translate dplyr::n() function
+      # https://github.com/tidyverse/dplyr/pull/7046
+      rel_find_call(quote(n), env)
+    Output
+      [1] "dplyr" "n"    
+
+---
+
+    Code
+      # Success: Translate DuckDB function with 'dd$' prefix
+      rel_find_call(quote(dd$ROW), env)
+    Output
+      [1] "dd"  "ROW"
+
+---
+
+    Code
+      # Success: Translate stats function when stats is available
+      rel_find_call(quote(sd), new_environment(parent = asNamespace("stats")))
+    Output
+      [1] "stats" "sd"   
+
+---
+
+    Code
+      # Success: Translate lubridate function
+      rel_find_call(quote(lubridate::wday), env)
+    Output
+      [1] "lubridate" "wday"     
+
+---
+
+    Code
+      # Success: Translate lubridate function when exported
+      rel_find_call(quote(wday), new_environment(list(wday = lubridate::wday)))
+    Output
+      [1] "lubridate" "wday"     
+
+# rel_find_call() error paths
+
+    Code
+      # Error: Can't translate function with invalid '::' structure
+      rel_find_call(quote(pkg::""), env)
+    Condition
+      Error:
+      ! Can't translate function `pkg::""()`.
+
+---
+
+    Code
+      # Error: Can't translate function with invalid '::' components
+      rel_find_call(call("::", "pkg", 123), env, env)
+    Condition
+      Error:
+      ! Can't translate function `"pkg"::123()`.
+
+---
+
+    Code
+      # Error: No translation for unknown function
+      rel_find_call(quote(unknown_function), env)
+    Condition
+      Error:
+      ! Can't translate function `unknown_function()`.
+
+---
+
+    Code
+      # Error: No translation for unknown function from some package
+      rel_find_call(quote(somepkg::unknown_function), env)
+    Condition
+      Error:
+      ! Can't translate function `somepkg::unknown_function()`.
+
+---
+
+    Code
+      # Error: Function not found in the environment
+      rel_find_call(quote(mean), new_environment())
+    Condition
+      Error:
+      ! Function `mean()` not found.
+
+---
+
+    Code
+      # Error: Function does not map to the corresponding package
+      rel_find_call(quote(mean), new_environment(list(mean = stats::sd)))
+    Condition
+      Error:
+      ! Function `mean()` does not map to `base::mean()`.
+
+# if_else with named arguments
+
+    Code
+      rel_translate(quo(if_else(a, true = b, false = c, missing = NA)), df)
+    Condition
+      Error:
+      ! `if_else(missing = )` not supported
+
+---
+
+    Code
+      rel_translate(quo(if_else(a, true = b, false = c, ptype = integer())), df)
+    Condition
+      Error:
+      ! `if_else(ptype = )` not supported
+
+# coalesce with two arguments works
+
+    Code
+      show_relexpr(rel_translate(quo(coalesce(a, b)), df))
+    Output
+      <relational_relexpr_function/relational_relexpr>
+        name: "___coalesce"
+        args: list(2)
+          [[1]]: <relational_relexpr_reference/relational_relexpr>
+            name: "a"
+            rel: NULL
+            alias: NULL
+          [[2]]: <relational_relexpr_reference/relational_relexpr>
+            name: "b"
+            rel: NULL
+            alias: NULL
+        order_bys: list(0)
+        alias: NULL
+        @used: c("a", "b")
+        @has_window: FALSE
 

@@ -115,7 +115,8 @@ fallback <-
   select(-a)
 ```
 
-The `verbose_plus_one()` function is not supported by DuckDB, so the `mutate()` step is handled by dplyr and already executed when the pipeline is defined, i.e. eagerly.
+The `verbose_plus_one()` function is not supported by DuckDB,
+so the `mutate()` step is handled by dplyr and already executed when the pipeline is defined, i.e. eagerly.
 This is confirmed by the `last_rel()` function:
 
 ```{r}
@@ -123,7 +124,8 @@ duckplyr::last_rel()
 ```
 
 Only the `arrange()` step is executed by DuckDB.
-Because the dplyr implementation of `mutate()` needs the data before it can proceed, the data is first converted to a data frame, and this triggers the materialization of the first step.
+Because the dplyr implementation of `mutate()` needs the data before it can proceed,
+the data is first converted to a data frame, and this triggers the materialization of the first step.
 
 The `explain()` function also confirms indirectly that at least a part of the operation is handled by dplyr:
 
@@ -158,9 +160,12 @@ Using the `fallback_sitrep()` and `fallback_config()` functions you can examine 
 For any duck frame, one can control the automatic materialization.
 For fallbacks to dplyr, automatic materialization must be allowed for the frame at hand, as dplyr necessitate eager evaluation.
 
-Therefore, by making a data frame frugal, one can ensure a pipeline will error when a fallback to dplyr would have normally happened. See `vignette("prudence")`.
+Therefore, by making a data frame stingy, one can ensure a pipeline will error when a fallback to dplyr would have normally happened.
+See `vignette("prudence")`.
 
-By using operations supported by duckplyr and avoiding fallbacks as much as possible, your pipelines will be executed by DuckDB in an optimized way.
+By using operations supported by duckplyr and avoiding fallbacks as much as possible,
+your pipelines will be executed by DuckDB in an optimized way.
+As of duckplyr 1.1.0, most DuckDB functions can be used directly, see `vignette("duckdb")` for details.
 
 ## Conclusion
 
