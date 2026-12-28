@@ -178,7 +178,7 @@ rel_to_df.duckdb_relation <- function(
   }
 
   # Every duckplyr query passes here: cheap if there is nothing to drop
-  as_tbl_drop_pending()
+  as_tbl_drop_pending(force = FALSE)
 
   # Same code in new_duckdb_tibble(), to avoid recursion there
   prudence_parsed <- prudence_parse(prudence, remote)

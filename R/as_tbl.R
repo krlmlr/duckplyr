@@ -16,8 +16,12 @@
 #'
 #' The view is not dropped right away:
 #' it can take several garbage collections until the last object that reads it is released,
-#' DuckDB holds on to the frame that it materialized last,
-#' and a view is never dropped inside a transaction.
+#' and DuckDB holds on to the frame that it materialized last.
+#' A view is never dropped inside a transaction.
+#' It is dropped by the next call to `as_tbl()` or the next duckplyr verb after the transaction has ended,
+#' not by the commit or rollback itself.
+#' Checking for a transaction runs a query,
+#' which fixes the snapshot of a transaction that has not read or written anything yet.
 #'
 #' [dplyr::collapse()] and `tbl(con, sql(...))` create a dbplyr table from SQL text
 #' and do not keep the view alive.
@@ -72,7 +76,7 @@ as_tbl <- function(.data) {
 # - The finalizer moves the view to `pending` and tries to drop it.
 #   A view stays in `pending`, together with the data it reads,
 #   until the drop has succeeded.
-#   as_tbl() and rel_to_df() try again.
+#   as_tbl() and rel_to_df() try again, the latter at most once per second after a refusal.
 #
 # A finalizer can run at any allocation, also in the middle of the functions below.
 # `live` and `pending` are therefore environments with one binding per view:
@@ -85,9 +89,12 @@ as_tbl_views <- new_environment(list(
   # Views to drop, by view name, each a list with components `con`, `name` and `rel`
   pending = new_environment(),
   # TRUE while as_tbl_drop_pending() is at work
-  dropping = FALSE
+  dropping = FALSE,
+  # The time, as of as_tbl_now(), before which rel_to_df() does not try again
+  retry_after = -Inf
 ))
 
+# In lower case only, as_tbl_scope_guards() converts the SQL to lower case first
 as_tbl_view_name_rx <- "as_tbl_duckplyr_[a-z0-9]{10}"
 
 as_tbl_new_scope_guard <- function(con, name, rel) {
@@ -116,31 +123,56 @@ as_tbl_finalize_scope_guard <- function(scope_guard) {
 # DuckDB refuses the statement if the garbage collection that runs the finalizer
 # comes while it works on another query or signals the error of one.
 # The view is then kept for the next attempt.
-as_tbl_drop_pending <- function() {
+#
+# An attempt in a transaction costs two statements and is refused every time.
+# With `force = FALSE`, for callers on a hot path,
+# nothing is tried for a second after a refusal.
+as_tbl_drop_pending <- function(force = TRUE) {
   pending <- as_tbl_views$pending
   if (length(pending) == 0) {
     return(invisible())
   }
 
+  if (!force && as_tbl_now() < as_tbl_views$retry_after) {
+    return(invisible())
+  }
+
   # A finalizer that runs during the loop below only adds its view,
   # the loop or the next call picks it up.
-  # This cannot be forced in a test.
   if (as_tbl_views$dropping) {
     return(invisible())
   }
   as_tbl_views$dropping <- TRUE
   on.exit(as_tbl_views$dropping <- FALSE)
 
+  # If a drop is refused, the others on the same connection are refused too
+  refused <- list()
+
   for (key in env_names(pending)) {
     view <- env_get(pending, key, default = NULL)
-    # If one drop is refused, the others are refused too
-    if (!is.null(view) && !as_tbl_drop_view(view)) {
-      break
+    if (is.null(view)) {
+      next
     }
-    env_unbind(pending, key)
+    if (some(refused, identical, view$con)) {
+      next
+    }
+    if (as_tbl_drop_view(view)) {
+      env_unbind(pending, key)
+    } else {
+      refused <- c(refused, list(view$con))
+    }
+  }
+
+  if (length(refused) > 0) {
+    as_tbl_views$retry_after <- as_tbl_now() + 1
   }
 
   invisible()
+}
+
+# Seconds, only differences matter
+as_tbl_now <- function() {
+  proc.time()[["elapsed"]]
 }
 
 # Returns TRUE if the view is gone, FALSE if dropping must be tried again
@@ -172,6 +204,9 @@ as_tbl_drop_view <- function(view) {
 # Outside of a transaction, each statement runs in a transaction of its own
 # and sees a new identifier.
 # Fails if the transaction is aborted or the connection is busy.
+#
+# Not free of side effects: in a transaction that has not run a statement yet,
+# the query fixes the snapshot that the transaction reads from.
 as_tbl_in_transaction <- function(con) {
   sql <- "SELECT txid_current() AS id"
   first <- DBI::dbGetQuery(con, sql)$id

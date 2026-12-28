@@ -281,10 +281,13 @@ test_that("a refused drop of the view of as_tbl() is tried again by as_tbl() (#9
   expect_false(DBI::dbExistsTable(con, name))
 })
 
-test_that("a refused drop of the view of as_tbl() is tried again by the next query (#973)", {
+test_that("a refused drop of the view of as_tbl() is tried again by a later query (#973)", {
   skip_if_not_installed("dbplyr")
 
   con <- get_default_duckdb_connection()
+
+  now <- 1000
+  local_mocked_bindings(as_tbl_now = function() now)
 
   tbl <- as_tbl(duckdb_tibble(a = 1L))
   name <- as.character(dbplyr::remote_name(tbl))
@@ -292,19 +295,30 @@ test_that("a refused drop of the view of as_tbl() is tried again by the next que
 
   with_mocked_bindings(
     as_tbl_drop_view = function(view) FALSE,
-    gc()
+    gc_repeat()
   )
+  expect_true(env_has(as_tbl_views$pending, tolower(name)))
   expect_true(DBI::dbExistsTable(con, name))
 
+  # Queries back off after a refusal.
   # Not materialized
+  now <- 1000.5
+  out <- duckdb_tibble(a = 2L) %>% mutate(b = a + 1L)
+  expect_true(DBI::dbExistsTable(con, name))
+
+  now <- 1001
   out <- duckdb_tibble(a = 2L) %>% mutate(b = a + 1L)
   expect_false(DBI::dbExistsTable(con, name))
+  expect_false(env_has(as_tbl_views$pending, tolower(name)))
 })
 
 test_that("the view of as_tbl() is not dropped inside a transaction", {
   skip_if_not_installed("dbplyr")
 
   con <- get_default_duckdb_connection()
+
+  now <- 1000
+  local_mocked_bindings(as_tbl_now = function() now)
 
   tbl <- as_tbl(duckdb_tibble(a = 1:3))
   name <- as.character(dbplyr::remote_name(tbl))
@@ -313,9 +327,13 @@ test_that("the view of as_tbl() is not dropped inside a transaction", {
   withr::defer(try(DBI::dbRollback(con), silent = TRUE))
 
   rm(tbl)
-  expect_silent(gc())
+  expect_silent(gc_repeat())
+  expect_true(env_has(as_tbl_views$pending, tolower(name)))
+
   # Tries again, still in the transaction
+  now <- 1010
   out <- duckdb_tibble(a = 2L) %>% mutate(b = a + 1L)
+  expect_true(env_has(as_tbl_views$pending, tolower(name)))
 
   DBI::dbRollback(con)
 
@@ -325,7 +343,76 @@ test_that("the view of as_tbl() is not dropped inside a transaction", {
     data.frame(a = 1:3)
   )
 
+  # The back-off does not keep the view after the transaction has ended
+  now <- 1010.5
   out <- duckdb_tibble(a = 2L) %>% mutate(b = a + 1L)
+  expect_true(DBI::dbExistsTable(con, name))
+
+  now <- 1020
+  out <- duckdb_tibble(a = 2L) %>% mutate(b = a + 1L)
+  expect_false(DBI::dbExistsTable(con, name))
+})
+
+test_that("queries in a transaction do not check a pending view each time", {
+  skip_if_not_installed("dbplyr")
+
+  con <- get_default_duckdb_connection()
+
+  now <- 1000
+  local_mocked_bindings(as_tbl_now = function() now)
+
+  tbl <- as_tbl(duckdb_tibble(a = 1:3))
+  name <- as.character(dbplyr::remote_name(tbl))
+
+  DBI::dbBegin(con)
+  withr::defer(try(DBI::dbRollback(con), silent = TRUE))
+
+  rm(tbl)
+  gc_repeat()
+  expect_true(env_has(as_tbl_views$pending, tolower(name)))
+
+  attempts <- 0
+  drop_view <- as_tbl_drop_view
+  local_mocked_bindings(as_tbl_drop_view = function(view) {
+    attempts <<- attempts + 1
+    drop_view(view)
+  })
+
+  for (i in 1:10) {
+    out <- duckdb_tibble(a = 2L) %>% mutate(b = a + 1L)
+  }
+  expect_equal(attempts, 0)
+
+  # as_tbl() always tries
+  tbl <- as_tbl(duckdb_tibble(a = 1L))
+  expect_gte(attempts, 1)
+  expect_true(env_has(as_tbl_views$pending, tolower(name)))
+})
+
+test_that("dropping the views of as_tbl() can be re-entered", {
+  skip_if_not_installed("dbplyr")
+
+  con <- get_default_duckdb_connection()
+
+  tbl <- as_tbl(duckdb_tibble(a = 1L))
+  name <- as.character(dbplyr::remote_name(tbl))
+  rm(tbl)
+
+  # Stands in for a finalizer that runs during the drop
+  nested <- 0
+  drop_view <- as_tbl_drop_view
+  local_mocked_bindings(as_tbl_drop_view = function(view) {
+    nested <<- nested + 1
+    as_tbl_drop_pending()
+    drop_view(view)
+  })
+
+  expect_silent(gc_repeat())
+
+  # The nested call returns without dropping
+  expect_gte(nested, 1)
+  expect_false(as_tbl_views$dropping)
+  expect_false(env_has(as_tbl_views$pending, tolower(name)))
   expect_false(DBI::dbExistsTable(con, name))
 })
 

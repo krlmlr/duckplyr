@@ -28,8 +28,12 @@ A duckplyr frame created with \code{\link[=read_sql_duckdb]{read_sql_duckdb()}} 
 
 The view is not dropped right away:
 it can take several garbage collections until the last object that reads it is released,
-DuckDB holds on to the frame that it materialized last,
-and a view is never dropped inside a transaction.
+and DuckDB holds on to the frame that it materialized last.
+A view is never dropped inside a transaction.
+It is dropped by the next call to \code{as_tbl()} or the next duckplyr verb after the transaction has ended,
+not by the commit or rollback itself.
+Checking for a transaction runs a query,
+which fixes the snapshot of a transaction that has not read or written anything yet.
 
 \code{\link[dplyr:collapse]{dplyr::collapse()}} and \code{tbl(con, sql(...))} create a dbplyr table from SQL text
 and do not keep the view alive.
