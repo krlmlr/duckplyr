@@ -63,8 +63,10 @@ VignetteBuilder:
     knitr,
     rmarkdown
 Config/comment/gha/extra-packages: arrow does not compile on aarch64
-    Windows.
-Config/gha/extra-packages: arrow=?ignore-build-errors
+    Windows. sf needs GDAL, GEOS, and PROJ and is only used in tests that
+    skip without it.
+Config/gha/extra-packages: arrow=?ignore-build-errors,
+    sf=?ignore-build-errors
 Config/Needs/check: anthonynorth/roxyglobals
 Config/Needs/development: devtools, qs2, reprex, r-lib/roxygen2,
     roxyglobals, rstudioapi, tidyverse

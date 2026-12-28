@@ -1,14 +1,8 @@
-# The GEOMETRY type is part of DuckDB's core only in recent versions,
-# older versions need the spatial extension for it.
+# The GEOMETRY type is part of DuckDB's core only in recent versions.
+# Older versions need the spatial extension for it,
+# and the behavior pinned in the tests was only observed with duckdb 2.0.1.
 skip_if_no_geometry <- function() {
-  ok <- tryCatch(
-    {
-      collect(read_sql_duckdb("SELECT 'POINT (1 2)'::GEOMETRY AS g"))
-      TRUE
-    },
-    error = function(e) FALSE
-  )
-  skip_if_not(ok, "No GEOMETRY type without the spatial extension")
+  skip_if_not_installed("duckdb", "2.0.0")
 }
 
 # A relation with a GEOMETRY column that contains a missing value,

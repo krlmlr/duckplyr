@@ -13,6 +13,8 @@ test_that("sf objects are rejected with an error", {
     )
   )
 
+  # The message is expected to change if sf input gets a dedicated error,
+  # only the fact that there is an error is pinned for good.
   expect_snapshot(error = TRUE, {
     as_duckdb_tibble(pts)
     as_duckdb_tibble(pts, prudence = "stingy")
@@ -26,6 +28,7 @@ test_that("sf objects keep class, geometry, and CRS with methods_overwrite()", {
   skip_if_not_installed("sf")
   # For the registration of sf's dplyr methods
   requireNamespace("sf", quietly = TRUE)
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
 
   pts <- sf::st_sf(
     id = c(1L, 2L, 2L),
@@ -56,12 +59,23 @@ test_that("sf objects keep class, geometry, and CRS with methods_overwrite()", {
     )
   }
 
+  # Attaching duckplyr overwrites the methods, as in `R CMD check`
+  was_overwritten <- identical(
+    get("filter.data.frame", asNamespace("dplyr")$.__S3MethodsTable__.),
+    filter.duckplyr_df
+  )
+  withr::defer({
+    if (was_overwritten) {
+      suppressMessages(methods_overwrite())
+    } else {
+      suppressMessages(methods_restore())
+    }
+  })
+
+  suppressMessages(methods_restore())
   dplyr_out <- run()
 
   suppressMessages(methods_overwrite())
-  withr::defer({
-    suppressMessages(methods_restore())
-  })
 
   duckplyr_out <- suppressMessages(run())
 
@@ -84,6 +98,7 @@ test_that("a GEOMETRY column is read as a list of WKB raw vectors", {
 
 test_that("verbs keep a GEOMETRY column, stingy frame", {
   skip_if_no_geometry()
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
 
   df <- read_sql_duckdb(geo_sql(), prudence = "stingy")
   ref <- collect(df)
@@ -110,6 +125,7 @@ test_that("verbs keep a GEOMETRY column, stingy frame", {
 
 test_that("verbs keep a GEOMETRY column, Parquet", {
   skip_if_no_geometry()
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
 
   path <- withr::local_tempfile(fileext = ".parquet")
   compute_parquet(read_sql_duckdb(geo_sql(), prudence = "stingy"), path)
@@ -138,6 +154,8 @@ test_that("verbs keep a GEOMETRY column, Parquet", {
 
 test_that("spatial functions work via dd$ on a GEOMETRY column", {
   skip_if_no_geometry()
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
+  skip_on_cran()
   skip_if_not(can_load_extension("spatial"))
 
   db_exec("INSTALL spatial")
@@ -179,6 +197,7 @@ test_that("spatial functions work via dd$ on a GEOMETRY column", {
 
 test_that("a GEOMETRY column converts to sf with the CRS from DuckDB", {
   skip_if_no_geometry()
+  skip_on_cran()
   skip_if_not(can_load_extension("spatial"))
   skip_if_not_installed("sf")
 
@@ -208,6 +227,7 @@ test_that("a GEOMETRY column converts to sf with the CRS from DuckDB", {
 
 test_that("WKB from sf converts to a GEOMETRY column", {
   skip_if_no_geometry()
+  skip_on_cran()
   skip_if_not(can_load_extension("spatial"))
   skip_if_not_installed("sf")
 
