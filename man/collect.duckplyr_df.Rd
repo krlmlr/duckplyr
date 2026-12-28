@@ -25,7 +25,7 @@ changing the input data later, for example deleting a Parquet or CSV file that w
 does not affect it, with the exception described below.
 
 The result is first held by DuckDB, outside of R's memory.
-This memory is not reported by \code{gc()} and is released as the columns are converted.
+This memory is not reported by \code{gc()} and is released once all columns are converted.
 The values of a column, whatever its type, are converted to R, for the whole column,
 the first time one of them is accessed.
 The conversion is fast for numeric, logical, date, date-time and factor columns,
@@ -37,8 +37,8 @@ whereas \code{nrow()}, \code{names()} and extracting a column without looking at
 To convert all columns right away, access one value of each column, for example with
 \code{for (col in df) col[1]}.
 
-Currently, for a duckplyr frame that reads a DuckDB table directly,
-such as the result of \code{compute()}, also after \code{select()} or \code{rename()},
+Currently, for the result of \code{compute()},
+also after \code{select()}, \code{rename()} or \code{relocate()},
 \code{collect()} does not read the columns.
 Changing or dropping the table before a column is first accessed
 changes the collected data or causes an error.

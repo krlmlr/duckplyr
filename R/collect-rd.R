@@ -11,7 +11,7 @@
 #' does not affect it, with the exception described below.
 #'
 #' The result is first held by DuckDB, outside of R's memory.
-#' This memory is not reported by `gc()` and is released as the columns are converted.
+#' This memory is not reported by `gc()` and is released once all columns are converted.
 #' The values of a column, whatever its type, are converted to R, for the whole column,
 #' the first time one of them is accessed.
 #' The conversion is fast for numeric, logical, date, date-time and factor columns,
@@ -23,8 +23,8 @@
 #' To convert all columns right away, access one value of each column, for example with
 #' `for (col in df) col[1]`.
 #'
-#' Currently, for a duckplyr frame that reads a DuckDB table directly,
-#' such as the result of `compute()`, also after `select()` or `rename()`,
+#' Currently, for the result of `compute()`,
+#' also after `select()`, `rename()` or `relocate()`,
 #' `collect()` does not read the columns.
 #' Changing or dropping the table before a column is first accessed
 #' changes the collected data or causes an error.
