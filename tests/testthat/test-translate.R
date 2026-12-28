@@ -538,6 +538,9 @@ test_that("strftime() gives the same text in DuckDB and in R for each translated
       "2021-01-03 12:00:59",
       "1969-07-04 03:04:05",
       "2000-02-29 13:00:00",
+      "1000-01-01 00:00:00",
+      "1582-10-10 10:10:10",
+      "9999-12-31 23:59:59",
       NA
     ),
     tz = "UTC"
@@ -557,4 +560,72 @@ test_that("strftime() gives the same text in DuckDB and in R for each translated
       info = format
     )
   }
+})
+
+test_that("strftime() raises an error for years where DuckDB and R differ", {
+  withr::local_timezone("UTC")
+
+  msg <- "only supported by duckplyr for the years 1000 to 9999"
+
+  dates <- list(
+    as.Date("0999-12-31"),
+    as.Date("0000-06-15"),
+    # Year -1
+    as.Date(-719530),
+    # Year 10000
+    as.Date(2932897),
+    as.Date(Inf),
+    as.Date(-Inf),
+    as.Date(NaN)
+  )
+  for (d in dates) {
+    # A missing value in the same column does not hide the error
+    d <- c(d, NA)
+    info <- format(unclass(d[[1]]))
+    expect_error(
+      duckdb_tibble(d = d, .prudence = "stingy") %>%
+        mutate(s = strftime(d, "%Y")) %>%
+        collect(),
+      msg,
+      info = info
+    )
+    expect_error(
+      duckdb_tibble(d = d, .prudence = "stingy") %>%
+        mutate(s = strftime(d, "%m")) %>%
+        collect(),
+      msg,
+      info = info
+    )
+  }
+
+  datetimes <- list(
+    as.POSIXct("0999-12-31 12:00:00", tz = "UTC"),
+    as.POSIXct(Inf, tz = "UTC"),
+    as.POSIXct(NaN, tz = "UTC"),
+    as.POSIXct(1e18, tz = "UTC")
+  )
+  for (a in datetimes) {
+    expect_error(
+      duckdb_tibble(a = a, .prudence = "stingy") %>%
+        mutate(s = strftime(a, "%y")) %>%
+        collect(),
+      msg,
+      info = format(unclass(a))
+    )
+  }
+
+  # A lavish frame does not fall back: the query is only run when the data is needed
+  lavish <- duckdb_tibble(d = as.Date("0999-12-31")) %>%
+    mutate(s = strftime(d, "%Y"))
+  expect_error(collect(lavish), msg)
+  expect_error(nrow(lavish), msg)
+
+  # The first and the last supported day, and missing values
+  d <- as.Date(c("1000-01-01", "9999-12-31", NA))
+  expect_identical(
+    duckdb_tibble(d = d, .prudence = "stingy") %>%
+      mutate(s = strftime(d, "%Y-%m-%d")) %>%
+      collect(),
+    tibble(d = d) %>% mutate(s = strftime(d, "%Y-%m-%d"))
+  )
 })

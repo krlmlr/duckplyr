@@ -762,5 +762,5 @@
       rel_translate(quo(strftime(d, f)), df)
     Condition
       Error:
-      ! Can't access data in this context
+      ! `strftime()` only supported with a constant `format` that uses the conversion specifications `%Y`, `%m`, `%d`, `%H`, `%M`, `%S`, `%T`, `%y`, `%j`, `%I`, `%u`, `%w`, `%U`, `%V`, `%W` or `%%`
 
