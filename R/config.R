@@ -14,9 +14,9 @@
 #' `DUCKPLYR_FORCE`: If `TRUE`, fail if duckdb cannot handle a request.
 #'
 #' `DUCKPLYR_CHECK_ROUNDTRIP`: If `TRUE`, check if all columns are roundtripped perfectly
-#' when creating a relational object from a data frame,
-#' This is slow, and mostly useful for debugging.
-#' The default is to check roundtrip of attributes.
+#' when creating a relational object from a data frame.
+#' This is slow, and meant for development.
+#' The check is off by default.
 #'
 #' `DUCKPLYR_METHODS_OVERWRITE`: If `TRUE`, call `methods_overwrite()`
 #' when the package is loaded.

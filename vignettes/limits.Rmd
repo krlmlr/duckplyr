@@ -93,7 +93,7 @@ Let's [discuss](https://github.com/tidyverse/duckplyr/discussions/) any addition
 
 For all functions used in dplyr verbs, translations must be provided.
 If an expression contains a function for which no translation is provided, duckplyr falls back to dplyr.
-With some exceptions, only positional matching is implemented.
+Arguments can be passed by position or by name, but not all arguments of a function are necessarily supported.
 
 As of now, here are the translations provided:
 
@@ -137,13 +137,13 @@ duckplyr::duckdb_tibble(a = 1, b = 2, c = 3, .prudence = "stingy") |>
 
 ### Math functions
 
-Implemented: `log()`, `log10()`, `abs()`.
+Implemented: `log()`, `log10()`, `abs()`, `round()`.
 
 Reference: `?Math`.
 
 ```{r}
 duckplyr::duckdb_tibble(a = 1, b = 2, c = -3, .prudence = "stingy") |>
-  mutate(log10(a), log(b), abs(c))
+  mutate(log10(a), log(b), abs(c), round(b / 3, 2))
 ```
 
 ### Logical operators
@@ -207,7 +207,13 @@ Implemented:
 
 - `sum(x, na.rm)`, `dplyr::n()`, `dplyr::n_distinct()`
 - `mean(x, na.rm)`, `median(x, na.rm)`, `sd(x, na.rm)`
-- `min()`, `max()`, `any()`, `all()`
+- `min(x, na.rm)`, `max(x, na.rm)`
+- `any(x)`, `all(x)` (with `na.rm = TRUE`, duckplyr falls back to dplyr)
+- `dplyr::first()`, `dplyr::last()`, `dplyr::nth()` (without `na_rm`)
+
+In `mutate()`, `sum()`, `mean()`, `median()`, `sd()`, `min()`, and `max()` are only translated with `na.rm = TRUE`,
+and `n_distinct()`, `any()`, and `all()` are not translated.
+There, `dplyr::nth()` needs an integer `n`, such as `2L`.
 
 ```{r}
 duckplyr::duckdb_tibble(a = 1:3, b = c(1, 2, 2), .prudence = "stingy") |>
@@ -230,6 +236,13 @@ duckplyr::duckdb_tibble(a = 1:3, .prudence = "stingy") |>
     max(a),
     any(a > 1),
     all(a > 1),
+  )
+
+duckplyr::duckdb_tibble(a = 1:3, .prudence = "stingy") |>
+  summarize(
+    first(a),
+    last(a),
+    nth(a, 2),
   )
 ```
 
@@ -365,11 +378,13 @@ tibble(a = 1:1000000) |>
 
 ### Empty vectors in aggregate functions
 
-At the time of writing, empty vectors only occur when summarizing an empty table without grouping.
-In all cases, duckplyr returns `NA`, and the behavior of dplyr is different:
+Aggregate functions see an empty vector when summarizing an empty table without grouping,
+or when `na.rm = TRUE` removes all values of a group.
+In these cases, duckplyr returns `NA` for the following functions, and the behavior of dplyr is different:
 
 - `sum()` for an empty vector returns `0`
-- `any()` and `all()` return `FALSE`
+- `mean()` returns `NaN`
+- `any()` returns `FALSE` and `all()` returns `TRUE` (with `na.rm = TRUE`, duckplyr falls back to dplyr and gives the same)
 - `min()` and `max()` return infinity values (with a warning)
 
 ```{r}
@@ -377,6 +392,11 @@ duckplyr::duckdb_tibble(a = integer(), b = logical()) |>
   summarize(sum(a), any(b), all(b), min(a), max(a))
 tibble(a = integer(), b = logical()) |>
   summarize(sum(a), any(b), all(b), min(a), max(a))
+
+duckplyr::duckdb_tibble(a = NA_real_, .prudence = "stingy") |>
+  summarize(sum(a, na.rm = TRUE), mean(a, na.rm = TRUE))
+tibble(a = NA_real_) |>
+  summarize(sum(a, na.rm = TRUE), mean(a, na.rm = TRUE))
 ```
 
 ### `min()` and `max()` for logical input
