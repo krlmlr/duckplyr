@@ -27,8 +27,7 @@ compute_csv <- function(x, path, ...) {
 
 #' @inheritParams compute.duckplyr_df
 #' @param options A list of additional options to pass to create the storage format,
-#'   see <https://duckdb.org/docs/sql/statements/copy.html#csv-options>
-#'   for details.
+#'   see <https://duckdb.org/docs/sql/statements/copy.html#csv-options> for details.
 #'
 #' @rdname compute_csv
 #' @export
@@ -59,7 +58,10 @@ compute_csv.duckplyr_df <- function(
   }
 
   # Filter out write-only options before reading
-  read_options <- options[setdiff(names(options), "partition_by")]
+  read_options <- options[intersect(
+    names(options),
+    get_duckdb_read_opts("read_csv_auto")
+  )]
   read_csv_duckdb(path, prudence = prudence, options = read_options)
 }
 
