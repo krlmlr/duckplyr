@@ -526,9 +526,21 @@ to_duckdb_expr_meta <- function(x) {
   )
 }
 
+# DuckDB compares column names case-insensitively, but only for ASCII letters:
+# `value` and `VALUE` are the same name, `\u00e9` and `\u00c9` are not.
+# `tolower()` folds non-ASCII letters too and depends on the locale.
+# https://github.com/duckdb/duckdb/discussions/14682
+has_duplicate_names_duckdb <- function(names) {
+  folded <- chartr(
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+    "abcdefghijklmnopqrstuvwxyz",
+    names
+  )
+  anyDuplicated(folded) > 0
+}
+
 check_duplicate_names <- function(rel) {
-  # https://github.com/duckdb/duckdb/discussions/14682
-  if (anyDuplicated(tolower(duckdb$rel_names(rel)))) {
+  if (has_duplicate_names_duckdb(duckdb$rel_names(rel))) {
     cli::cli_abort(
       "Column names are case-insensitive in duckdb, fallback required."
     )
@@ -538,8 +550,7 @@ check_duplicate_names <- function(rel) {
 check_duplicate_names_df <- function(df, call = caller_env()) {
   # Without this check, DuckDB fails with a binder error that is hard to read.
   # The message must not contain the column names, it ends up in the fallback log.
-  # https://github.com/duckdb/duckdb/discussions/14682
-  if (anyDuplicated(tolower(names(df)))) {
+  if (has_duplicate_names_duckdb(names(df))) {
     cli::cli_abort(
       c(
         "Can't convert a data frame with column names that differ only by case to DuckDB.",

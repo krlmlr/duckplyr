@@ -65,6 +65,8 @@ test_that("the fallback result of a join with names that differ only by case can
 })
 
 test_that("joins are translated if only a dropped key of `y` clashes by case", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
+
   x <- tibble(
     id = c(1L, 2L, NA, 2L, 4L),
     a = c(1.5, NA, 2.5, 3.5, 4.5),
@@ -265,4 +267,206 @@ test_that("the fallback log does not contain the clashing column names", {
 
   expect_length(messages, 2)
   expect_no_match(messages, "secret", ignore.case = TRUE)
+})
+
+test_that("joins with `keep = FALSE`, several keys, or a non-key of `x` clashing with a dropped key of `y` are translated", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
+
+  x <- tibble(
+    id = c(1L, 2L, NA, 2L, 4L),
+    grp = c("u", "v", "v", NA, "u"),
+    KEY = c(1.5, NA, 2.5, 3.5, 4.5)
+  )
+  y <- tibble(
+    ID = c(2L, NA, 3L, 2L, 1L),
+    GRP = c("v", "v", "u", NA, "u"),
+    key = c(2L, NA, 3L, 2L, 4L),
+    b = c(TRUE, NA, FALSE, TRUE, FALSE)
+  )
+
+  joins <- list(
+    left_join = left_join,
+    right_join = right_join,
+    inner_join = inner_join,
+    full_join = full_join
+  )
+
+  for (name in names(joins)) {
+    join <- joins[[name]]
+
+    # `keep = FALSE`
+    out <- join(
+      as_duckdb_tibble(x, prudence = "stingy"),
+      as_duckdb_tibble(select(y, ID, b), prudence = "stingy"),
+      by = c(id = "ID"),
+      keep = FALSE,
+      relationship = "many-to-many"
+    )
+    expect_identical(
+      collect(out),
+      join(
+        x,
+        select(y, ID, b),
+        by = c(id = "ID"),
+        keep = FALSE,
+        relationship = "many-to-many"
+      ),
+      info = name
+    )
+
+    # Several keys
+    out <- join(
+      as_duckdb_tibble(select(x, id, grp), prudence = "stingy"),
+      as_duckdb_tibble(select(y, ID, GRP, b), prudence = "stingy"),
+      by = c(id = "ID", grp = "GRP"),
+      relationship = "many-to-many"
+    )
+    expect_identical(
+      collect(out),
+      join(
+        select(x, id, grp),
+        select(y, ID, GRP, b),
+        by = c(id = "ID", grp = "GRP"),
+        relationship = "many-to-many"
+      ),
+      info = name
+    )
+
+    # The dropped key `key` of `y` clashes with the non-key `KEY` of `x`
+    out <- join(
+      as_duckdb_tibble(x, prudence = "stingy"),
+      as_duckdb_tibble(select(y, key, b), prudence = "stingy"),
+      by = c(id = "key"),
+      relationship = "many-to-many"
+    )
+    expect_identical(
+      collect(out),
+      join(
+        x,
+        select(y, key, b),
+        by = c(id = "key"),
+        relationship = "many-to-many"
+      ),
+      info = name
+    )
+  }
+})
+
+test_that("inequality joins fall back if the keys differ only by case", {
+  withr::local_envvar(DUCKPLYR_FALLBACK_INFO = "FALSE")
+
+  x <- tibble(id = c(1L, 2L, NA), a = c(1.5, NA, 2.5))
+  y <- tibble(ID = c(2L, NA, 3L), b = c("p", "q", NA))
+
+  out <- left_join(
+    as_duckdb_tibble(x),
+    as_duckdb_tibble(y),
+    by = join_by(id >= ID)
+  )
+  expect_identical(collect(out), left_join(x, y, by = join_by(id >= ID)))
+
+  expect_error(
+    left_join(
+      as_duckdb_tibble(x, prudence = "stingy"),
+      as_duckdb_tibble(y, prudence = "stingy"),
+      by = join_by(id >= ID)
+    ),
+    "case-insensitive"
+  )
+})
+
+test_that("names that differ only by the case of non-ASCII letters are translated", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
+
+  pairs <- list(
+    c("\u00e9", "\u00c9"),
+    c("\u00fc", "\u00dc"),
+    c("\u044f", "\u042f"),
+    c("\u03c3", "\u03a3"),
+    c("i", "\u0130"),
+    c("\u0131", "I")
+  )
+
+  for (pair in pairs) {
+    lower <- pair[[1]]
+    upper <- pair[[2]]
+
+    df <- set_names(tibble(c(1, 5, NA), c(2, 0, 7)), c(lower, upper))
+    duck <- as_duckdb_tibble(df, prudence = "stingy")
+
+    expect_identical(collect(duck), df, info = lower)
+    expect_identical(
+      collect(arrange(filter(duck, !!sym(upper) < 5), !!sym(upper))),
+      arrange(filter(df, !!sym(upper) < 5), !!sym(upper)),
+      info = lower
+    )
+    expect_identical(
+      collect(select(duck, !!sym(upper))),
+      select(df, !!sym(upper)),
+      info = lower
+    )
+
+    # Creating the other name next to an existing one
+    one <- set_names(tibble(c(1, 5, NA)), lower)
+    expect_identical(
+      collect(mutate(
+        as_duckdb_tibble(one, prudence = "stingy"),
+        !!upper := !!sym(lower) + 1
+      )),
+      mutate(one, !!upper := !!sym(lower) + 1),
+      info = lower
+    )
+    expect_identical(
+      collect(summarise(
+        as_duckdb_tibble(one, prudence = "stingy"),
+        !!lower := sum(!!sym(lower), na.rm = TRUE),
+        !!upper := n()
+      )),
+      summarise(
+        one,
+        !!lower := sum(!!sym(lower), na.rm = TRUE),
+        !!upper := n()
+      ),
+      info = lower
+    )
+
+    # Joins with a clashing non-key column
+    x <- set_names(tibble(1:3, c("a", NA, "c")), c("id", lower))
+    y <- set_names(tibble(c(2L, 3L, 4L), c(1.5, NA, 2.5)), c("id", upper))
+    expect_identical(
+      collect(full_join(
+        as_duckdb_tibble(x, prudence = "stingy"),
+        as_duckdb_tibble(y, prudence = "stingy"),
+        by = "id"
+      )),
+      full_join(x, y, by = "id"),
+      info = lower
+    )
+
+    # Joins with keys that differ by case, both kept
+    xk <- set_names(tibble(1:3, c("a", NA, "c")), c(lower, "a"))
+    yk <- set_names(tibble(c(2L, 3L, 4L), c(1.5, NA, 2.5)), c(upper, "b"))
+    expect_identical(
+      collect(left_join(
+        as_duckdb_tibble(xk, prudence = "stingy"),
+        as_duckdb_tibble(yk, prudence = "stingy"),
+        by = set_names(upper, lower),
+        keep = TRUE
+      )),
+      left_join(xk, yk, by = set_names(upper, lower), keep = TRUE),
+      info = lower
+    )
+  }
+})
+
+test_that("has_duplicate_names_duckdb() folds ASCII letters only", {
+  expect_true(has_duplicate_names_duckdb(c("value", "VALUE")))
+  expect_true(has_duplicate_names_duckdb(c("a_b", "x", "A_b")))
+  expect_true(has_duplicate_names_duckdb(c("id", "ID")))
+  expect_true(has_duplicate_names_duckdb(c("a", "a")))
+  expect_false(has_duplicate_names_duckdb(c("\u00e9", "\u00c9")))
+  expect_false(has_duplicate_names_duckdb(c("i", "\u0130")))
+  expect_false(has_duplicate_names_duckdb(c("\u0131", "I")))
+  expect_false(has_duplicate_names_duckdb(c("k", "\u212a")))
+  expect_false(has_duplicate_names_duckdb(character()))
 })
