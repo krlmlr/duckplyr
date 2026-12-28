@@ -52,7 +52,8 @@ There is no DuckDB translation in \code{add_count.duckplyr_df()}
 \item with \code{wt},
 \item with a \code{name} that is not a non-empty string, or that is the name of a column in \code{...},
 \item with a \code{sort} that is not \code{TRUE} or \code{FALSE},
-\item with the deprecated \code{.drop}.
+\item with the deprecated \code{.drop},
+\item with a column named \verb{___row_number} in the input or as \code{name}.
 }
 
 These features fall back to \code{\link[dplyr:add_count]{dplyr::add_count()}}, see \code{vignette("fallback")} for details.

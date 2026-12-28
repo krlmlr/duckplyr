@@ -1,4 +1,6 @@
 test_that("add_count() counts by columns of several types, with missing values in the keys", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
+
   df <- tibble::tibble(
     int = c(1L, 1L, 2L, NA, NA, 3L, 1L),
     dbl = c(1.5, 1.5, NaN, NA, NA, Inf, -0),
@@ -45,6 +47,8 @@ test_that("add_count() counts by columns of several types, with missing values i
 })
 
 test_that("add_count() returns a duckplyr frame with an integer count as last column", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
+
   df <- tibble::tibble(g = c(2L, 1L, 2L), x = c("a", "b", "c"))
   duck <- duckdb_tibble(!!!df, .prudence = "stingy")
 
@@ -58,6 +62,8 @@ test_that("add_count() returns a duckplyr frame with an integer count as last co
 })
 
 test_that("add_count() without columns counts all rows", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
+
   df <- tibble::tibble(g = c(2L, 1L, NA), x = c("a", "b", "c"))
   duck <- duckdb_tibble(!!!df, .prudence = "stingy")
 
@@ -69,6 +75,8 @@ test_that("add_count() without columns counts all rows", {
 })
 
 test_that("add_count() works with duplicated rows", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
+
   df <- tibble::tibble(
     g = c(1L, 1L, 2L, 1L, 2L, NA, NA),
     x = c("a", "a", "b", "a", "b", NA, NA)
@@ -84,6 +92,8 @@ test_that("add_count() works with duplicated rows", {
 })
 
 test_that("add_count() works with empty input", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
+
   df <- tibble::tibble(g = integer(), x = character())
   duck <- duckdb_tibble(!!!df, .prudence = "stingy")
 
@@ -100,6 +110,8 @@ test_that("add_count() works with empty input", {
 })
 
 test_that("add_count() picks the name like dplyr and informs once", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
+
   df <- tibble::tibble(g = c(1L, 1L, 2L), n = c(3, 2, 1))
   duck <- duckdb_tibble(!!!df, .prudence = "stingy")
 
@@ -123,6 +135,8 @@ test_that("add_count() picks the name like dplyr and informs once", {
 })
 
 test_that("add_count() with `name`, also for an existing column", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
+
   df <- tibble::tibble(
     g = c(1L, 1L, 2L, NA),
     n = c(3, 2, 1, 0),
@@ -149,6 +163,8 @@ test_that("add_count() with `name`, also for an existing column", {
 })
 
 test_that("add_count() keeps the order of the rows of a larger input", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
+
   withr::local_seed(20240607)
   n <- 200000
   df <- tibble::tibble(
@@ -164,6 +180,8 @@ test_that("add_count() keeps the order of the rows of a larger input", {
 })
 
 test_that("add_count(sort = TRUE) orders the ties like dplyr", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
+
   withr::local_seed(20240608)
   n <- 200000
   df <- tibble::tibble(
@@ -193,6 +211,8 @@ test_that("add_count(sort = TRUE) orders the ties like dplyr", {
 })
 
 test_that("add_count() falls back for `wt`", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
+
   df <- tibble::tibble(
     g = c(1L, 1L, 2L, NA, NA, 3L),
     int = c(1L, NA, NA, 2L, 3L, NA),
@@ -234,6 +254,8 @@ test_that("add_count() falls back for `wt`", {
 })
 
 test_that("add_count() falls back for expressions, renaming and unknown columns in `...`", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
+
   df <- tibble::tibble(g = c(1L, 1L, 2L, NA), x = c("a", "b", "c", "d"))
   stingy <- duckdb_tibble(!!!df, .prudence = "stingy")
   duck <- duckdb_tibble(!!!df)
@@ -244,8 +266,12 @@ test_that("add_count() falls back for expressions, renaming and unknown columns 
   expect_error(add_count(stingy, h = g))
   expect_error(add_count(stingy, .data$g))
   expect_error(add_count(stingy, g, toupper(x)))
+  # dplyr fails too for a variable from the environment
   env_var <- c(1L, 2L, 1L, 2L)
-  expect_error(add_count(stingy, env_var))
+  expect_identical(
+    tryCatch(add_count(duck, env_var), error = conditionMessage),
+    tryCatch(dplyr::add_count(df, env_var), error = conditionMessage)
+  )
 
   expect_identical(
     collect(add_count(duck, g + 1L)),
@@ -267,6 +293,8 @@ test_that("add_count() falls back for expressions, renaming and unknown columns 
 })
 
 test_that("add_count() falls back for a `name` that is a column in `...` or not a string", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
+
   df <- tibble::tibble(g = c(1L, 1L, 2L, NA), x = c("a", "b", "c", "d"))
   stingy <- duckdb_tibble(!!!df, .prudence = "stingy")
   duck <- duckdb_tibble(!!!df)
@@ -297,6 +325,8 @@ test_that("add_count() falls back for a `name` that is a column in `...` or not 
 })
 
 test_that("add_count() falls back for a `sort` that is not a flag and for `.drop`", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
+
   df <- tibble::tibble(g = c(1L, 1L, 2L, NA), x = c("a", "b", "c", "d"))
   stingy <- duckdb_tibble(!!!df, .prudence = "stingy")
   duck <- duckdb_tibble(!!!df)
@@ -315,6 +345,8 @@ test_that("add_count() falls back for a `sort` that is not a flag and for `.drop
 })
 
 test_that("add_count() on grouped and rowwise input behaves as dplyr", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
+
   df <- tibble::tibble(
     g = c(1L, 1L, 2L, NA, 1L),
     h = c("a", "b", "a", "a", "a"),
@@ -341,6 +373,8 @@ test_that("add_count() on grouped and rowwise input behaves as dplyr", {
 })
 
 test_that("add_count() falls back if the helper column for the order exists", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
+
   df <- tibble::tibble(g = c(1L, 1L, 2L), `___row_number` = c(3L, 2L, 1L))
   stingy <- duckdb_tibble(!!!df, .prudence = "stingy")
   duck <- duckdb_tibble(!!!df)
@@ -358,5 +392,121 @@ test_that("add_count() falls back if the helper column for the order exists", {
       g,
       name = "___row_number"
     )
+  )
+})
+
+test_that("add_count() returns the same rows without `DUCKPLYR_OUTPUT_ORDER`", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = NA)
+  withr::local_seed(20240609)
+
+  n <- 200000
+  df <- tibble::tibble(
+    a = sample(c(1:50, NA), n, replace = TRUE),
+    b = sample(c(letters[1:5], NA), n, replace = TRUE),
+    id = seq_len(n)
+  )
+  duck <- duckdb_tibble(!!!df, .prudence = "stingy")
+
+  # The order is only promised with `DUCKPLYR_OUTPUT_ORDER`
+  by_id <- function(x) {
+    x <- collect(x)
+    x[order(x$id), ]
+  }
+
+  expect_identical(by_id(add_count(duck, a, b)), dplyr::add_count(df, a, b))
+  expect_identical(by_id(add_count(duck)), dplyr::add_count(df))
+  expect_identical(
+    by_id(add_count(duck, a, sort = TRUE)),
+    by_id(dplyr::add_count(df, a, sort = TRUE))
+  )
+  expect_identical(
+    by_id(add_count(duck, a, name = "b")),
+    dplyr::add_count(df, a, name = "b")
+  )
+})
+
+test_that("add_count() after and before other lazy verbs", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
+
+  df <- tibble::tibble(
+    g = c(1L, 1L, 2L, NA, NA, 3L, 1L, 2L),
+    h = c("a", "b", "a", NA, "b", "a", "a", "a"),
+    x = c(8, 7, 6, 5, 4, 3, 2, 1)
+  )
+  duck <- duckdb_tibble(!!!df, .prudence = "stingy")
+
+  expect_identical(
+    duck |> filter(x > 2) |> add_count(g) |> collect(),
+    df |> dplyr::filter(x > 2) |> dplyr::add_count(g)
+  )
+  expect_identical(
+    duck |>
+      mutate(y = x * 2) |>
+      select(h, y, g) |>
+      add_count(h, g) |>
+      collect(),
+    df |>
+      dplyr::mutate(y = x * 2) |>
+      dplyr::select(h, y, g) |>
+      dplyr::add_count(h, g)
+  )
+  expect_identical(
+    duck |> arrange(x) |> add_count(g, sort = TRUE) |> collect(),
+    df |> dplyr::arrange(x) |> dplyr::add_count(g, sort = TRUE)
+  )
+  expect_identical(
+    duck |>
+      add_count(g) |>
+      filter(n > 1L) |>
+      add_count(h, name = "m") |>
+      collect(),
+    df |>
+      dplyr::add_count(g) |>
+      dplyr::filter(n > 1L) |>
+      dplyr::add_count(h, name = "m")
+  )
+  expect_identical(
+    duck |>
+      add_count(g) |>
+      summarise(total = sum(x, na.rm = TRUE), .by = n) |>
+      arrange(n) |>
+      collect(),
+    df |>
+      dplyr::add_count(g) |>
+      dplyr::summarise(total = sum(x, na.rm = TRUE), .by = n) |>
+      dplyr::arrange(n)
+  )
+  expect_identical(
+    duck |> distinct(g, h) |> add_count(g) |> collect(),
+    df |> dplyr::distinct(g, h) |> dplyr::add_count(g)
+  )
+})
+
+test_that("add_count() distinguishes strings by case and trailing space", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
+
+  df <- tibble::tibble(
+    s = c(
+      "a",
+      "A",
+      "a ",
+      "a",
+      " a",
+      "A",
+      "",
+      " ",
+      NA,
+      "a\t",
+      "\u00e4",
+      "\u00c4",
+      "a"
+    )
+  )
+  duck <- duckdb_tibble(!!!df, .prudence = "stingy")
+
+  expect_identical(collect(add_count(duck, s)), dplyr::add_count(df, s))
+  expect_identical(
+    collect(add_count(duck, s, sort = TRUE)),
+    dplyr::add_count(df, s, sort = TRUE)
   )
 })

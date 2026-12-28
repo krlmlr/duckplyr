@@ -21,7 +21,8 @@ add_count.duckplyr_df <- function(x, ..., wt = NULL, sort = FALSE, name = NULL, 
     #' - with `wt`,
     #' - with a `name` that is not a non-empty string, or that is the name of a column in `...`,
     #' - with a `sort` that is not `TRUE` or `FALSE`,
-    #' - with the deprecated `.drop`.
+    #' - with the deprecated `.drop`,
+    #' - with a column named `___row_number` in the input or as `name`.
     #'
     #' These features fall back to [dplyr::add_count()], see `vignette("fallback")` for details.
     "{.code add_count()} requires existing columns in {.arg ...}" = !all(is_column),
