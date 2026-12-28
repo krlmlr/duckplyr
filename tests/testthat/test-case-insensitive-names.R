@@ -379,6 +379,9 @@ test_that("inequality joins fall back if the keys differ only by case", {
 })
 
 test_that("names that differ only by the case of non-ASCII letters are translated", {
+  # Symbols with non-ASCII names need a UTF-8 locale
+  skip_if_not(l10n_info()[["UTF-8"]])
+
   withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
 
   pairs <- list(
@@ -404,8 +407,23 @@ test_that("names that differ only by the case of non-ASCII letters are translate
       info = lower
     )
     expect_identical(
+      collect(arrange(filter(duck, !!sym(lower) < 5), desc(!!sym(lower)))),
+      arrange(filter(df, !!sym(lower) < 5), desc(!!sym(lower))),
+      info = lower
+    )
+    expect_identical(
       collect(select(duck, !!sym(upper))),
       select(df, !!sym(upper)),
+      info = lower
+    )
+    expect_identical(
+      collect(select(duck, !!sym(lower))),
+      select(df, !!sym(lower)),
+      info = lower
+    )
+    expect_identical(
+      collect(select(duck, !!sym(upper), !!sym(lower))),
+      select(df, !!sym(upper), !!sym(lower)),
       info = lower
     )
 
@@ -417,6 +435,27 @@ test_that("names that differ only by the case of non-ASCII letters are translate
         !!upper := !!sym(lower) + 1
       )),
       mutate(one, !!upper := !!sym(lower) + 1),
+      info = lower
+    )
+    # Referring to both names after creating one next to the other
+    expect_identical(
+      collect(filter(
+        mutate(
+          mutate(
+            as_duckdb_tibble(one, prudence = "stingy"),
+            !!upper := !!sym(lower) + 1
+          ),
+          diff = !!sym(upper) - 2 * !!sym(lower)
+        ),
+        !!sym(upper) > 2
+      )),
+      filter(
+        mutate(
+          mutate(one, !!upper := !!sym(lower) + 1),
+          diff = !!sym(upper) - 2 * !!sym(lower)
+        ),
+        !!sym(upper) > 2
+      ),
       info = lower
     )
     expect_identical(
@@ -446,6 +485,33 @@ test_that("names that differ only by the case of non-ASCII letters are translate
       info = lower
     )
 
+    # Equality and inequality joins with keys that differ by case, without `NA` keys
+    xe <- set_names(
+      tibble(c(1L, 2L, 2L, 5L), c("a", NA, "c", "d")),
+      c(lower, "a")
+    )
+    ye <- set_names(tibble(c(2L, 3L, 4L), c(1.5, NA, 2.5)), c(upper, "b"))
+    for (join in list(left_join, right_join, inner_join, full_join)) {
+      expect_identical(
+        collect(join(
+          as_duckdb_tibble(xe, prudence = "stingy"),
+          as_duckdb_tibble(ye, prudence = "stingy"),
+          by = set_names(upper, lower)
+        )),
+        join(xe, ye, by = set_names(upper, lower)),
+        info = lower
+      )
+      expect_identical(
+        collect(join(
+          as_duckdb_tibble(xe, prudence = "stingy"),
+          as_duckdb_tibble(ye, prudence = "stingy"),
+          by = join_by(!!sym(lower) >= !!sym(upper))
+        )),
+        join(xe, ye, by = join_by(!!sym(lower) >= !!sym(upper))),
+        info = lower
+      )
+    }
+
     # Joins with keys that differ by case, both kept
     xk <- set_names(tibble(1:3, c("a", NA, "c")), c(lower, "a"))
     yk <- set_names(tibble(c(2L, 3L, 4L), c(1.5, NA, 2.5)), c(upper, "b"))
@@ -472,4 +538,70 @@ test_that("has_duplicate_names_duckdb() folds ASCII letters only", {
   expect_false(has_duplicate_names_duckdb(c("\u0131", "I")))
   expect_false(has_duplicate_names_duckdb(c("k", "\u212a")))
   expect_false(has_duplicate_names_duckdb(character()))
+})
+
+test_that("names with invalid UTF-8 keep working", {
+  df <- data.frame(c(1, 5), c(2, 0))
+  names(df) <- c("A\xff", "x")
+
+  expect_false(has_duplicate_names_duckdb(names(df)))
+  expect_true(has_duplicate_names_duckdb(c("A\xff", "x", "a\xff")))
+
+  # The warnings come from a regular expression on the names, also without duckplyr
+  suppressWarnings({
+    duck <- as_duckdb_tibble(df, prudence = "stingy")
+    out <- collect(filter(duck, x > 1))
+  })
+  expect_identical(nrow(out), 1L)
+  expect_identical(out[[1]], 1)
+  expect_identical(out[[2]], 2)
+})
+
+test_that("latin1 and UTF-8 spellings of a name are the same name", {
+  # Built from bytes: `paste0()` and `iconv()` depend on the locale
+  latin1 <- function(...) {
+    out <- rawToChar(as.raw(c(...)))
+    Encoding(out) <- "latin1"
+    out
+  }
+  utf8 <- "\u00e9"
+  latin1_lower <- latin1(0xe9)
+  latin1_upper <- latin1(0xc9)
+  expect_identical(Encoding(c(utf8, latin1_lower)), c("UTF-8", "latin1"))
+
+  expect_true(has_duplicate_names_duckdb(c(latin1_lower, utf8)))
+  expect_true(has_duplicate_names_duckdb(c(latin1(0x61, 0xe9), "x", "A\u00e9")))
+  expect_false(has_duplicate_names_duckdb(c(latin1_lower, latin1_upper)))
+  expect_false(has_duplicate_names_duckdb(c(latin1_lower, "\u00c9")))
+
+  # Symbols with non-ASCII names need a UTF-8 locale
+  skip_if_not(l10n_info()[["UTF-8"]])
+
+  df <- data.frame(c(1, 5), c(2, 0))
+  names(df) <- c(latin1_lower, latin1_upper)
+  out <- collect(filter(
+    as_duckdb_tibble(df, prudence = "stingy"),
+    !!sym(latin1_upper) < 1
+  ))
+  expect_identical(names(out), c("\u00e9", "\u00c9"))
+  expect_identical(out[[1]], 5)
+  expect_identical(out[[2]], 0)
+})
+
+test_that("names marked as bytes behave as before", {
+  ascii <- "abc"
+  Encoding(ascii) <- "bytes"
+  other <- "A\xff"
+  Encoding(other) <- "bytes"
+
+  expect_false(has_duplicate_names_duckdb(c(ascii, "x")))
+  expect_true(has_duplicate_names_duckdb(c(ascii, "ABC")))
+  expect_false(has_duplicate_names_duckdb(c(other, "x")))
+
+  df <- data.frame(1, 2)
+  names(df) <- c(ascii, "x")
+  expect_identical(names(collect(as_duckdb_tibble(df))), c("abc", "x"))
+
+  names(df) <- c(other, "x")
+  expect_error(as_duckdb_tibble(df), "bytes")
 })
