@@ -4,6 +4,12 @@
 #' See "Fallbacks" section for differences in implementation.
 #' `cross_join()` matches each row in `x` to every row in `y`.
 #'
+#' The DuckDB translation returns the rows in the order of [dplyr::cross_join()]
+#' only if the `DUCKPLYR_OUTPUT_ORDER` environment variable is set to `TRUE`,
+#' see [config] and `vignette("limits")` for details.
+#' Without it, the order of the rows is not defined:
+#' currently, the rows of `x` are repeated for each row of `y`, where dplyr repeats each row of `x`.
+#'
 #' @inheritParams dplyr::cross_join
 #' @examples
 #' df1 <- duckdb_tibble(x = 1:2)

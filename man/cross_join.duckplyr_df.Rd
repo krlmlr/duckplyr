@@ -26,6 +26,12 @@ Should be a character vector of length 2.}
 This is a method for the \code{\link[dplyr:cross_join]{dplyr::cross_join()}} generic.
 See "Fallbacks" section for differences in implementation.
 \code{cross_join()} matches each row in \code{x} to every row in \code{y}.
+
+The DuckDB translation returns the rows in the order of \code{\link[dplyr:cross_join]{dplyr::cross_join()}}
+only if the \code{DUCKPLYR_OUTPUT_ORDER} environment variable is set to \code{TRUE},
+see \link{config} and \code{vignette("limits")} for details.
+Without it, the order of the rows is not defined:
+currently, the rows of \code{x} are repeated for each row of \code{y}, where dplyr repeats each row of \code{x}.
 }
 \section{Fallbacks}{
 
