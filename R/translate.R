@@ -13,12 +13,6 @@ duckplyr_macros <- c(
   #
   "___divide" = "(x, y) AS CASE WHEN y = 0 THEN CASE WHEN x = 0 THEN CAST('NaN' AS double) WHEN x > 0 THEN CAST('+Infinity' AS double) ELSE CAST('-Infinity' AS double) END ELSE CAST(x AS double) / y END",
   #
-  "is.na" = "(x) AS (x IS NULL)",
-  "n" = "() AS CAST(COUNT(*) AS int32)",
-  #
-  "___log10" = "(x) AS CASE WHEN x < 0 THEN CAST('NaN' AS double) WHEN x = 0 THEN CAST('-Inf' AS double) ELSE log10(x) END",
-  "___log" = "(x) AS CASE WHEN x < 0 THEN CAST('NaN' AS double) WHEN x = 0 THEN CAST('-Inf' AS double) ELSE ln(x) END",
-  #
   # x ^ y as in R_pow() in R's arithmetic.c, for x and y of type double, with p = pow(x, y).
   # The order of the branches matters:
   # DuckDB sorts NaN above Infinity, and NULL must not win over 1 ^ NA and NA ^ 0.
@@ -42,6 +36,12 @@ duckplyr_macros <- c(
   ),
   # pow() binds for numeric operands only, which makes all other types fall back.
   "___pow" = "(x, y) AS ___pow_double(CAST(x AS double), CAST(y AS double), pow(x, y))",
+  #
+  "is.na" = "(x) AS (x IS NULL)",
+  "n" = "() AS CAST(COUNT(*) AS int32)",
+  #
+  "___log10" = "(x) AS CASE WHEN x < 0 THEN CAST('NaN' AS double) WHEN x = 0 THEN CAST('-Inf' AS double) ELSE log10(x) END",
+  "___log" = "(x) AS CASE WHEN x < 0 THEN CAST('NaN' AS double) WHEN x = 0 THEN CAST('-Inf' AS double) ELSE ln(x) END",
   # TPCH
 
   # https://github.com/duckdb/duckdb/discussions/8599
