@@ -1,7 +1,11 @@
 # Illustrative benchmarks: dplyr on data frames vs. duckplyr, on synthetic data.
 #
 # Run from the package root with `Rscript tools/51-illustrative-bench.R`.
-# Runs offline and writes only below `tempdir()`.
+# Linux only: the peak memory and the label are read from `/proc`.
+# Runs offline and writes data only below `tempdir()`.
+# Two exceptions: `reset_peak_rss()` writes to `/proc/self/clear_refs` of its own process,
+# and loading duckplyr creates the empty directory `~/.cache/R/duckplyr/telemetry` if it is missing.
+# The duckdb connections use `shared_home = FALSE`, so that `~/.duckdb` is not used.
 # Each measurement runs in a fresh R process, so that the peak resident set size is its own.
 # The dplyr processes never load duckplyr.
 # Prints a label for the machine and the versions, then one bullet per measurement.
@@ -38,6 +42,7 @@ measure <- function(expr, iterations, env = parent.frame()) {
   gc()
   peak_is_reset <- reset_peak_rss()
   start_rss <- peak_rss()
+  # `bench::mark()` runs one extra, profiled iteration for `mem_alloc`, which doubles as a warm-up.
   bm <- eval(
     bquote(bench::mark(
       .(expr),
@@ -59,7 +64,7 @@ measure <- function(expr, iterations, env = parent.frame()) {
 }
 
 # Workload `agg`: the shape of the pipeline in tidyverse/duckplyr#61 ------------------
-# `filter()`, `summarise(.by = )` with `sum(na.rm = TRUE)`, `mutate()` with a window sum.
+# `filter()`, `summarise(.by = )` with `sum(na.rm = TRUE)`, `mutate()`, as in the report there.
 
 agg_data <- function(n) {
   set.seed(20261228)
@@ -73,11 +78,11 @@ agg_pipeline <- function(x) {
   x |>
     filter(passenger_count > 1) |>
     summarise(
-      .by = year,
-      trips = n(),
-      passengers = sum(passenger_count, na.rm = TRUE)
+      all_trips = n(),
+      shared_trips = sum(passenger_count, na.rm = TRUE),
+      .by = year
     ) |>
-    mutate(pct = trips / sum(trips, na.rm = TRUE))
+    mutate(pct_shared = shared_trips / all_trips * 100)
 }
 
 # Workload `join`: join written before the filter, then a grouped aggregation ---------
@@ -142,7 +147,7 @@ join_pipeline_by_hand <- function(fact, dim) {
 
 parquet_write <- function(dir, n_files, rows_per_file = 5e6) {
   dir.create(dir, recursive = TRUE)
-  con <- DBI::dbConnect(duckdb::duckdb())
+  con <- DBI::dbConnect(duckdb::duckdb(shared_home = FALSE))
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
   for (i in seq_len(n_files)) {
     # Deterministic pseudo-random columns derived from the row number, no data in R.
@@ -188,9 +193,6 @@ run_child <- function(workload, engine, size, iterations, dir = NULL) {
   } else {
     Sys.setenv(DUCKPLYR_FALLBACK_INFO = TRUE)
     suppressMessages(pkgload::load_all(quiet = TRUE))
-    if (engine == "duckplyr_1gb") {
-      db_exec("SET memory_limit = '1GB'")
-    }
   }
 
   if (workload == "agg") {
@@ -227,7 +229,7 @@ run_child <- function(workload, engine, size, iterations, dir = NULL) {
     if (engine == "dplyr") {
       # Reads all files into a data frame first, which is what dplyr needs.
       # The reader is the duckdb package, without duckplyr.
-      con <- DBI::dbConnect(duckdb::duckdb())
+      con <- DBI::dbConnect(duckdb::duckdb(shared_home = FALSE))
       sql <- sprintf(
         "FROM read_parquet([%s])",
         paste0("'", files, "'", collapse = ", ")
@@ -310,7 +312,7 @@ print_label <- function() {
     error = function(e) NA
   )
   threads <- callr::r(function() {
-    con <- DBI::dbConnect(duckdb::duckdb())
+    con <- DBI::dbConnect(duckdb::duckdb(shared_home = FALSE))
     DBI::dbGetQuery(con, "SELECT current_setting('threads') AS threads")$threads
   })
   cat("- Label\n")
@@ -406,10 +408,6 @@ main <- function() {
     report(
       "duckplyr, `read_parquet_duckdb()` to `compute_parquet()`",
       child("parquet", "duckplyr", NA, 3, dir = dir)
-    )
-    report(
-      "duckplyr, the same with DuckDB's `memory_limit` set to 1 GB",
-      child("parquet", "duckplyr_1gb", NA, 3, dir = dir)
     )
   }
 }
