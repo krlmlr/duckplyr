@@ -23,6 +23,10 @@ compute.duckplyr_df <- function(
     }
   }
 
+  # The table is read back via the default connection,
+  # fail before creating it elsewhere
+  check_df_default_connection(x)
+
   # Our implementation
   duckplyr_error <- rel_try(NULL,
     {

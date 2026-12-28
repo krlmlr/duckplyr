@@ -24,6 +24,10 @@
 as_tbl <- function(.data) {
   check_installed("dbplyr")
 
+  # The view is read back via the default connection,
+  # fail before creating it elsewhere
+  check_df_default_connection(.data)
+
   rel <- duckdb_rel_from_df(.data)
 
   con <- get_default_duckdb_connection()

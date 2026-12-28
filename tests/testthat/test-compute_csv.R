@@ -55,3 +55,16 @@ test_that("compute_csv() with duckplyr_df", {
   expect_identical(collect(out), collect(df))
   expect_true(inherits(out, "duckplyr_df"))
 })
+
+test_that("compute_csv() with a foreign connection", {
+  con <- withr::local_db_connection(DBI::dbConnect(duckdb::duckdb()))
+  DBI::dbWriteTable(con, "mt", data.frame(a = 1:3))
+
+  path <- tempfile(fileext = ".csv")
+  withr::defer(unlink(path))
+
+  df <- read_sql_duckdb("FROM mt", con = con)
+  out <- compute_csv(df, path)
+
+  expect_identical(collect(out), tibble(a = c(1, 2, 3)))
+})

@@ -9,6 +9,9 @@
 #' Using data frames from the calling environment is not supported yet,
 #' see <https://github.com/duckdb/duckdb-r/issues/645> for details.
 #'
+#' A frame created with a `con` other than the default connection cannot be used with [compute()] or [as_tbl()],
+#' which read their result back via the default connection.
+#'
 #' @seealso [db_exec()]
 #'
 #' @inheritParams read_file_duckdb
