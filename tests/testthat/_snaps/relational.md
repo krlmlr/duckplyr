@@ -1,26 +1,11 @@
 # rel_try() with reason
 
     Code
-      rel_try(`Not affected` = FALSE, Affected = TRUE, { })
+      rel_try(NULL, `Not affected: {.code FALSE}` = FALSE, `Affected: {.code TRUE}` = TRUE,
+        { })
     Message
-      Requested fallback for relational:
-      i Affected
+      Cannot process duckplyr query with DuckDB, falling back to dplyr.
+      i Affected: `TRUE`
     Output
-      NULL
-
-# call with named argument
-
-    Code
-      rel_translate(quo(c(1, b = 2)))
-    Condition
-      Error in `do_translate()`:
-      ! Can't translate named argument `c(b = )`.
-
-# a %in% b
-
-    Code
-      rel_translate(quo(a %in% b), data.frame(a = 1:3, b = 2:4))
-    Condition
-      Error:
-      ! Can't access data in this context
+      [1] "Affected: {.code TRUE}"
 

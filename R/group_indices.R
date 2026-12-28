@@ -2,25 +2,27 @@
 #' @export
 group_indices.duckplyr_df <- function(.data, ...) {
   # Our implementation
-  rel_try(
+  duckplyr_error <- rel_try(NULL,
     # Always fall back to dplyr
-    "No relational implementation for group_indices()" = TRUE,
+    "No relational implementation for {.code group_indices()}" = TRUE,
     {
       return(out)
     }
   )
 
   # dplyr forward
+  check_prudence(.data, duckplyr_error)
+
   group_indices <- dplyr$group_indices.data.frame
   out <- group_indices(.data, ...)
   return(out)
 
   # dplyr implementation
   if (dots_n(...) > 0) {
-    lifecycle::deprecate_warn(
-      "1.0.0", "group_indices(... = )",
-      details = "Please `group_by()` first",
-      always = TRUE
+    lifecycle::deprecate_stop(
+      "1.0.0",
+      "group_indices(... = )",
+      details = "Please `group_by()` first"
     )
     .data <- group_by(.data, ...)
   }
@@ -30,7 +32,7 @@ group_indices.duckplyr_df <- function(.data, ...) {
 
 duckplyr_group_indices <- function(.data, ...) {
   try_fetch(
-    .data <- as_duckplyr_df(.data),
+    .data <- as_duckplyr_df_impl(.data),
     error = function(e) {
       testthat::skip(conditionMessage(e))
     }
