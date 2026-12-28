@@ -39,11 +39,21 @@ duckplyr_macros <- c(
   # FIXME: Need a better way?
   "suppressWarnings" = "(x) AS (x)",
   #
-  "___sum_na" = "(x) AS (CASE WHEN SUM(CASE WHEN x IS NULL THEN 1 ELSE 0 END) > 0 THEN NULL ELSE SUM(x) END)",
+  # R semantics for empty input (after removing missing values):
+  # sum() is 0, any() is FALSE, all() is TRUE.
+  # With na.rm = TRUE, R also removes NaN.
+  "___nan_to_null" = "(x) AS (CASE WHEN isnan(CAST(x AS DOUBLE)) THEN NULL ELSE x END)",
+  "___sum" = "(x) AS COALESCE(SUM(CASE WHEN isnan(CAST(x AS DOUBLE)) THEN NULL ELSE x END), 0)",
+  "___any" = "(x) AS COALESCE(bool_or(x), FALSE)",
+  "___all" = "(x) AS COALESCE(bool_and(x), TRUE)",
+  #
+  # With na.rm = FALSE, a missing value makes the result missing,
+  # except in any() and all() if another value decides the result.
+  "___sum_na" = "(x) AS (CASE WHEN SUM(CASE WHEN x IS NULL THEN 1 ELSE 0 END) > 0 THEN NULL ELSE COALESCE(SUM(x), 0) END)",
   "___min_na" = "(x) AS (CASE WHEN SUM(CASE WHEN x IS NULL THEN 1 ELSE 0 END) > 0 THEN NULL ELSE MIN(x) END)",
   "___max_na" = "(x) AS (CASE WHEN SUM(CASE WHEN x IS NULL THEN 1 ELSE 0 END) > 0 THEN NULL ELSE MAX(x) END)",
-  "___any_na" = "(x) AS (CASE WHEN SUM(CASE WHEN x IS NULL THEN 1 ELSE 0 END) > 0 THEN NULL ELSE bool_or(x) END)",
-  "___all_na" = "(x) AS (CASE WHEN SUM(CASE WHEN x IS NULL THEN 1 ELSE 0 END) > 0 THEN NULL ELSE bool_and(x) END)",
+  "___any_na" = "(x) AS (CASE WHEN bool_or(x) THEN TRUE WHEN SUM(CASE WHEN x IS NULL THEN 1 ELSE 0 END) > 0 THEN NULL ELSE FALSE END)",
+  "___all_na" = "(x) AS (CASE WHEN NOT bool_and(x) THEN FALSE WHEN SUM(CASE WHEN x IS NULL THEN 1 ELSE 0 END) > 0 THEN NULL ELSE TRUE END)",
   "___mean_na" = "(x) AS (CASE WHEN SUM(CASE WHEN x IS NULL THEN 1 ELSE 0 END) > 0 THEN NULL ELSE AVG(x) END)",
   "___sd_na" = "(x) AS (CASE WHEN SUM(CASE WHEN x IS NULL THEN 1 ELSE 0 END) > 0 THEN NULL ELSE STDDEV(x) END)",
   "___median_na" = "(x) AS (CASE WHEN SUM(CASE WHEN x IS NULL THEN 1 ELSE 0 END) > 0 THEN NULL ELSE percentile_cont(0.5) WITHIN GROUP (ORDER BY x) END)",
@@ -521,12 +531,12 @@ rel_translate_lang <- function(
     lead = rep("lead", 2),
     lag = rep("lag", 2),
 
-    # Aggregates (same DuckDB name; na.rm handling overrides aliased_name separately)
-    sum = rep("sum", 2),
+    # Aggregates (na.rm = FALSE overrides the non-window name separately)
+    sum = c("sum", "___sum"),
     min = rep("min", 2),
     max = rep("max", 2),
-    any = rep("any", 2),
-    all = rep("all", 2),
+    any = c("bool_or", "___any"),
+    all = c("bool_and", "___all"),
     mean = rep("mean", 2),
     sd = rep("stddev", 2),
     median = rep("median", 2),
@@ -562,6 +572,7 @@ rel_translate_lang <- function(
   offset_expr <- NULL
   default_expr <- NULL
   nth_n <- NULL
+  empty_value <- NULL
   if (name %in% c("lag", "lead", "first", "last", "nth")) {
     # call_match() already applied above; extract special arguments
     # x, n = 1L, default = NULL, order_by = NULL
@@ -640,6 +651,10 @@ rel_translate_lang <- function(
       na_rm <- FALSE
     }
 
+    # In R, the result for empty input is the function's identity element,
+    # DuckDB returns NULL.
+    empty_value <- switch(name, sum = 0L, any = FALSE, all = TRUE)
+
     if (window) {
       if (name == "n_distinct") {
         cli::cli_abort(
@@ -682,6 +697,15 @@ rel_translate_lang <- function(
 
   args <- map(as.list(expr[-1]), do_translate, in_window = in_window || window)
 
+  if (!is.null(empty_value) && !any(all.vars(expr[[2]]) %in% names(data))) {
+    # A constant is a vector of length one in R,
+    # DuckDB aggregates it once per row.
+    cli::cli_abort(
+      "{.fun {name}} can only be translated if the argument refers to a column",
+      call = call
+    )
+  }
+
   if (name == "grepl") {
     if (!inherits(args$pattern, "relational_relexpr_constant")) {
       cli::cli_abort(
@@ -692,6 +716,10 @@ rel_translate_lang <- function(
   }
 
   if (window) {
+    if (name == "sum") {
+      # sum(na.rm = TRUE) also removes NaN
+      args <- list(relexpr_function("___nan_to_null", args))
+    }
     fun <- relexpr_function(aliased_name, args)
     partitions <- map(partition, relexpr_reference)
     fun <- relexpr_window(
@@ -705,6 +733,11 @@ rel_translate_lang <- function(
     if (name == "row_number" || name == "n") {
       fun <- relexpr_function("r_base::as.integer", list(fun))
       meta_ext_register()
+    } else if (!is.null(empty_value)) {
+      fun <- relexpr_function(
+        "___coalesce",
+        list(fun, relexpr_constant(empty_value))
+      )
     }
   } else {
     # Special handling for nth() in aggregate context:
