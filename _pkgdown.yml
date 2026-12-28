@@ -72,6 +72,7 @@ reference:
 - subtitle: Grouping and summarising verbs
   contents:
   - count.duckplyr_df
+  - add_count.duckplyr_df
   - summarise.duckplyr_df
 
 - subtitle: Verbs that work with multiple tables

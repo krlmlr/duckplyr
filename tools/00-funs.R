@@ -747,6 +747,17 @@ non_force_only_tests <- head(
 )
 
 test_extra_arg_map <- list(
+  add_count = c(
+    "",
+    "a",
+    "b",
+    "g",
+    "g, a",
+    "b, g",
+    "g, sort = TRUE",
+    "g, name = \"a\"",
+    NULL
+  ),
   anti_join = "join_by(a)",
   arrange = c(
     "",
