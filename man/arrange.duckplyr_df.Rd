@@ -52,7 +52,7 @@ There is no DuckDB translation in \code{arrange.duckplyr_df()}
 \item with \code{.by_group = TRUE},
 \item providing a value for the \code{.locale} argument,
 \item providing a value for the \code{dplyr.legacy_locale} option,
-\item sorting by a list column.
+\item sorting by a list column or a data frame column.
 }
 
 These features fall back to \code{\link[dplyr:arrange]{dplyr::arrange()}}, see \code{vignette("fallback")} for details.

@@ -25,7 +25,8 @@ count.duckplyr_df <- function(x, ..., wt = NULL, sort = FALSE, name = NULL, .dro
     #' There is no DuckDB translation in `count.duckplyr_df()`
     #' - with complex expressions in `...`,
     #' - with `.drop = FALSE`,
-    #' - with `sort = TRUE`.
+    #' - with `sort = TRUE`,
+    #' - counting by a list column or a data frame column.
     #'
     #' These features fall back to [dplyr::count()], see `vignette("fallback")` for details.
     "{.code count()} requires columns in {.arg ...}" = !all(is_name),
@@ -44,6 +45,7 @@ count.duckplyr_df <- function(x, ..., wt = NULL, sort = FALSE, name = NULL, .dro
       n <- tally_n(x, wt)
 
       groups <- rel_translate_dots(by, x)
+      check_nested_col_refs(groups, x, "count by")
       aggregates <- list(rel_translate(n, x, alias = name))
 
       out_rel <- rel_aggregate(rel, groups, unname(aggregates))

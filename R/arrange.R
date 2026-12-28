@@ -13,7 +13,7 @@ arrange.duckplyr_df <- function(.data, ..., .by_group = FALSE, .locale = NULL) {
     #' - with `.by_group = TRUE`,
     #' - providing a value for the `.locale` argument,
     #' - providing a value for the `dplyr.legacy_locale` option,
-    #' - sorting by a list column.
+    #' - sorting by a list column or a data frame column.
     #'
     #' These features fall back to [dplyr::arrange()], see `vignette("fallback")` for details.
     "{.arg .by_group} = {.value TRUE} not supported" = !identical(.by_group, FALSE),
@@ -30,15 +30,8 @@ arrange.duckplyr_df <- function(.data, ..., .by_group = FALSE, .locale = NULL) {
       dots <- dots_ascending$dots
       ascending <- dots_ascending$ascending
 
-      for (dot in dots) {
-        if (is_list_col_ref(quo_get_expr(dot), .data)) {
-          cli::cli_abort(
-            "Can't sort by list column {.var {as_name(quo_get_expr(dot))}}."
-          )
-        }
-      }
-
       exprs <- rel_translate_dots(dots, .data)
+      check_nested_col_refs(exprs, .data, "sort by")
 
       if (oo_force()) {
         rel <- oo_prep(rel, force = TRUE)

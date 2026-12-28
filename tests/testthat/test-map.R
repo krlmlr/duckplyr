@@ -151,89 +151,349 @@ test_that("verbs carry a MAP column like dplyr on the collected data", {
         by_id(semi_join(df, other, by = "id")),
         by_id(semi_join(ref, other_ref, by = "id"))
       )
+      expect_equal(
+        by_id(right_join(df, other, by = "id")),
+        by_id(right_join(ref, other_ref, by = "id"))
+      )
+      expect_equal(
+        by_id(anti_join(df, other, by = "id")),
+        by_id(anti_join(ref, other_ref, by = "id"))
+      )
+      expect_equal(collect(count(df, g)), count(ref, g))
+      expect_equal(
+        collect(arrange(summarise(df, n = n(), .by = g), g)),
+        arrange(summarise(ref, n = n(), .by = g), g)
+      )
+      expect_equal(
+        collect(mutate(df, prev = lag(m))),
+        mutate(ref, prev = lag(m))
+      )
+      # Set operations on a stingy frame with a list column
+      # fail when the column types are compared
+      if (prudence != "stingy") {
+        expect_equal(collect(union_all(df, df)), union_all(ref, ref))
+      }
     }
   }
 })
 
-test_that("arrange() by a MAP or list column falls back to dplyr", {
+test_that("a MAP column as a key gives the same rows as dplyr", {
+  # The row order of these verbs is only guaranteed with this setting
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = TRUE)
+
+  sql <- paste0(
+    "SELECT * FROM (VALUES ",
+    "(1, 'x', MAP {'b': 1}), ",
+    "(2, 'y', NULL), ",
+    "(3, 'x', MAP([]::VARCHAR[], []::INTEGER[])), ",
+    "(4, 'y', MAP {'a': 2, 'c': NULL}), ",
+    "(5, 'x', MAP {'b': 1}), ",
+    "(6, 'y', NULL)",
+    ") t(id, g, m)"
+  )
+  path <- withr::local_tempfile(fileext = ".parquet")
+  db_exec(paste0("COPY (", sql, ") TO '", path, "'"))
+  ref <- collect(read_parquet_duckdb(path))
+
+  for (prudence in c("lavish", "thrifty", "stingy")) {
+    for (source in c("parquet", "sql")) {
+      df <- switch(
+        source,
+        parquet = read_parquet_duckdb(path, prudence = prudence),
+        sql = read_sql_duckdb(sql, prudence = prudence)
+      )
+
+      expect_equal(collect(distinct(df, m)), distinct(ref, m))
+      expect_equal(
+        collect(distinct(df, m, .keep_all = TRUE)),
+        distinct(ref, m, .keep_all = TRUE)
+      )
+      expect_equal(
+        collect(summarise(df, n = n(), .by = m)),
+        summarise(ref, n = n(), .by = m)
+      )
+      expect_equal(
+        collect(inner_join(
+          df,
+          distinct(select(df, m, g2 = g)),
+          by = "m",
+          relationship = "many-to-many"
+        )),
+        inner_join(
+          ref,
+          distinct(select(ref, m, g2 = g)),
+          by = "m",
+          relationship = "many-to-many"
+        )
+      )
+    }
+  }
+})
+
+test_that("arrange() by a list column falls back to dplyr", {
   withr::local_envvar(DUCKPLYR_FALLBACK_INFO = TRUE, DUCKPLYR_FORCE = FALSE)
 
   sql <- paste0(
     "SELECT * FROM (VALUES ",
-    "(1, MAP {'b': 1}), (2, NULL), (3, MAP([]::VARCHAR[], []::INTEGER[])), (4, MAP {'a': 2})",
-    ") t(id, m)"
+    "(1, MAP {'b': 1}, [2], 'b'::BLOB), ",
+    "(2, NULL, NULL, NULL), ",
+    "(3, MAP([]::VARCHAR[], []::INTEGER[]), []::INTEGER[], ''::BLOB), ",
+    "(4, MAP {'a': 2}, [1, NULL], 'a'::BLOB)",
+    ") t(id, m, l, b)"
   )
   path <- withr::local_tempfile(fileext = ".parquet")
   db_exec(paste0("COPY (", sql, ") TO '", path, "'"))
+  ref <- collect(read_parquet_duckdb(path))
 
   df <- read_parquet_duckdb(path, prudence = "lavish")
-  ref <- collect(df)
-
   expect_snapshot({
     out <- arrange(df, m)
   })
   expect_equal(collect(out), arrange(ref, m))
 
-  expect_snapshot({
-    out <- arrange(df, desc(m), id)
-  })
-  expect_equal(collect(out), arrange(ref, desc(m), id))
-
   # DuckDB would sort the empty map first
-  expect_equal(out$id, c(4, 3, 1, 2))
+  suppressMessages(
+    expect_equal(collect(arrange(df, desc(m), id))$id, c(4, 3, 1, 2))
+  )
 
   expect_snapshot(error = TRUE, {
     arrange(read_parquet_duckdb(path, prudence = "stingy"), m)
   })
 
+  for (source in c("parquet", "sql")) {
+    df <- switch(
+      source,
+      parquet = read_parquet_duckdb(path, prudence = "lavish"),
+      sql = read_sql_duckdb(sql, prudence = "lavish")
+    )
+
+    expect_message(out <- arrange(df, m), "sort by list column `m`")
+    expect_equal(collect(out), arrange(ref, m))
+    expect_message(out <- arrange(df, desc(m), id), "sort by list column `m`")
+    expect_equal(collect(out), arrange(ref, desc(m), id))
+    expect_message(
+      out <- arrange(df, desc(.data$m)),
+      "sort by list column `m`"
+    )
+    expect_equal(collect(out), arrange(ref, desc(.data$m)))
+    expect_message(out <- arrange(df, l), "sort by list column `l`")
+    expect_equal(collect(out), arrange(ref, l))
+    expect_message(out <- arrange(df, b), "sort by list column `b`")
+    expect_equal(collect(out), arrange(ref, b))
+
+    # Other forms do not translate at all
+    suppressMessages({
+      expect_equal(collect(arrange(df, .data$m)), arrange(ref, .data$m))
+      expect_equal(collect(arrange(df, (m))), arrange(ref, (m)))
+      expect_equal(
+        collect(arrange(df, .data[["m"]])),
+        arrange(ref, .data[["m"]])
+      )
+    })
+  }
+
   df_list <- duckdb_tibble(id = 1:3, l = list(2L, NULL, integer()))
-  expect_snapshot({
-    out <- arrange(df_list, l)
-  })
+  expect_message(out <- arrange(df_list, l), "sort by list column `l`")
   expect_equal(
     collect(out),
     arrange(tibble(id = 1:3, l = list(2L, NULL, integer())), l)
   )
 })
 
-test_that("is.na() on a MAP or list column falls back to dplyr", {
+test_that("count() by a list column falls back to dplyr", {
   withr::local_envvar(DUCKPLYR_FALLBACK_INFO = TRUE, DUCKPLYR_FORCE = FALSE)
 
   sql <- paste0(
     "SELECT * FROM (VALUES ",
-    "(1, MAP {'b': 1}), (2, NULL), (3, MAP([]::VARCHAR[], []::INTEGER[]))",
-    ") t(id, m)"
+    "(1, 'x', MAP {'b': 1}, [2], 'b'::BLOB), ",
+    "(2, 'y', NULL, NULL, NULL), ",
+    "(3, 'x', MAP([]::VARCHAR[], []::INTEGER[]), []::INTEGER[], ''::BLOB), ",
+    "(4, 'y', MAP {'a': 2}, [1, NULL], 'a'::BLOB), ",
+    "(5, 'x', MAP {'b': 1}, [2], 'b'::BLOB)",
+    ") t(id, g, m, l, b)"
   )
   path <- withr::local_tempfile(fileext = ".parquet")
   db_exec(paste0("COPY (", sql, ") TO '", path, "'"))
+  ref <- collect(read_parquet_duckdb(path))
 
   df <- read_parquet_duckdb(path, prudence = "lavish")
-  ref <- collect(df)
+  expect_snapshot({
+    out <- count(df, m)
+  })
+  expect_equal(collect(out), count(ref, m))
 
+  # DuckDB would put the empty map first
+  expect_equal(collect(out)$n, c(2L, 1L, 1L, 1L))
+
+  expect_snapshot(error = TRUE, {
+    count(read_parquet_duckdb(path, prudence = "stingy"), m)
+  })
+
+  for (source in c("parquet", "sql")) {
+    df <- switch(
+      source,
+      parquet = read_parquet_duckdb(path, prudence = "lavish"),
+      sql = read_sql_duckdb(sql, prudence = "lavish")
+    )
+
+    # The fallback emits further messages from the verbs it calls
+    suppressMessages({
+      expect_message(out <- count(df, m), "count by list column `m`")
+      expect_equal(collect(out), count(ref, m))
+      expect_message(out <- count(df, g, m), "count by list column `m`")
+      expect_equal(collect(out), count(ref, g, m))
+      expect_message(out <- count(df, l), "count by list column `l`")
+      expect_equal(collect(out), count(ref, l))
+      # A BLOB column is a list of raw vectors
+      expect_message(out <- count(df, b), "count by list column `b`")
+      expect_equal(collect(out), count(ref, b))
+    })
+  }
+})
+
+test_that("is.na() on a list column falls back to dplyr", {
+  withr::local_envvar(DUCKPLYR_FALLBACK_INFO = TRUE, DUCKPLYR_FORCE = FALSE)
+
+  sql <- paste0(
+    "SELECT * FROM (VALUES ",
+    "(1, MAP {'b': 1}, [2]), ",
+    "(2, NULL, NULL), ",
+    "(3, MAP([]::VARCHAR[], []::INTEGER[]), []::INTEGER[])",
+    ") t(id, m, l)"
+  )
+  path <- withr::local_tempfile(fileext = ".parquet")
+  db_exec(paste0("COPY (", sql, ") TO '", path, "'"))
+  ref <- collect(read_parquet_duckdb(path))
+
+  df <- read_parquet_duckdb(path, prudence = "lavish")
   expect_snapshot({
     out <- mutate(df, na = is.na(m))
   })
   expect_equal(collect(out), mutate(ref, na = is.na(m)))
 
   # DuckDB would treat the NULL map as missing
-  expect_equal(out$na, c(FALSE, FALSE, FALSE))
-
-  expect_snapshot({
-    out <- filter(df, !is.na(m))
-  })
-  expect_equal(collect(out), filter(ref, !is.na(m)))
+  expect_equal(collect(out)$na, c(FALSE, FALSE, FALSE))
 
   expect_snapshot(error = TRUE, {
     mutate(read_parquet_duckdb(path, prudence = "stingy"), na = is.na(m))
   })
-  expect_error(
-    filter(read_parquet_duckdb(path, prudence = "stingy"), is.na(m)),
-    "stingy"
-  )
+
+  # filter() on a stingy frame fails too.
+  # It reports "Materialization is disabled" as the cause for every failed translation,
+  # so only the error is checked, without the fallback message.
+  withr::with_envvar(c(DUCKPLYR_FALLBACK_INFO = FALSE), {
+    expect_error(
+      filter(read_parquet_duckdb(path, prudence = "stingy"), is.na(m)),
+      "stingy"
+    )
+  })
+
+  msg <- "translate `is.na\\(\\)` for list column"
+  for (source in c("parquet", "sql")) {
+    df <- switch(
+      source,
+      parquet = read_parquet_duckdb(path, prudence = "lavish"),
+      sql = read_sql_duckdb(sql, prudence = "lavish")
+    )
+
+    expect_message(out <- filter(df, is.na(m)), msg)
+    expect_equal(collect(out), filter(ref, is.na(m)))
+    expect_equal(nrow(out), 0)
+    expect_message(out <- filter(df, !is.na(m)), msg)
+    expect_equal(collect(out), filter(ref, !is.na(m)))
+    expect_message(out <- filter(df, is.na(.data$m)), msg)
+    expect_equal(collect(out), filter(ref, is.na(.data$m)))
+    expect_message(out <- filter(df, is.na((m))), msg)
+    expect_equal(collect(out), filter(ref, is.na((m))))
+    expect_message(out <- mutate(df, na = is.na((.data$m))), msg)
+    expect_equal(collect(out), mutate(ref, na = is.na((.data$m))))
+    expect_message(out <- filter(df, is.na(l)), msg)
+    expect_equal(collect(out), filter(ref, is.na(l)))
+
+    # This form does not translate at all
+    suppressMessages(
+      expect_equal(
+        collect(filter(df, is.na(.data[["m"]]))),
+        filter(ref, is.na(.data[["m"]]))
+      )
+    )
+  }
 
   df_list <- duckdb_tibble(id = 1:3, l = list(2L, NULL, NA_integer_))
+  expect_message(out <- mutate(df_list, na = is.na(l)), msg)
+  expect_equal(collect(out)$na, c(FALSE, FALSE, TRUE))
+})
+
+test_that("a STRUCT column as a key falls back to dplyr", {
+  withr::local_envvar(DUCKPLYR_FALLBACK_INFO = TRUE, DUCKPLYR_FORCE = FALSE)
+
+  # A NULL struct and a struct with only NULL fields
+  # are the same row of a data frame column in R
+  sql <- paste0(
+    "SELECT * FROM (VALUES ",
+    "(1, {'a': 2, 'b': 'u'}), ",
+    "(2, NULL), ",
+    "(3, {'a': NULL, 'b': NULL}), ",
+    "(4, {'a': 1, 'b': NULL}), ",
+    "(5, {'a': NULL, 'b': NULL}), ",
+    "(6, {'a': 1, 'b': 'a'}), ",
+    "(7, {'a': NULL, 'b': 'a'}), ",
+    "(8, NULL)",
+    ") t(id, s)"
+  )
+  path <- withr::local_tempfile(fileext = ".parquet")
+  db_exec(paste0("COPY (", sql, ") TO '", path, "'"))
+  ref <- collect(read_parquet_duckdb(path))
+
+  df <- read_parquet_duckdb(path, prudence = "lavish")
   expect_snapshot({
-    out <- mutate(df_list, na = is.na(l))
+    out <- arrange(df, s)
   })
-  expect_equal(out$na, c(FALSE, FALSE, TRUE))
+  expect_equal(collect(out), arrange(ref, s))
+
+  # DuckDB would sort the structs with only NULL fields before the NULL structs
+  expect_equal(collect(out)$id, c(6, 4, 1, 7, 2, 3, 5, 8))
+
+  expect_snapshot({
+    out <- count(df, s)
+  })
+  expect_equal(collect(out), count(ref, s))
+
+  # DuckDB would count the NULL structs on their own
+  expect_equal(collect(out)$n, c(1L, 1L, 1L, 1L, 4L))
+
+  expect_snapshot({
+    out <- distinct(df, s)
+  })
+  expect_equal(collect(out), distinct(ref, s))
+  expect_equal(nrow(out), 5)
+
+  expect_snapshot(error = TRUE, {
+    arrange(read_parquet_duckdb(path, prudence = "stingy"), s)
+  })
+
+  for (source in c("parquet", "sql")) {
+    df <- switch(
+      source,
+      parquet = read_parquet_duckdb(path, prudence = "lavish"),
+      sql = read_sql_duckdb(sql, prudence = "lavish")
+    )
+
+    msg <- "data frame column `s`"
+    # The fallback emits further messages from the verbs it calls
+    suppressMessages({
+      expect_message(out <- arrange(df, s), msg)
+      expect_equal(collect(out), arrange(ref, s))
+      expect_message(out <- arrange(df, desc(s)), msg)
+      expect_equal(collect(out), arrange(ref, desc(s)))
+      expect_message(out <- count(df, s), msg)
+      expect_equal(collect(out), count(ref, s))
+      expect_message(out <- distinct(df, s), msg)
+      expect_equal(collect(out), distinct(ref, s))
+      expect_message(out <- distinct(df, s, .keep_all = TRUE), msg)
+      expect_equal(collect(out), distinct(ref, s, .keep_all = TRUE))
+      expect_message(out <- distinct(select(df, s)), msg)
+      expect_equal(collect(out), distinct(select(ref, s)))
+    })
+  }
 })

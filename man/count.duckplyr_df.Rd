@@ -58,7 +58,8 @@ There is no DuckDB translation in \code{count.duckplyr_df()}
 \itemize{
 \item with complex expressions in \code{...},
 \item with \code{.drop = FALSE},
-\item with \code{sort = TRUE}.
+\item with \code{sort = TRUE},
+\item counting by a list column or a data frame column.
 }
 
 These features fall back to \code{\link[dplyr:count]{dplyr::count()}}, see \code{vignette("fallback")} for details.

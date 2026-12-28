@@ -249,21 +249,48 @@ infer_class_of_expr <- function(expr, data) {
   return(class(expr)[[1]])
 }
 
-# TRUE if `expr` is a reference to a list column in `data`,
-# including a `LIST` or `MAP` column read from DuckDB.
-# DuckDB compares and sorts these by value and treats a `NULL` element as missing,
-# R and dplyr do neither.
-# `.subset2()` and `typeof()` do not materialize a lazy column.
-is_list_col_ref <- function(expr, data) {
-  if (typeof(expr) != "symbol") {
-    return(FALSE)
-  }
-  name <- as.character(expr)
+# The kind of nested column that `name` refers to in `data`:
+# "list" for a list column, including a `LIST`, `MAP` or `BLOB` column read from DuckDB,
+# "data frame" for a data frame column, including a `STRUCT` column,
+# `NULL` for any other column.
+# `.subset2()`, `typeof()` and `is.data.frame()` do not materialize a lazy column.
+nested_col_kind <- function(name, data) {
   if (!(name %in% names(data))) {
-    return(FALSE)
+    return(NULL)
   }
   col <- .subset2(data, name)
-  typeof(col) == "list" && !is.data.frame(col)
+  if (typeof(col) != "list") {
+    return(NULL)
+  }
+  if (is.data.frame(col)) "data frame" else "list"
+}
+
+# Fails if a translated expression is a reference to a nested column
+# that DuckDB orders or groups differently from dplyr.
+# DuckDB sorts lists by content, where dplyr sorts them by first appearance.
+# A `NULL` struct and a struct with only `NULL` fields are distinct in DuckDB
+# and the same row of a data frame column in R.
+# `action` completes "Can't ... list column `x`".
+check_nested_col_refs <- function(
+  exprs,
+  data,
+  action,
+  kinds = c("list", "data frame"),
+  call = caller_env()
+) {
+  for (expr in exprs) {
+    if (!inherits(expr, "relational_relexpr_reference")) {
+      next
+    }
+    kind <- nested_col_kind(expr$name, data)
+    if (!is.null(kind) && kind %in% kinds) {
+      cli::cli_abort(
+        "Can't {action} {kind} column {.var {expr$name}}.",
+        call = call
+      )
+    }
+  }
+  invisible()
 }
 
 classes_are_comparable <- function(left, right) {
@@ -455,9 +482,15 @@ rel_translate_lang <- function(
       }
     },
     "is.na" = {
-      if (length(expr) >= 2 && is_list_col_ref(expr[[2]], data)) {
-        cli::cli_abort(
-          "Can't translate {.fun is.na} for list column {.var {as.character(expr[[2]])}}.",
+      # DuckDB's `IS NULL` is true for a `NULL` list,
+      # `is.na()` is false for a `NULL` element of a list column.
+      # Decided on the translated argument, to cover `.data$x` and `(x)`.
+      if (length(expr) >= 2) {
+        check_nested_col_refs(
+          list(do_translate(expr[[2]], in_window = in_window)),
+          data,
+          "translate `is.na()` for",
+          kinds = "list",
           call = call
         )
       }

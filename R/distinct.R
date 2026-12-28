@@ -16,6 +16,17 @@ distinct.duckplyr_df <- function(.data, ..., .keep_all = FALSE) {
 
       rel <- duckdb_rel_from_df(.data)
 
+      keys <- rel_translate_dots(dots, .data)
+      if (length(keys) == 0) {
+        keys <- map(names(.data), relexpr_reference)
+      }
+      check_nested_col_refs(
+        keys,
+        .data,
+        "find distinct rows by",
+        kinds = "data frame"
+      )
+
       oo <- .keep_all || oo_force()
 
       if (oo) {
