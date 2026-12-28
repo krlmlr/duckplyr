@@ -79,10 +79,10 @@ y
 try(length(y$a))
 length(collect(y)$a)
 
-# Convert a dbplyr connection to a duckplyr tibble:
 \dontshow{if (requireNamespace("dbplyr", quietly = TRUE)) withAutoprint(\{ # examplesIf}
-library(duckdb)
-con <- DBI::dbConnect(duckdb())
+# Convert a dbplyr table on a DuckDB connection to a duckplyr data frame.
+# The connection must stay open while the result is not materialized.
+con <- DBI::dbConnect(duckdb::duckdb())
 DBI::dbWriteTable(con, "data", data.frame(a = 1:3))
 tbl <- dplyr::tbl(con, "data")
 tbl
