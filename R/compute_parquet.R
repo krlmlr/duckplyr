@@ -27,8 +27,7 @@ compute_parquet <- function(x, path, ...) {
 
 #' @inheritParams compute.duckplyr_df
 #' @param options A list of additional options to pass to create the Parquet file,
-#'   see <https://duckdb.org/docs/sql/statements/copy.html#parquet-options>
-#'   for details.
+#'   see <https://duckdb.org/docs/sql/statements/copy.html#parquet-options> for details.
 #'
 #' @rdname compute_parquet
 #' @export
@@ -59,7 +58,10 @@ compute_parquet.duckplyr_df <- function(
   }
 
   # Filter out write-only options before reading
-  read_options <- options[setdiff(names(options), "partition_by")]
+  read_options <- options[intersect(
+    names(options),
+    get_duckdb_read_opts("read_parquet")
+  )]
   read_parquet_duckdb(path, prudence = prudence, options = read_options)
 }
 
