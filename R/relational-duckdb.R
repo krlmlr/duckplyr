@@ -296,7 +296,6 @@ rel_distinct.duckdb_relation <- function(rel, ...) {
 
 #' @export
 rel_set_intersect.duckdb_relation <- function(rel_a, rel_b, ...) {
-  check_rel_set_factor(rel_a, rel_b)
   out <- duckdb$rel_set_intersect(rel_a, rel_b)
 
   meta_rel_register(
@@ -312,7 +311,6 @@ rel_set_intersect.duckdb_relation <- function(rel_a, rel_b, ...) {
 
 #' @export
 rel_set_diff.duckdb_relation <- function(rel_a, rel_b, ...) {
-  check_rel_set_factor(rel_a, rel_b)
   out <- duckdb$rel_set_diff(rel_a, rel_b)
 
   meta_rel_register(
@@ -328,7 +326,6 @@ rel_set_diff.duckdb_relation <- function(rel_a, rel_b, ...) {
 
 #' @export
 rel_set_symdiff.duckdb_relation <- function(rel_a, rel_b, ...) {
-  check_rel_set_factor(rel_a, rel_b)
   out <- duckdb$rel_set_symdiff(rel_a, rel_b)
 
   meta_rel_register(
@@ -344,7 +341,6 @@ rel_set_symdiff.duckdb_relation <- function(rel_a, rel_b, ...) {
 
 #' @export
 rel_union_all.duckdb_relation <- function(rel_a, rel_b, ...) {
-  check_rel_set_factor(rel_a, rel_b)
   out <- duckdb$rel_union_all(rel_a, rel_b)
 
   meta_rel_register(

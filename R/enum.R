@@ -7,23 +7,53 @@
 # that is not known to give the same result in DuckDB.
 # The class is an attribute of the lazy column and is read without materializing the data.
 
-is_factor_ref <- function(expr, data) {
-  if (!is_symbol(expr)) {
-    return(FALSE)
+# The name of the column an expression refers to: `f`, `(f)` or `.data$f`
+ref_name <- function(expr) {
+  while (is_call(expr, "(", n = 1)) {
+    expr <- expr[[2]]
   }
-  name <- as.character(expr)
-  name %in% names(data) && is.factor(data[[name]])
+  if (
+    is_call(expr, "$", n = 2) &&
+      identical(expr[[2]], quote(.data)) &&
+      is_symbol(expr[[3]])
+  ) {
+    expr <- expr[[3]]
+  }
+  if (is_symbol(expr)) as.character(expr)
 }
 
-# A constant character vector that does not depend on the data
+# Only the columns that the expression names are looked at,
+# the cost does not depend on the width of the data.
+is_factor_ref <- function(expr, data) {
+  name <- ref_name(expr)
+  !is.null(name) && name %in% names(data) && is.factor(.subset2(data, name))
+}
+
+# A string or a missing value, as written in the code
+is_chr_literal <- function(expr) {
+  if (is.object(expr) || length(expr) != 1) {
+    return(FALSE)
+  }
+  is.character(expr) || (is.logical(expr) && is.na(expr))
+}
+
+# A constant character vector that does not depend on the data.
+# Nothing is evaluated here that the translation evaluates again:
+# only literals, `c()` of literals, and variables from the environment are accepted.
 is_chr_const <- function(expr, data, env, scalar) {
-  if (is_string(expr)) {
+  while (is_call(expr, "(", n = 1)) {
+    expr <- expr[[2]]
+  }
+  if (is_chr_literal(expr)) {
     return(TRUE)
   }
-  val <- tryCatch(
-    eval_tidy(expr, data = new_failing_mask(names(data)), env = env),
-    error = function(e) NULL
-  )
+  if (!scalar && is_call(expr, "c") && is.null(names(expr))) {
+    return(every(as.list(expr[-1]), is_chr_literal))
+  }
+  if (!is_symbol(expr) || as.character(expr) %in% names(data)) {
+    return(FALSE)
+  }
+  val <- env_get(env, as.character(expr), default = NULL, inherit = TRUE)
   is.character(val) && !is.object(val) && (!scalar || length(val) == 1)
 }
 
@@ -31,15 +61,15 @@ is_chr_const <- function(expr, data, env, scalar) {
 # A factor column is fine as the whole expression, in `is.na()`,
 # and compared for (in)equality with a constant string or with `%in%` a constant character vector.
 check_translate_factor <- function(expr, data, env, call = caller_env()) {
-  if (!some(data, is.factor)) {
-    return(invisible())
-  }
-
-  walk_expr <- function(expr) {
+  walk_expr <- function(expr, env) {
+    # Quosures can be nested, e.g., from `count(wt = )`
+    if (is_quosure(expr)) {
+      return(walk_expr(quo_get_expr(expr), quo_get_env(expr)))
+    }
     if (is_factor_ref(expr, data)) {
       cli::cli_abort(
         c(
-          "Can't translate this use of column {.var {as.character(expr)}} of class {.cls factor}.",
+          "Can't translate this use of column {.var {ref_name(expr)}} of class {.cls factor}.",
           i = "Factor columns can be compared with a string using {.code ==}, {.code !=} or {.code %in%}, tested with {.fun is.na}, sorted and grouped by."
         ),
         call = call
@@ -84,13 +114,13 @@ check_translate_factor <- function(expr, data, env, call = caller_env()) {
 
     for (arg in args) {
       if (!is_missing(arg)) {
-        walk_expr(arg)
+        walk_expr(arg, env)
       }
     }
   }
 
   if (!is_factor_ref(expr, data)) {
-    walk_expr(expr)
+    walk_expr(expr, env)
   }
 
   invisible()
@@ -112,8 +142,8 @@ check_translate_factor_constant <- function(x, call = caller_env()) {
 # Only factors with the same levels on both sides give the same result.
 check_join_factor <- function(x, y, x_by, y_by, call = caller_env()) {
   for (i in seq_along(x_by)) {
-    x_i <- x[[x_by[[i]]]]
-    y_i <- y[[y_by[[i]]]]
+    x_i <- .subset2(x, x_by[[i]])
+    y_i <- .subset2(y, y_by[[i]])
     x_fct <- is.factor(x_i)
     y_fct <- is.factor(y_i)
     if (!x_fct && !y_fct) {
@@ -133,21 +163,22 @@ check_join_factor <- function(x, y, x_by, y_by, call = caller_env()) {
 
 # Set operations: the same levels in the same order on both sides are fine,
 # everything else gives a different type or different levels than dplyr.
-check_rel_set_factor <- function(rel_a, rel_b, call = caller_env()) {
-  a <- duckdb$rel_to_altrep(rel_a)
-  b <- duckdb$rel_to_altrep(rel_b)
-
-  for (i in seq_len(min(length(a), length(b)))) {
-    a_fct <- is.factor(a[[i]])
-    b_fct <- is.factor(b[[i]])
-    if (!a_fct && !b_fct) {
+# Called before the relations are created,
+# so that it also covers the variants that are composed of joins.
+check_set_factor <- function(x, y, call = caller_env()) {
+  for (name in names(x)) {
+    x_i <- .subset2(x, name)
+    y_i <- .subset2(y, name)
+    x_fct <- is.factor(x_i)
+    y_fct <- is.factor(y_i)
+    if (!x_fct && !y_fct) {
       next
     }
-    if (a_fct && b_fct && identical(levels(a[[i]]), levels(b[[i]]))) {
+    if (x_fct && y_fct && identical(levels(x_i), levels(y_i))) {
       next
     }
     cli::cli_abort(
-      "Can't combine column {.var {names(a)[[i]]}} of class {.cls factor} with a column that does not have the same levels.",
+      "Can't combine column {.var {name}} of class {.cls factor} with a column that does not have the same levels.",
       call = call
     )
   }
@@ -157,7 +188,7 @@ check_rel_set_factor <- function(rel_a, rel_b, call = caller_env()) {
 # duckdb turns a missing level into the level `"NA"` when creating a relation from a data frame
 check_df_factor_levels <- function(df, call = caller_env()) {
   for (i in seq_along(df)) {
-    if (is.factor(df[[i]]) && anyNA(levels(df[[i]]))) {
+    if (is.factor(.subset2(df, i)) && anyNA(levels(.subset2(df, i)))) {
       cli::cli_abort(
         c(
           "Can't convert column {.var {names(df)[[i]]}} to relational.",

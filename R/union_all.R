@@ -25,6 +25,7 @@ union_all.duckplyr_df <- function(x, y, ...) {
     "Tables of different width" = length(x_names) != length(y_names),
     "Name mismatch" = !identical(x_names, y_names) && !all(y_names %in% x_names),
     {
+      check_set_factor(x, y)
       x_rel <- duckdb_rel_from_df(x)
       y_rel <- duckdb_rel_from_df(y)
       if (!identical(x_names, y_names)) {

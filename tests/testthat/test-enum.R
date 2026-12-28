@@ -18,6 +18,15 @@ test_that("filter() on ENUM columns agrees with dplyr without fallback", {
   expect_same_as_dplyr(data, function(.x) filter(.x, ord == "not a level"))
   expect_same_as_dplyr(data, function(.x) filter(.x, ord != "not a level"))
   expect_same_as_dplyr(data, function(.x) filter(.x, ord == NA_character_))
+  expect_same_as_dplyr(data, function(.x) filter(.x, ord == NA))
+  expect_same_as_dplyr(data, function(.x) filter(.x, is.na(ord == NA)))
+  expect_same_as_dplyr(data, function(.x) filter(.x, (ord) == "mid"))
+  expect_same_as_dplyr(data, function(.x) filter(.x, ((ord)) != ("mid")))
+  expect_same_as_dplyr(data, function(.x) filter(.x, .data$ord == "mid"))
+  expect_same_as_dplyr(data, function(.x) {
+    filter(.x, .data$ord %in% c("lo", NA))
+  })
+  expect_same_as_dplyr(data, function(.x) filter(.x, is.na(.data$ord)))
   expect_same_as_dplyr(data, function(.x) filter(.x, ord %in% c("mid", "hi")))
   expect_same_as_dplyr(data, function(.x) filter(.x, ord %in% c("mid", "zz")))
   expect_same_as_dplyr(data, function(.x) filter(.x, ord %in% c("mid", NA)))
@@ -78,7 +87,8 @@ test_that("expressions on ENUM columns that differ from factors fall back", {
     mutate(.x, i = if_else(x > 2, f2, NA))
   })
   expect_same_as_dplyr(data, function(.x) mutate(.x, i = lag(f2)))
-  expect_same_as_dplyr(data, function(.x) mutate(.x, i = .data$f2 == "b"))
+  expect_same_as_dplyr(data, function(.x) mutate(.x, i = .data[["f2"]] == "b"))
+  expect_same_as_dplyr(data, function(.x) filter(.x, f2 %in% toupper("b")))
   expect_same_as_dplyr(data, function(.x) summarise(.x, m = first(f2)))
   expect_same_as_dplyr(data, function(.x) summarise(.x, m = n_distinct(ord)))
 
@@ -148,6 +158,16 @@ test_that("joins on ENUM columns fall back", {
     arrange(semi_join(.x, same, by = join_by(ord, x == y)), x)
   })
 
+  # Without fallback, such a join fails today when the prototype of the key is computed.
+  # krlmlr/duckplyr#83 computes the prototype without the data, the join then runs in DuckDB:
+  # replace by expect_same_as_dplyr() when this starts to fail.
+  stingy_x <- enum_duckdb_tibble("stingy")
+  stingy_y <- select(filter(stingy_x, x %in% c(1, 3, 5, 30)), ord, f2, y = x)
+  expect_error(
+    inner_join(stingy_x, stingy_y, by = c("ord", "f2")),
+    "Materialization is disabled"
+  )
+
   # Other columns can be factors
   expect_same_as_dplyr(data, function(.x) {
     arrange(
@@ -169,24 +189,58 @@ test_that("joins on ENUM columns fall back", {
   })
 })
 
-test_that("set operations on ENUM columns with different levels fall back", {
-  data <- enum_duckdb_tibble("lavish")
+test_that("set operations on ENUM columns with different levels or types fall back", {
+  # tests/testthat/setup.R sets DUCKPLYR_OUTPUT_ORDER, which composes
+  # intersect(), setdiff() and symdiff() of joins: both variants are guarded
+  for (output_order in c("TRUE", "FALSE")) {
+    withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = output_order)
 
-  expect_same_as_dplyr(data, function(.x) {
-    union_all(select(.x, ord), select(.x, ord = f2))
-  })
-  expect_same_as_dplyr(data, function(.x) {
-    union_all(select(.x, ord), select(.x, ord = s))
-  })
-  expect_same_as_dplyr(data, function(.x) {
-    arrange(union(select(.x, ord), select(.x, ord = f2)), ord)
-  })
+    data <- enum_duckdb_tibble("lavish")
+    set_ops <- list(union_all, union, intersect, setdiff, symdiff)
+
+    for (set_op in set_ops) {
+      # Different levels
+      expect_same_as_dplyr(data, function(.x) {
+        arrange(set_op(select(.x, ord), select(.x, ord = f2)), ord)
+      })
+      # Factor and character, both ways
+      expect_same_as_dplyr(data, function(.x) {
+        arrange(set_op(select(.x, ord), select(.x, ord = s)), ord)
+      })
+      expect_same_as_dplyr(data, function(.x) {
+        arrange(set_op(select(.x, ord = s), select(.x, ord)), ord)
+      })
+      # Same levels
+      expect_same_as_dplyr(data, function(.x) {
+        arrange(set_op(select(.x, ord), select(filter(.x, x < 2), ord)), ord)
+      })
+    }
+
+    stingy <- enum_duckdb_tibble("stingy")
+    for (set_op in set_ops) {
+      expect_error(
+        set_op(select(stingy, ord), select(stingy, ord = f2)),
+        "of class <factor>"
+      )
+      expect_error(
+        set_op(select(stingy, ord = s), select(stingy, ord)),
+        "of class <factor>"
+      )
+    }
+  }
+})
+
+test_that("set operations on ENUM columns with the same levels do not fall back", {
+  # With DUCKPLYR_OUTPUT_ORDER, intersect(), setdiff() and symdiff() are composed of joins,
+  # which need krlmlr/duckplyr#83 to run on stingy frames
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "FALSE")
 
   stingy <- enum_duckdb_tibble("stingy")
-  expect_error(
-    union_all(select(stingy, ord), select(stingy, ord = f2)),
-    "of class <factor>"
-  )
+  for (set_op in list(union_all, union, intersect, setdiff, symdiff)) {
+    expect_same_as_dplyr(stingy, function(.x) {
+      arrange(set_op(select(.x, ord), select(filter(.x, x < 2), ord)), ord)
+    })
+  }
 })
 
 test_that("factor columns in R data frames are guarded like ENUM columns", {
@@ -203,6 +257,14 @@ test_that("factor columns in R data frames are guarded like ENUM columns", {
   expect_same_as_dplyr(stingy, function(.x) arrange(.x, f, x))
   expect_error(filter(stingy, f < "b"), "of class <factor>")
   expect_error(mutate(stingy, i = as.integer(f)), "of class <factor>")
+
+  # Nested quosures, no deprecation warning from walking them
+  expect_no_warning(
+    expect_same_as_dplyr(
+      as_duckdb_tibble(df, prudence = "lavish"),
+      function(.x) count(.x, f, wt = x)
+    )
+  )
 
   lavish <- as_duckdb_tibble(df, prudence = "lavish")
   suppressWarnings(
@@ -238,31 +300,4 @@ test_that("factors with a missing level are not converted to relational", {
   out <- filter(as_duckplyr_df_impl(df), x > 1)
   expect_identical(as_tibble(out), filter(df, x > 1))
   expect_identical(levels(out$f), c("a", "b", NA))
-})
-
-test_that("intersect(), setdiff() and symdiff() on ENUM columns with different levels fall back", {
-  # With DUCKPLYR_OUTPUT_ORDER, intersect() and setdiff() are composed of joins
-  # and return the type of `x` instead of the common type, for all types
-  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "FALSE")
-
-  data <- enum_duckdb_tibble("lavish")
-
-  expect_same_as_dplyr(data, function(.x) {
-    arrange(intersect(select(.x, ord), select(.x, ord = f2)), ord)
-  })
-  expect_same_as_dplyr(data, function(.x) {
-    arrange(setdiff(select(.x, ord), select(.x, ord = f2)), ord)
-  })
-  expect_same_as_dplyr(data, function(.x) {
-    arrange(symdiff(select(.x, ord), select(.x, ord = f2)), ord)
-  })
-
-  # Same levels: no fallback
-  stingy <- enum_duckdb_tibble("stingy")
-  expect_same_as_dplyr(stingy, function(.x) {
-    arrange(intersect(select(.x, f2), select(filter(.x, x > 20), f2)), f2)
-  })
-  expect_same_as_dplyr(stingy, function(.x) {
-    arrange(setdiff(select(.x, ord), select(filter(.x, x < 2), ord)), ord)
-  })
 })
