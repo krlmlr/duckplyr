@@ -1,37 +1,49 @@
 # can construct expressions
 
     Code
-      relexpr_reference("column")
+      show_relexpr(relexpr_reference("column"))
     Output
-      List of 3
-       $ name : chr "column"
-       $ rel  : NULL
-       $ alias: NULL
-       - attr(*, "class")= chr [1:2] "relational_relexpr_reference" "relational_relexpr"
+      <relational_relexpr_reference/relational_relexpr>
+        name: "column"
+        rel: NULL
+        alias: NULL
     Code
-      relexpr_constant(42)
+      show_relexpr(relexpr_constant(42))
     Output
-      List of 2
-       $ val  : num 42
-       $ alias: NULL
-       - attr(*, "class")= chr [1:2] "relational_relexpr_constant" "relational_relexpr"
+      <relational_relexpr_constant/relational_relexpr>
+        val: 42
+        alias: NULL
     Code
-      relexpr_function("+", list(relexpr_reference("column"), relexpr_constant(42,
-        alias = "fortytwo")))
+      show_relexpr(relexpr_function("+", list(relexpr_reference("column"),
+      relexpr_constant(42, alias = "fortytwo"))))
     Output
-      List of 4
-       $ name     : chr "+"
-       $ args     :List of 2
-        ..$ :List of 3
-        .. ..$ name : chr "column"
-        .. ..$ rel  : NULL
-        .. ..$ alias: NULL
-        .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_reference" "relational_relexpr"
-        ..$ :List of 2
-        .. ..$ val  : num 42
-        .. ..$ alias: chr "fortytwo"
-        .. ..- attr(*, "class")= chr [1:2] "relational_relexpr_constant" "relational_relexpr"
-       $ order_bys: NULL
-       $ alias    : NULL
-       - attr(*, "class")= chr [1:2] "relational_relexpr_function" "relational_relexpr"
+      <relational_relexpr_function/relational_relexpr>
+        name: "+"
+        args: list(2)
+          [[1]]: <relational_relexpr_reference/relational_relexpr>
+            name: "column"
+            rel: NULL
+            alias: NULL
+          [[2]]: <relational_relexpr_constant/relational_relexpr>
+            val: 42
+            alias: "fortytwo"
+        order_bys: NULL
+        alias: NULL
+
+# show_relexpr() shows values, classes, and names
+
+    Code
+      show_relexpr(relexpr_constant(as.Date("2024-01-01")))
+    Output
+      <relational_relexpr_constant/relational_relexpr>
+        val: <Date> 19723
+        alias: NULL
+    Code
+      show_relexpr(list(factor(c(x = "u", y = NA)), strings))
+    Output
+      list(2)
+        [[1]]: <factor> c(1L, NA)
+          @names: c("x", "y")
+          @levels: "u"
+        [[2]]: c("a\"b", NA, "<U+00E4>")
 
