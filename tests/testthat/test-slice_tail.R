@@ -15,8 +15,8 @@ test_that("slice_tail() returns the last rows in their original order", {
 
   for (n in c(0, 1, 2, 3, 6, 7, 8, 100)) {
     expect_identical(
-      collect(slice_tail(duck, n = !!n)),
-      dplyr::slice_tail(df, n = !!n)
+      collect(slice_tail(duck, n = n)),
+      dplyr::slice_tail(df, n = n)
     )
   }
 
@@ -61,8 +61,8 @@ test_that("slice_tail() works with duplicated rows", {
 
   for (n in 0:7) {
     expect_identical(
-      collect(slice_tail(duck, n = !!n)),
-      dplyr::slice_tail(df, n = !!n)
+      collect(slice_tail(duck, n = n)),
+      dplyr::slice_tail(df, n = n)
     )
   }
 })
@@ -88,8 +88,8 @@ test_that("slice_tail() works on a larger input after filter()", {
 
   for (n in c(0, 1, 17, 2500, 5000, 20000)) {
     expect_identical(
-      duck %>% filter(key == 1L) %>% slice_tail(n = !!n) %>% collect(),
-      df %>% dplyr::filter(key == 1L) %>% dplyr::slice_tail(n = !!n)
+      duck %>% filter(key == 1L) %>% slice_tail(n = n) %>% collect(),
+      df %>% dplyr::filter(key == 1L) %>% dplyr::slice_tail(n = n)
     )
   }
 })
@@ -109,12 +109,12 @@ test_that("slice_tail() works on a larger input after arrange()", {
   for (n in c(0, 1, 17, 2500, 5000, 20000)) {
     # With ties and missing values in the sort keys
     expect_identical(
-      duck %>% arrange(key, chr) %>% slice_tail(n = !!n) %>% collect(),
-      df %>% dplyr::arrange(key, chr) %>% dplyr::slice_tail(n = !!n)
+      duck %>% arrange(key, chr) %>% slice_tail(n = n) %>% collect(),
+      df %>% dplyr::arrange(key, chr) %>% dplyr::slice_tail(n = n)
     )
     expect_identical(
-      duck %>% arrange(desc(id)) %>% slice_tail(n = !!n) %>% collect(),
-      df %>% dplyr::arrange(desc(id)) %>% dplyr::slice_tail(n = !!n)
+      duck %>% arrange(desc(id)) %>% slice_tail(n = n) %>% collect(),
+      df %>% dplyr::arrange(desc(id)) %>% dplyr::slice_tail(n = n)
     )
   }
 })
@@ -282,33 +282,184 @@ test_that("slice_tail() falls back with arguments in ...", {
   expect_error(slice_tail(duckdb_tibble(!!!df), 2), "explicitly named")
 })
 
-test_that("slice_tail() raises the same error as dplyr if n can't be evaluated", {
-  df <- tibble(a = c(3L, NA, 1L, 1L, 2L), b = c("b", NA, "a", "a", "c"))
+test_that("slice_tail() gives the same result or error as dplyr for special expressions in n", {
+  df <- tibble(a = 1:5, b = c("x", "y", "x", "y", "x"))
 
-  expect_same_cnd <- function(duck_cnd, dplyr_cnd) {
-    expect_s3_class(duck_cnd, "rlang_error")
-    expect_identical(class(duck_cnd), class(dplyr_cnd))
-    expect_identical(duck_cnd$message, dplyr_cnd$message)
-    expect_identical(class(duck_cnd$parent), class(dplyr_cnd$parent))
-    expect_identical(duck_cnd$parent$message, dplyr_cnd$parent$message)
+  # The calls are wrapped in functions so that `n` reaches slice_tail() unevaluated
+  outcome <- function(f, data) {
+    out <- tryCatch(f(data), error = identity)
+    if (inherits(out, "error")) {
+      list(
+        class = class(out),
+        message = out$message,
+        parent_class = class(out$parent),
+        parent_message = out$parent$message,
+        parent_call = out$parent$call
+      )
+    } else {
+      collect(out)
+    }
   }
 
-  expect_same_cnd(
-    rlang::catch_cnd(slice_tail(duckdb_tibble(!!!df), n = stop("boom"))),
-    rlang::catch_cnd(dplyr::slice_tail(df, n = stop("boom")))
+  cases <- list(
+    stop = function(data) slice_tail(data, n = stop("boom")),
+    abort = function(data) {
+      slice_tail(data, n = rlang::abort("boom", class = "my_error"))
+    },
+    undefined = function(data) slice_tail(data, n = undefined_variable),
+    n = function(data) slice_tail(data, n = n()),
+    pronoun = function(data) slice_tail(data, n = .data$a),
+    bang = function(data) {
+      x <- 2
+      slice_tail(data, n = !!x)
+    },
+    bang_zero = function(data) slice_tail(data, n = !!0),
+    splice = function(data) slice_tail(data, n = !!!list(2)),
+    quo = function(data) slice_tail(data, n = quo(2)),
+    embrace = function(data) {
+      wrapper <- function(data, size) slice_tail(data, n = {{ size }})
+      wrapper(data, 2)
+    },
+    column_name = function(data) slice_tail(data, n = a),
+    non_idempotent = function(data) {
+      i <- 0
+      slice_tail(data, n = {
+        i <- i + 1
+        if (i == 1) -1 else 2
+      })
+    }
   )
-  expect_same_cnd(
-    rlang::catch_cnd(slice_tail(duckdb_tibble(!!!df), n = n())),
-    rlang::catch_cnd(dplyr::slice_tail(df, n = n()))
+
+  for (name in names(cases)) {
+    expect_identical(
+      outcome(cases[[!!name]], duckdb_tibble(!!!df)),
+      outcome(cases[[!!name]], df)
+    )
+  }
+
+  # Not all of them are errors
+  expect_identical(
+    outcome(cases$embrace, duckdb_tibble(!!!df)),
+    tibble(a = 4:5, b = c("y", "x"))
   )
-  expect_same_cnd(
-    rlang::catch_cnd(slice_tail(duckdb_tibble(!!!df), n = undefined_variable)),
-    rlang::catch_cnd(dplyr::slice_tail(df, n = undefined_variable))
+  expect_identical(
+    outcome(cases$bang, df)$message,
+    "`n` must be a round number, not `TRUE`."
   )
+  expect_identical(outcome(cases$stop, df)$parent_message, "boom")
+  expect_identical(outcome(cases$abort, df)$parent_class[[1]], "my_error")
 
   expect_error(
     slice_tail(duckdb_tibble(!!!df, .prudence = "stingy"), n = stop("boom")),
     "whole number"
+  )
+})
+
+test_that("slice_tail() evaluates n as often as dplyr", {
+  df <- tibble(a = 1:5, b = c("x", "y", "x", "y", "x"))
+
+  # Counts evaluations, messages and warnings of `n`
+  observe <- function(f, data) {
+    evaluations <- 0L
+    messages <- character()
+    warnings <- character()
+    value <- function(x) {
+      evaluations <<- evaluations + 1L
+      message("evaluated")
+      warning("careful")
+      x
+    }
+    out <- withCallingHandlers(
+      tryCatch(f(data, value), error = function(e) {
+        list(class(e), e$message, e$parent$message)
+      }),
+      message = function(cnd) {
+        messages <<- c(messages, conditionMessage(cnd))
+        invokeRestart("muffleMessage")
+      },
+      warning = function(cnd) {
+        warnings <<- c(warnings, conditionMessage(cnd))
+        invokeRestart("muffleWarning")
+      }
+    )
+    if (is.data.frame(out)) {
+      out <- collect(out)
+    }
+    list(
+      out = out,
+      evaluations = evaluations,
+      messages = messages,
+      warnings = warnings
+    )
+  }
+
+  cases <- list(
+    translated = function(data, value) slice_tail(data, n = value(2)),
+    zero = function(data, value) slice_tail(data, n = value(0)),
+    negative = function(data, value) slice_tail(data, n = value(-1)),
+    fractional = function(data, value) slice_tail(data, n = value(2.5)),
+    string = function(data, value) slice_tail(data, n = value("a")),
+    infinite = function(data, value) slice_tail(data, n = value(Inf)),
+    missing = function(data, value) slice_tail(data, n = value(NA)),
+    by = function(data, value) slice_tail(data, n = value(1), by = b),
+    prop = function(data, value) slice_tail(data, n = value(1), prop = 0.5),
+    dots = function(data, value) slice_tail(data, n = value(2), foo = 1),
+    failing = function(data, value) slice_tail(data, n = value(stop("boom"))),
+    failing_late = function(data, value) {
+      slice_tail(data, n = {
+        value(1)
+        stop("boom")
+      })
+    }
+  )
+
+  for (name in names(cases)) {
+    expect_identical(
+      observe(cases[[!!name]], duckdb_tibble(!!!df)),
+      observe(cases[[!!name]], df)
+    )
+  }
+
+  expect_identical(
+    observe(cases$translated, duckdb_tibble(!!!df))$evaluations,
+    1L
+  )
+  expect_identical(
+    observe(cases$negative, duckdb_tibble(!!!df))$evaluations,
+    1L
+  )
+  expect_identical(
+    observe(cases$failing_late, duckdb_tibble(!!!df))$warnings,
+    "careful"
+  )
+  expect_identical(observe(cases$prop, duckdb_tibble(!!!df))$evaluations, 0L)
+
+  # With a fallback due to the helper column
+  df_helper <- tibble(`___row_number` = 1:3)
+  expect_identical(
+    observe(cases$translated, duckdb_tibble(!!!df_helper)),
+    observe(cases$translated, df_helper)
+  )
+})
+
+test_that("slice_tail() lets conditions other than errors in n pass through", {
+  duck <- duckdb_tibble(a = 1:5, .prudence = "stingy")
+
+  expect_identical(
+    tryCatch(
+      slice_tail(duck, n = rlang::interrupt()),
+      interrupt = function(cnd) "interrupt",
+      error = function(cnd) "error"
+    ),
+    "interrupt"
+  )
+  expect_identical(
+    tryCatch(
+      slice_tail(duck, n = rlang::signal("custom", class = "my_condition")),
+      my_condition = function(cnd) "my_condition",
+      error = function(cnd) "error"
+    ),
+    "my_condition"
   )
 })
 
@@ -336,32 +487,32 @@ test_that("slice_tail() agrees with dplyr without enforced output order where th
 
   for (n in c(0, 1, 17, 2500, 20000)) {
     expect_identical(
-      duck %>% slice_tail(n = !!n) %>% collect(),
-      df %>% dplyr::slice_tail(n = !!n)
+      duck %>% slice_tail(n = n) %>% collect(),
+      df %>% dplyr::slice_tail(n = n)
     )
     expect_identical(
-      duck %>% filter(key == 1L) %>% slice_tail(n = !!n) %>% collect(),
-      df %>% dplyr::filter(key == 1L) %>% dplyr::slice_tail(n = !!n)
+      duck %>% filter(key == 1L) %>% slice_tail(n = n) %>% collect(),
+      df %>% dplyr::filter(key == 1L) %>% dplyr::slice_tail(n = n)
     )
     expect_identical(
       duck %>%
         mutate(twice = id * 2L) %>%
         select(twice, chr) %>%
-        slice_tail(n = !!n) %>%
+        slice_tail(n = n) %>%
         collect(),
       df %>%
         dplyr::mutate(twice = id * 2L) %>%
         dplyr::select(twice, chr) %>%
-        dplyr::slice_tail(n = !!n)
+        dplyr::slice_tail(n = n)
     )
     # No ties
     expect_identical(
-      duck %>% arrange(desc(id)) %>% slice_tail(n = !!n) %>% collect(),
-      df %>% dplyr::arrange(desc(id)) %>% dplyr::slice_tail(n = !!n)
+      duck %>% arrange(desc(id)) %>% slice_tail(n = n) %>% collect(),
+      df %>% dplyr::arrange(desc(id)) %>% dplyr::slice_tail(n = n)
     )
     expect_identical(
-      duck %>% arrange(key, chr, id) %>% slice_tail(n = !!n) %>% collect(),
-      df %>% dplyr::arrange(key, chr, id) %>% dplyr::slice_tail(n = !!n)
+      duck %>% arrange(key, chr, id) %>% slice_tail(n = n) %>% collect(),
+      df %>% dplyr::arrange(key, chr, id) %>% dplyr::slice_tail(n = n)
     )
   }
 })
@@ -390,7 +541,7 @@ test_that("slice_tail() returns rows of the input without enforced output order 
     expect_tail_of(
       duck %>%
         left_join(duck_lookup, by = "key") %>%
-        slice_tail(n = !!n) %>%
+        slice_tail(n = n) %>%
         collect(),
       df %>% dplyr::left_join(lookup, by = "key"),
       n
@@ -398,7 +549,7 @@ test_that("slice_tail() returns rows of the input without enforced output order 
     expect_tail_of(
       duck %>%
         inner_join(duck_lookup, by = "key") %>%
-        slice_tail(n = !!n) %>%
+        slice_tail(n = n) %>%
         collect(),
       df %>% dplyr::inner_join(lookup, by = "key"),
       n
@@ -409,7 +560,7 @@ test_that("slice_tail() returns rows of the input without enforced output order 
     expect_tail_of(
       duck %>%
         summarise(n = n(), .by = key) %>%
-        slice_tail(n = !!n) %>%
+        slice_tail(n = n) %>%
         collect(),
       df %>% dplyr::summarise(n = dplyr::n(), .by = key),
       n
@@ -443,18 +594,18 @@ test_that("slice_tail() agrees with dplyr with enforced output order after verbs
     expect_identical(
       duck %>%
         left_join(duck_lookup, by = "key") %>%
-        slice_tail(n = !!n) %>%
+        slice_tail(n = n) %>%
         collect(),
-      df %>% dplyr::left_join(lookup, by = "key") %>% dplyr::slice_tail(n = !!n)
+      df %>% dplyr::left_join(lookup, by = "key") %>% dplyr::slice_tail(n = n)
     )
     expect_identical(
       duck %>%
         inner_join(duck_lookup, by = "key") %>%
-        slice_tail(n = !!n) %>%
+        slice_tail(n = n) %>%
         collect(),
       df %>%
         dplyr::inner_join(lookup, by = "key") %>%
-        dplyr::slice_tail(n = !!n)
+        dplyr::slice_tail(n = n)
     )
   }
 
@@ -462,11 +613,11 @@ test_that("slice_tail() agrees with dplyr with enforced output order after verbs
     expect_identical(
       duck %>%
         summarise(n = n(), .by = key) %>%
-        slice_tail(n = !!n) %>%
+        slice_tail(n = n) %>%
         collect(),
       df %>%
         dplyr::summarise(n = dplyr::n(), .by = key) %>%
-        dplyr::slice_tail(n = !!n)
+        dplyr::slice_tail(n = n)
     )
   }
 })
