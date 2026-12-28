@@ -1,4 +1,72 @@
-#' @return A string or a condition object.
+#' Try the DuckDB implementation of a verb, prepare the dplyr fallback
+#'
+#' @description
+#' Every `duckplyr_df` method that can fall back to dplyr wraps its DuckDB code in `rel_try()`.
+#' `rel_try()` runs that code unless one of the conditions for an early drop-out applies.
+#' If a condition applies or the code fails, `rel_try()` counts, records, and optionally announces the fallback, and returns the reason.
+#' It does not run dplyr itself, the calling method does that next.
+#'
+#' It must be called directly from the method, because it derives the verb name from the calling function.
+#'
+#' @details
+#' A call in a verb looks like this, shortened from `filter.duckplyr_df()`:
+#'
+#' ```r
+#' duckplyr_error <- rel_try(
+#'   list(name = "filter", x = .data, args = try_list(dots = dots, by = by, preserve = .preserve)),
+#'   "Can't use relational without filter conditions." = (length(dots) == 0),
+#'   {
+#'     rel <- duckdb_rel_from_df(.data)
+#'     # ... build the relation ...
+#'     out <- duckplyr_reconstruct(out_rel, .data)
+#'     return(out)
+#'   }
+#' )
+#'
+#' # dplyr fallback: reached only if the block above didn't return
+#' check_prudence(.data, duckplyr_error) # fails for data that must not be materialized
+#' filter <- dplyr$filter.data.frame
+#' out <- filter(.data, ..., .by = {{ .by }}, .preserve = .preserve)
+#' ```
+#'
+#' @section Environment variables:
+#' Each variable takes effect only if set to `"TRUE"`.
+#'
+#' - `DUCKPLYR_FALLBACK_FORCE`: always fall back.
+#'   Neither the conditions nor the block are evaluated, and nothing is recorded or announced.
+#'   Takes precedence over `DUCKPLYR_FORCE`.
+#' - `DUCKPLYR_FORCE`: never fall back.
+#'   A condition that applies raises an error, after the reason has been recorded and announced.
+#'   The block runs without error handling, so its errors reach the user unchanged.
+#' - `DUCKPLYR_FALLBACK_INFO`: print a message for each fallback,
+#'   with the reason or with the error from the block as parent.
+#'   With `DUCKPLYR_FORCE`, only the message for a condition is printed.
+#'
+#' @section Telemetry:
+#' `tel_collect()` records the reason and an anonymized version of `call` in a local file,
+#' unless logging is disabled, see `?fallback`.
+#' This function does not upload anything.
+#'
+#' Two variables are used in tests, both act before the variables above:
+#' `DUCKPLYR_TELEMETRY_PREP_TEST` evaluates `call`,
+#' `DUCKPLYR_TELEMETRY_TEST` raises an error that contains the JSON representation of `call`.
+#'
+#' @param call A description of the verb call for telemetry:
+#'   a list with elements `name`, `x`, `y` for two-table verbs, and `args`,
+#'   the latter usually built with `try_list()`, which turns errors into strings.
+#'   `NULL` for verbs without a DuckDB implementation.
+#'   Evaluated only when needed.
+#' @param rel A `{}` block with the DuckDB implementation.
+#'   It is evaluated in the calling method, and must end with `return()`,
+#'   which returns from that method.
+#'   A block that completes without `return()` or an error is an internal error.
+#' @param ... Conditions for an early drop-out, each named with the reason as a \pkg{cli} message.
+#'   All conditions are evaluated before the first one that is `TRUE` wins,
+#'   so a condition cannot rely on an earlier one being `FALSE`.
+#'   A reason of `"-"` is not recorded.
+#' @return Only returns if the method must fall back:
+#'   the name of the condition that applies (a string),
+#'   `"Fallback enforced"`, or the error raised by the block (a condition object).
 #' @noRd
 rel_try <- function(call, rel, ...) {
   call_name <- as.character(sys.call(-1)[[1]])
