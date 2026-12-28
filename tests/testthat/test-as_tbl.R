@@ -366,3 +366,23 @@ test_that("dropping the view of as_tbl() is silent if the connection is gone", {
     )))
   )
 })
+
+test_that("as_tbl() with a foreign connection fails before creating a view", {
+  skip_if_not_installed("dbplyr")
+
+  con <- withr::local_db_connection(DBI::dbConnect(duckdb::duckdb()))
+  DBI::dbWriteTable(con, "mt", data.frame(a = 1:3))
+
+  df <- read_sql_duckdb("FROM mt", con = con)
+
+  expect_snapshot(error = TRUE, {
+    as_tbl(df)
+  })
+  expect_identical(
+    DBI::dbGetQuery(
+      con,
+      "SELECT view_name FROM duckdb_views() WHERE NOT internal"
+    )$view_name,
+    character()
+  )
+})

@@ -29,6 +29,10 @@
 as_tbl <- function(.data) {
   check_installed("dbplyr")
 
+  # The view is read back via the default connection,
+  # fail before creating it elsewhere
+  check_df_default_connection(.data)
+
   # A good moment to drop views whose drop was refused earlier:
   # we are about to use the connection anyway.
   as_tbl_drop_pending()
