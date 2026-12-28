@@ -168,7 +168,7 @@ As of duckplyr 1.1.0, most DuckDB functions can be used directly, see `vignette(
 Using the `fallback_sitrep()` and `fallback_config()` functions you can examine and change settings related to fallbacks.
 
 - You can choose to make fallbacks verbose with `fallback_config(info = TRUE)`.
-  Each fallback then prints a notice that starts with
+  A fallback then prints a notice that starts with
   "Cannot process duckplyr query with DuckDB, falling back to dplyr."
   or "Error processing duckplyr query with DuckDB, falling back to dplyr.",
   followed by the reason.

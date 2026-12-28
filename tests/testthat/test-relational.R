@@ -41,8 +41,14 @@ test_that("rel_try() with error ends the fallback notice with a newline", {
   })
 
   expect_s3_class(out, "error")
+
+  # Other notes on standard error may come before the notice
+  start <- match(
+    "Error processing duckplyr query with DuckDB, falling back to dplyr.",
+    lines
+  )
   expect_equal(
-    lines,
+    lines[start + 0:3],
     c(
       "Error processing duckplyr query with DuckDB, falling back to dplyr.",
       "Caused by error:",
