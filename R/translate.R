@@ -402,7 +402,7 @@ rel_translate_lang <- function(
         has_na <- FALSE
       }
 
-      exprs <- map(c(expr[[2]],values), do_translate)
+      exprs <- map(c(expr[[2]], values), do_translate)
       op_expr <- relexpr_operator("IN", exprs)
       return(op_expr)
     },

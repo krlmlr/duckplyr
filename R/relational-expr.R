@@ -98,7 +98,10 @@ relexpr_function <- function(name, args, alias = NULL, order_bys = NULL) {
 relexpr_operator <- function(op, exprs) {
   stopifnot(is_string(op))
   stopifnot(is.list(exprs))
-  new_relexpr(list(op = op, exprs = exprs), class = "relational_relexpr_operator")
+  new_relexpr(
+    list(op = op, exprs = exprs),
+    class = "relational_relexpr_operator"
+  )
 }
 
 #' relexpr_comparison
