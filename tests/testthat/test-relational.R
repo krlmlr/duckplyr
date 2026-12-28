@@ -3,10 +3,10 @@ test_that("rel_try() with reason", {
 
   expect_snapshot({
     rel_try(
-      "Not affected" = FALSE,
-      "Affected" = TRUE,
-      {
-      }
+      NULL,
+      "Not affected: {.code FALSE}" = FALSE,
+      "Affected: {.code TRUE}" = TRUE,
+      {}
     )
   })
 })

@@ -6,14 +6,16 @@
 \alias{duckplyr-package}
 \title{duckplyr: A 'DuckDB'-Backed Version of 'dplyr'}
 \description{
-A drop-in replacement for 'dplyr', powered by 'DuckDB' for performance. Also defines a set of generics that provide a low-level implementer's interface for the high-level user interface of 'dplyr'.
+\if{html}{\figure{logo.png}{options: style='float: right' alt='logo' width='120'}}
+
+A drop-in replacement for 'dplyr', powered by 'DuckDB' for performance. Offers convenient utilities for working with in-memory and larger-than-memory data while retaining full 'dplyr' compatibility.
 }
 \seealso{
 Useful links:
 \itemize{
-  \item \url{https://duckdblabs.github.io/duckplyr/}
-  \item \url{https://github.com/duckdblabs/duckplyr}
-  \item Report bugs at \url{https://github.com/duckdblabs/duckplyr/issues}
+  \item \url{https://duckplyr.tidyverse.org}
+  \item \url{https://github.com/tidyverse/duckplyr}
+  \item Report bugs at \url{https://github.com/tidyverse/duckplyr/issues}
 }
 
 }
@@ -22,12 +24,13 @@ Useful links:
 
 Authors:
 \itemize{
+  \item Kirill Müller \email{kirill@cynkra.com} (\href{https://orcid.org/0000-0002-1416-3412}{ORCID})
   \item Hannes Mühleisen (\href{https://orcid.org/0000-0001-8552-0029}{ORCID})
 }
 
 Other contributors:
 \itemize{
-  \item Posit Software, PBC [copyright holder, funder]
+  \item Posit Software, PBC (ROR: 03wc8by49, \verb{https://ror.org/03wc8by49}) [copyright holder, funder]
 }
 
 }
