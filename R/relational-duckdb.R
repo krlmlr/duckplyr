@@ -508,7 +508,13 @@ to_duckdb_expr_meta <- function(x) {
       out
     },
     relational_relexpr_constant = {
-      out <- expr(duckdb$expr_constant(!!x$val))
+      if (is.atomic(x$val)) {
+        val <- x$val
+      } else {
+        val <- parse(text = constructive::construct(x$val))[[1]]
+      }
+
+      out <- expr(duckdb$expr_constant(!!val))
 
       if (!is.null(x$alias)) {
         out <- expr({
