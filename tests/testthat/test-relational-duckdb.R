@@ -67,14 +67,15 @@ test_that("duckdb_rel_from_df() error call", {
   })
 })
 
-test_that("duckdb_rel_from_df() names all refused columns and their classes", {
-  skip_if(Sys.getenv("DUCKPLYR_CHECK_ROUNDTRIP") == "TRUE")
-
+test_that("duckdb_rel_from_df() names all refused columns and why", {
   df <- tibble(
     a = 1:2,
     b = ordered(c("x", "y")),
     c = c(u = 1, v = 2),
-    `d{e}` = vctrs::new_vctr(1:2)
+    `d{e}` = vctrs::new_vctr(1:2),
+    f = as.POSIXct(1:2, tz = "Europe/Zurich"),
+    g = as.POSIXlt(as.POSIXct(1:2, tz = "UTC")),
+    h = matrix(1:4, 2)
   )
 
   expect_snapshot(error = TRUE, {
@@ -90,18 +91,155 @@ test_that("duckdb_rel_from_df() abbreviates a long list of refused columns", {
   })
 })
 
-test_that("duckdb_rel_from_df() keeps the error for a refused data frame", {
+test_that("duckdb_rel_from_df() signals a classed error with fields", {
+  df <- tibble(a = 1:2, b = ordered(c("x", "y")), c = c(u = 1, v = 2))
+
+  cnd <- expect_error(
+    as_duckdb_tibble(df),
+    class = "duckplyr_error_rel_from_df"
+  )
+
+  expect_identical(cnd$cols, c("b", "c"))
+  expect_identical(cnd$classes, list(b = c("ordered", "factor"), c = NULL))
+  expect_identical(cnd$reasons, c("an ordered factor", "a named vector"))
+  expect_identical(
+    conditionMessage(cnd$duckdb_error),
+    "Can't convert column `b` to relational."
+  )
+})
+
+test_that("duckdb_rel_from_df() reports the caller in a join", {
+  withr::local_envvar(DUCKPLYR_FORCE = "TRUE")
+
+  x <- data.frame(a = 1:2)
+  y <- data.frame(a = 1:2, o = ordered(1:2))
+
+  cnd <- expect_error(
+    duckplyr_left_join(x, y, by = "a"),
+    class = "duckplyr_error_rel_from_df"
+  )
+  expect_false(identical(as_label(cnd$call[[1]]), "rel_join_impl"))
+})
+
+test_that("duckdb_rel_from_df() passes on errors that are not about a column", {
   expect_snapshot(error = TRUE, {
     as_duckdb_tibble(data.frame())
   })
+
+  # A complex column fails inside duckdb, with an error of its own.
+  # tryCatch(), because duckdb signals two errors for it.
+  cnd <- tryCatch(
+    as_duckdb_tibble(data.frame(x = 1:2, y = 1:2 + 2i)),
+    error = identity
+  )
+  expect_s3_class(cnd, "error")
+  expect_false(inherits(cnd, "duckplyr_error_rel_from_df"))
 })
 
-test_that("duckdb_rel_from_df() returns for a column refused late", {
-  # A complex column is refused inside duckdb, after the checks of the classes.
-  # Trying the columns before duckdb has unwound from that error hangs.
-  df <- data.frame(x = 1:2, y = 1:2 + 2i)
+test_that("duckdb_rel_from_df() passes on the error of a closed connection", {
+  drv <- duckdb::duckdb()
+  con <- DBI::dbConnect(drv)
+  DBI::dbDisconnect(con)
+  withr::defer(duckdb::duckdb_shutdown(drv))
 
-  expect_error(as_duckdb_tibble(df), "`y` <complex>", fixed = TRUE)
+  local_mocked_bindings(get_default_duckdb_connection = function() con)
+
+  # The column would be refused, but that is not what failed
+  cnd <- expect_error(duckdb_rel_from_df(data.frame(a = 1:2, o = ordered(1:2))))
+  expect_false(inherits(cnd, "duckplyr_error_rel_from_df"))
+  expect_match(conditionMessage(cnd), "Invalid connection", fixed = TRUE)
+})
+
+test_that("rel_from_df_refusal() agrees with duckdb", {
+  con <- get_default_duckdb_connection()
+  tzone <- con@convert_opts$timezone_out
+
+  cols <- list(
+    lgl = TRUE,
+    int = 1L,
+    dbl = 1,
+    chr = "a",
+    lst = list(1),
+    fct = factor("a"),
+    ord = ordered("a"),
+    date = as.Date("2024-03-08"),
+    difftime = as.difftime(1, units = "secs"),
+    hms = hms::hms(1),
+    posixct_utc = as.POSIXct(1, tz = "UTC"),
+    posixct_local = as.POSIXct(1),
+    posixct_other = as.POSIXct(1, tz = "Europe/Zurich"),
+    posixlt = as.POSIXlt(as.POSIXct(1, tz = "UTC")),
+    df = data.frame(u = 1),
+    tbl = tibble(u = 1),
+    asis = I(1),
+    classed = structure(1, class = "foo"),
+    classed_two = structure(1, class = c("foo", "difftime")),
+    vctr = vctrs::new_vctr(1),
+    list_of = vctrs::list_of(1),
+    version = numeric_version("1"),
+    named = c(u = 1),
+    named_fct = set_names(factor("a"), "u"),
+    matrix = matrix(1),
+    array = array(1, c(1, 1, 1)),
+    attr = structure(1, label = "u")
+  )
+
+  refused_by_duckdb <- map_lgl(cols, function(col) {
+    df <- vctrs::new_data_frame(list(x = col), n = 1L)
+    tryCatch(
+      {
+        duckdb$rel_from_df(con, df)
+        FALSE
+      },
+      error = function(cnd) {
+        grepl("^Can't convert .* to relational[.]", conditionMessage(cnd))
+      }
+    )
+  })
+  refused <- !map_lgl(cols, function(col) {
+    is.null(rel_from_df_refusal(col, tzone))
+  })
+
+  expect_identical(refused, refused_by_duckdb)
+  # Guards the test itself: both outcomes occur
+  expect_true(any(refused))
+  expect_false(all(refused))
+})
+
+test_that("the fallback log has duckdb's error for a refused column", {
+  dir <- withr::local_tempdir()
+  withr::local_envvar(c(
+    "DUCKPLYR_FALLBACK_COLLECT" = "1",
+    "DUCKPLYR_FALLBACK_AUTOUPLOAD" = "0",
+    "DUCKPLYR_FALLBACK_LOG_DIR" = dir
+  ))
+  withr::local_options(cli.width = 40)
+
+  names <- c(
+    "plain",
+    "a long name with spaces that is wrapped at the width of the console, the_secret",
+    "back`tick the_secret",
+    "new\nline the_secret",
+    "tab\tthe_secret",
+    "brace{the_secret}"
+  )
+
+  for (name in names) {
+    df <- vctrs::new_data_frame(
+      set_names(list(1:2, ordered(c("x", "y"))), c("id", name))
+    )
+    duckplyr_filter(df, id > 1)
+  }
+
+  log <- unlist(map(list.files(dir, full.names = TRUE), readLines))
+  messages <- map_chr(log, function(line) jsonlite::fromJSON(line)$message)
+
+  expect_length(log, length(names))
+  expect_false(any(grepl("the_secret", log, fixed = TRUE)))
+  expect_identical(
+    unname(messages),
+    rep("Can't convert column `...2` to relational.", length(names))
+  )
 })
 
 test_that("the remedy named for ordered factors works", {

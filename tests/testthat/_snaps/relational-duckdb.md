@@ -5,9 +5,7 @@
     Condition
       Error:
       ! Can't convert this column to relational:
-      x `a` <vctrs_vctr>
-      Caused by error in `duckdb_rel_from_df()`:
-      ! Can't convert column `a` to relational.
+      x `a` <vctrs_vctr>, of an unsupported class
 
 # duckdb_rel_from_df() error call
 
@@ -16,24 +14,23 @@
     Condition
       Error in `as_duckdb_tibble()`:
       ! Can't convert this column to relational:
-      x `a` <ordered/factor>
-      i Ordered factors are not supported: `factor(x, ordered = FALSE)` keeps the levels and their order.
-      Caused by error in `duckdb_rel_from_df()`:
-      ! Can't convert column `a` to relational.
+      x `a` <ordered/factor>, an ordered factor
+      i `factor(x, ordered = FALSE)` keeps the levels and their order.
 
-# duckdb_rel_from_df() names all refused columns and their classes
+# duckdb_rel_from_df() names all refused columns and why
 
     Code
       as_duckdb_tibble(df)
     Condition
       Error in `as_duckdb_tibble()`:
       ! Can't convert these columns to relational:
-      x `b` <ordered/factor>
-      x `c` <numeric>
-      x `d{e}` <vctrs_vctr>
-      i Ordered factors are not supported: `factor(x, ordered = FALSE)` keeps the levels and their order.
-      Caused by error in `duckdb_rel_from_df()`:
-      ! Can't convert column `b` to relational.
+      x `b` <ordered/factor>, an ordered factor
+      x `c`, a named vector
+      x `d{e}` <vctrs_vctr>, of an unsupported class
+      x `f` <POSIXct/POSIXt>, not in the time zone "UTC"
+      x `g` <POSIXlt/POSIXt>, a named vector
+      ... and 1 more
+      i `factor(x, ordered = FALSE)` keeps the levels and their order.
 
 # duckdb_rel_from_df() abbreviates a long list of refused columns
 
@@ -42,17 +39,15 @@
     Condition
       Error in `as_duckdb_tibble()`:
       ! Can't convert these columns to relational:
-      x `a` <ordered/factor>
-      x `b` <ordered/factor>
-      x `c` <ordered/factor>
-      x `d` <ordered/factor>
-      x `e` <ordered/factor>
-      x ... and 2 more
-      i Ordered factors are not supported: `factor(x, ordered = FALSE)` keeps the levels and their order.
-      Caused by error in `duckdb_rel_from_df()`:
-      ! Can't convert column `a` to relational.
+      x `a` <ordered/factor>, an ordered factor
+      x `b` <ordered/factor>, an ordered factor
+      x `c` <ordered/factor>, an ordered factor
+      x `d` <ordered/factor>, an ordered factor
+      x `e` <ordered/factor>, an ordered factor
+      ... and 2 more
+      i `factor(x, ordered = FALSE)` keeps the levels and their order.
 
-# duckdb_rel_from_df() keeps the error for a refused data frame
+# duckdb_rel_from_df() passes on errors that are not about a column
 
     Code
       as_duckdb_tibble(data.frame())

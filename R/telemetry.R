@@ -193,6 +193,13 @@ get_name_map <- function(x) {
 }
 
 cnd_to_json <- function(cnd, name_map) {
+  # Log duckdb's own error for a refused column:
+  # it is short, stable, and names one column in backticks, which is replaced below.
+  # Our message lists all refused columns and is not written for the log.
+  if (inherits(cnd, "duckplyr_error_rel_from_df")) {
+    cnd <- cnd$duckdb_error
+  }
+
   if (is_condition(cnd)) {
     # If conditionMessage() is called at the call site,
     # the error message changes

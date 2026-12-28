@@ -79,15 +79,15 @@ duckdb_rel_from_df <- function(df, call = caller_env()) {
 
   # FIXME: For some reason, it seems crucial to assign the result to a variable before returning it
   experimental <- (Sys.getenv("DUCKPLYR_EXPERIMENTAL") == "TRUE")
-  # An exiting handler: duckdb must have unwound before it is called again,
-  # a calling handler that does so hangs
-  out <- tryCatch(
+  out <- try_fetch(
     duckdb$rel_from_df(con, df, experimental = experimental),
-    error = identity
+    error = function(cnd) {
+      # Returns if the error is not about a column, the error is then passed on.
+      # Never call duckdb from here, it has not unwound yet and may hang.
+      abort_rel_from_df(cnd, con, df, call)
+      zap()
+    }
   )
-  if (inherits(out, "error")) {
-    abort_rel_from_df(out, con, df, experimental, call)
-  }
 
   check_df_for_rel(out, df, call)
   meta_rel_register_df(out, df)
@@ -98,57 +98,134 @@ duckdb_rel_from_df <- function(df, call = caller_env()) {
   # duckdb$rel_from_df(get_default_duckdb_connection(), df)
 }
 
-# Called when duckdb refuses a data frame.
-# Its error names one column and neither that column's class nor a remedy.
-# Each column is tried on its own,
-# to avoid a second copy of the rules duckdb applies.
-abort_rel_from_df <- function(cnd, con, df, experimental, call) {
+# Called when duckdb fails to take a data frame.
+# If it refused a column, its error names the first such column
+# and neither the class nor a remedy.
+# This raises an error that lists all refused columns instead,
+# and keeps duckdb's error in a field, which the fallback log uses.
+# A verb that falls back to dplyr comes here and discards the error,
+# and R formats the message of every error that is signalled:
+# everything here, cnd_header() and cnd_body() must stay cheap.
+# For the same reason duckdb's error is not the parent,
+# formatting a parent costs as much as the conversion itself.
+abort_rel_from_df <- function(cnd, con, df, call) {
+  # Only a refused column, see check_column_validity() in duckdb.
+  # Matches the wording of duckdb's errors.
+  # If duckdb rewords them, duckdb's error is passed on as it is.
+  # Guarded by the tests on duckdb_rel_from_df() in test-relational-duckdb.R.
+  # The field, not conditionMessage(), which formats.
+  message <- cnd$message
+  is_refusal <- is_string(message) &&
+    grepl("^Can't convert .* to relational[.]", message)
+  if (!is_refusal) {
+    return()
+  }
+
   cols <- unclass(df)
-  n <- nrow(df)
-
-  bad <- map_lgl(cols, function(col) {
-    one <- vctrs::new_data_frame(list(x = col), n = n)
-    tryCatch(
-      {
-        duckdb$rel_from_df(con, one, experimental = experimental)
-        FALSE
-      },
-      error = function(e) TRUE
-    )
-  })
-
-  if (!any(bad)) {
-    # The data frame as a whole is refused, the original error says why
-    cnd_signal(cnd)
+  tzone <- con@convert_opts$timezone_out
+  reasons <- map(cols, rel_from_df_refusal, tzone = tzone)
+  refused <- !map_lgl(reasons, is.null)
+  if (!any(refused)) {
+    return()
   }
 
-  bad_cols <- cols[bad]
-  bullets <- map2_chr(names(bad_cols), bad_cols, function(name, col) {
-    text <- cli::format_inline("{.var {name}} {.cls {class(col)}}")
-    # Braces in a column name must survive the second pass in cli_abort()
-    gsub("}", "}}", gsub("{", "{{", text, fixed = TRUE), fixed = TRUE)
-  })
-  bullets <- set_names(bullets, "x")
-  if (length(bullets) > 5) {
-    bullets <- c(bullets[1:5], x = "... and {sum(bad) - 5} more")
+  # Not abort(): it takes a second backtrace.
+  # The backtrace of duckdb's error starts in duckdb and contains ours.
+  cnd_signal(error_cnd(
+    class = "duckplyr_error_rel_from_df",
+    cols = names(cols)[refused],
+    classes = map(cols[refused], attr, "class", exact = TRUE),
+    reasons = unlist(reasons[refused], use.names = FALSE),
+    duckdb_error = cnd,
+    call = call,
+    trace = cnd$trace
+  ))
+}
+
+# Why duckdb refuses a column in strict mode, or NULL if it takes it.
+# A copy of the rules in check_column_validity() in duckdb, src/relational.cpp,
+# needed to name all refused columns without asking duckdb again column by column.
+# The test "rel_from_df_refusal() agrees with duckdb" compares it with duckdb.
+rel_from_df_refusal <- function(col, tzone) {
+  class <- attr(col, "class", exact = TRUE)
+
+  if (!is.null(attr(col, "names", exact = TRUE)) && !is.data.frame(col)) {
+    return("a named vector")
+  }
+  if (isS4(col)) {
+    return("an S4 object")
+  }
+  if (!is.null(attr(col, "dim", exact = TRUE))) {
+    return("a matrix or an array")
+  }
+  if (is.null(class)) {
+    # Other types fail later in duckdb, with another error
+    return(NULL)
+  }
+  if (identical(class, c("POSIXct", "POSIXt"))) {
+    col_tzone <- attr(col, "tzone", exact = TRUE) %||% ""
+    if (identical(col_tzone, tzone)) {
+      return(NULL)
+    }
+    return(paste0("not in the time zone \"", tzone, "\""))
   }
 
-  is_ordered <- map_lgl(bad_cols, is.ordered)
-  hint <- if (any(is_ordered)) {
-    c(
-      i = "Ordered factors are not supported: {.code factor(x, ordered = FALSE)} keeps the levels and their order."
-    )
-  }
-
-  cli::cli_abort(
-    c(
-      "Can't convert {cli::qty(sum(bad))}{?this/these} column{?s} to relational:",
-      bullets,
-      hint
-    ),
-    parent = cnd,
-    call = call
+  accepted <- list(
+    "Date",
+    "difftime",
+    "factor",
+    "data.frame",
+    c("hms", "difftime")
   )
+  for (ok in accepted) {
+    if (identical(class, ok)) {
+      return(NULL)
+    }
+  }
+
+  if (identical(class, c("ordered", "factor"))) {
+    return("an ordered factor")
+  }
+  "of an unsupported class"
+}
+
+#' @export
+cnd_header.duckplyr_error_rel_from_df <- function(cnd, ...) {
+  if (length(cnd$cols) == 1) {
+    "Can't convert this column to relational:"
+  } else {
+    "Can't convert these columns to relational:"
+  }
+}
+
+#' @export
+cnd_body.duckplyr_error_rel_from_df <- function(cnd, ...) {
+  # No cli markup: column and class names are arbitrary text
+  classes <- map_chr(cnd$classes, function(class) {
+    if (is.null(class)) "" else paste0(" <", paste(class, collapse = "/"), ">")
+  })
+  bullets <- paste0("`", cnd$cols, "`", classes, ", ", cnd$reasons)
+
+  # Not format_error_bullets(), which costs a fifth of a verb that falls back
+  bullets <- paste0(cli::symbol$cross, " ", bullets)
+
+  max <- 5
+  if (length(bullets) > max) {
+    more <- paste0("... and ", length(bullets) - max, " more")
+    bullets <- c(bullets[seq_len(max)], more)
+  }
+
+  if ("an ordered factor" %in% cnd$reasons) {
+    bullets <- c(
+      bullets,
+      paste0(
+        cli::symbol$info,
+        " `factor(x, ordered = FALSE)` keeps the levels and their order."
+      )
+    )
+  }
+
+  bullets
 }
 
 # Functions that write to the database and read the result back

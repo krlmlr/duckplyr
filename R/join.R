@@ -27,9 +27,9 @@ rel_join_impl <- function(
 
   x_by <- by$x
   y_by <- by$y
-  x_rel <- duckdb_rel_from_df(x)
+  x_rel <- duckdb_rel_from_df(x, call = error_call)
   x_rel <- rel_set_alias(x_rel, "lhs")
-  y_rel <- duckdb_rel_from_df(y)
+  y_rel <- duckdb_rel_from_df(y, call = error_call)
   y_rel <- rel_set_alias(y_rel, "rhs")
 
   # FIXME: Split join_cols, https://github.com/tidyverse/dplyr/issues/7050
