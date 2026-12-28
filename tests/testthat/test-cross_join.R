@@ -1,4 +1,6 @@
 test_that("cross_join() matches dplyr for several column types", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
+
   x <- tibble(
     i = c(1L, NA, 3L),
     d = c(1.5, NA, -Inf),
@@ -22,6 +24,8 @@ test_that("cross_join() matches dplyr for several column types", {
 })
 
 test_that("cross_join() keeps the order of both inputs", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
+
   x <- tibble(a = sample(1000), b = rep(c("u", "v"), 500))
   y <- tibble(c = sample(50), d = c(NA, 2:50) + 0.5)
 
@@ -34,6 +38,8 @@ test_that("cross_join() keeps the order of both inputs", {
 })
 
 test_that("cross_join() keeps ties and duplicated rows", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
+
   x <- tibble(a = c(1L, 1L, 2L, 1L), b = c("u", "u", "v", "u"))
   y <- tibble(c = c(TRUE, TRUE, NA, TRUE))
 
@@ -82,6 +88,8 @@ test_that("cross_join() with zero rows in both inputs", {
 })
 
 test_that("cross_join() applies the default suffix to colliding names", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
+
   x <- tibble(a = 1:3, b = c("u", NA, "w"), c = c(1.5, 2.5, NA))
   y <- tibble(c = c(TRUE, NA), a = c("p", "q"), e = 4:5)
 
@@ -95,6 +103,8 @@ test_that("cross_join() applies the default suffix to colliding names", {
 })
 
 test_that("cross_join() applies a custom suffix to colliding names", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
+
   x <- tibble(a = 1:3, b = c("u", NA, "w"))
   y <- tibble(a = c(TRUE, NA), b = c("p", "q"))
 
@@ -123,6 +133,8 @@ test_that("cross_join() applies a custom suffix to colliding names", {
 })
 
 test_that("cross_join() resolves a suffixed name that is already taken", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
+
   x <- tibble(a = 1:2, a.y = c("u", "v"), a.x = c(TRUE, NA))
   y <- tibble(a = c(1.5, NA, 3.5), a.y = 4:6)
 
@@ -135,6 +147,8 @@ test_that("cross_join() resolves a suffixed name that is already taken", {
 })
 
 test_that("cross_join() of a table with itself", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
+
   x <- tibble(a = c(2L, NA, 1L), b = c("u", "u", NA))
   df <- duckdb_tibble(!!!x, .prudence = "stingy")
 
@@ -144,6 +158,8 @@ test_that("cross_join() of a table with itself", {
 })
 
 test_that("cross_join() accepts a plain data frame as y", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
+
   x <- tibble(a = 1:3)
   y <- data.frame(b = c("u", NA))
 
@@ -154,6 +170,8 @@ test_that("cross_join() accepts a plain data frame as y", {
 })
 
 test_that("cross_join() stays lazy on a stingy frame", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
+
   x <- duckdb_tibble(a = 1:3, .prudence = "stingy")
   y <- duckdb_tibble(b = c("u", NA), .prudence = "stingy")
 
@@ -228,6 +246,8 @@ test_that("cross_join() falls back for columns DuckDB can't represent", {
 })
 
 test_that("cross_join() copies y with copy = TRUE", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "TRUE")
+
   x <- tibble(a = 1:3)
   y <- tibble(b = c("u", NA))
 
@@ -261,4 +281,22 @@ test_that("cross_join() with grouped y behaves as dplyr", {
 
   out <- cross_join(duckdb_tibble(!!!x), y)
   expect_identical(collect(out), dplyr::cross_join(x, y))
+})
+
+test_that("cross_join() returns the same rows without order preservation", {
+  withr::local_envvar(DUCKPLYR_OUTPUT_ORDER = "FALSE")
+
+  x <- tibble(a = c(3L, 1L, NA, 2L), b = c("u", "v", "w", NA))
+  y <- tibble(c = c(2.5, NA, 1.5), d = c(TRUE, FALSE, NA))
+
+  out <- cross_join(
+    duckdb_tibble(!!!x, .prudence = "stingy"),
+    duckdb_tibble(!!!y, .prudence = "stingy")
+  )
+
+  # The order of the rows is not defined here, only their set
+  expect_identical(
+    dplyr::arrange(collect(out), a, b, c, d),
+    dplyr::arrange(dplyr::cross_join(x, y), a, b, c, d)
+  )
 })
