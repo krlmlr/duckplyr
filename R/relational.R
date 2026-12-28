@@ -4,7 +4,9 @@
 #' Every `duckplyr_df` method that can fall back to dplyr wraps its DuckDB code in `rel_try()`.
 #' `rel_try()` runs that code unless one of the conditions for an early drop-out applies.
 #' If a condition applies or the code fails, `rel_try()` counts, records, and optionally announces the fallback, and returns the reason.
-#' It does not run dplyr itself, the calling method does that next.
+#' It does not run the fallback itself, the calling method does that next, usually with dplyr's data frame method.
+#' The exceptions are `compute()`, which raises an error, `explain()`, which only writes a line,
+#' and `head()`, which calls `NextMethod()`.
 #'
 #' It must be called directly from the method, because it derives the verb name from the calling function.
 #'
@@ -36,7 +38,9 @@
 #'   Neither the conditions nor the block are evaluated, and nothing is recorded or announced.
 #'   Takes precedence over `DUCKPLYR_FORCE`.
 #' - `DUCKPLYR_FORCE`: never fall back.
-#'   A condition that applies raises an error, after the reason has been recorded and announced.
+#'   A condition that applies raises an error.
+#'   Before that, the reason is recorded if logging is enabled,
+#'   and also printed if `DUCKPLYR_FALLBACK_INFO` is set.
 #'   The block runs without error handling, so its errors reach the user unchanged.
 #' - `DUCKPLYR_FALLBACK_INFO`: print a message for each fallback,
 #'   with the reason or with the error from the block as parent.
@@ -47,14 +51,17 @@
 #' unless logging is disabled, see `?fallback`.
 #' This function does not upload anything.
 #'
-#' Two variables are used in tests, both act before the variables above:
+#' Two variables are meant for testing, both act before the variables above:
 #' `DUCKPLYR_TELEMETRY_PREP_TEST` evaluates `call`,
 #' `DUCKPLYR_TELEMETRY_TEST` raises an error that contains the JSON representation of `call`.
+#' Currently the tests set only the latter.
 #'
 #' @param call A description of the verb call for telemetry:
 #'   a list with elements `name`, `x`, `y` for two-table verbs, and `args`,
 #'   the latter usually built with `try_list()`, which turns errors into strings.
-#'   `NULL` for verbs without a DuckDB implementation.
+#'   With `NULL`, only the reason is recorded:
+#'   this is used by verbs without a DuckDB implementation, and by `compute()` and `slice_head()`.
+#'   `pull()` passes its data as `.data` instead of `x`, so the data is not described in the record.
 #'   Evaluated only when needed.
 #' @param rel A `{}` block with the DuckDB implementation.
 #'   It is evaluated in the calling method, and must end with `return()`,
