@@ -371,7 +371,7 @@ Due to the design of duckplyr,
 if a dplyr verb is not supported or uses a function that is not supported,
 the data will be read into memory before being processed further.
 By default, if the data pipeline starts with an ingestion function,
-the data will only be read into memory if it is small, by default up to 1 million cells (values in the table).
+the data will only be read into memory if it is small, up to 1 million cells (values in the table).
 See `vignette("prudence")` for the exact limits, which are lower for a frame read directly from a remote file.
 Otherwise, the step fails:
 
@@ -454,18 +454,18 @@ An intermediate result that is expensive to compute can be stored with `compute.
 in a temporary DuckDB table, or with `compute_parquet()` or `compute_csv()` in a file.
 The data stays out of R memory, and the steps before it are not repeated when the result is used again.
 With a `name`, the temporary table is also available to SQL queries run with `read_sql_duckdb()`.
-The name must not be in use yet, so the example drops a table left over from an earlier run:
+The name must not be in use yet; the `DROP TABLE` statement only makes the example rerunnable in the same session:
 
 ```{r}
-db_exec("DROP TABLE IF EXISTS delays")
+db_exec("DROP TABLE IF EXISTS large_vignette_delays")
 
-delays_table <-
-  delays |>
-  compute(name = "delays")
+delays |>
+  compute(name = "large_vignette_delays") |>
+  invisible()
 
 read_sql_duckdb(
   "SELECT carrier, quantile_cont(dep_delay, 0.9) AS q90
-  FROM delays GROUP BY carrier ORDER BY carrier"
+  FROM large_vignette_delays GROUP BY carrier ORDER BY carrier"
 )
 ```
 
@@ -479,6 +479,7 @@ delays |>
 ```
 
 If the data is known to fit into R memory, allow the fallback explicitly with `prudence = "lavish"`.
+The following example reads the file that was just written, which avoids repeating the computation.
 The ingestion functions, the `compute` functions, and `as_duckdb_tibble()` accept this argument:
 
 ```{r}
@@ -487,8 +488,8 @@ read_parquet_duckdb(path_delays, prudence = "lavish") |>
   arrange(carrier)
 ```
 
-Here, DuckDB filters the data and stores it in a file,
-and dplyr computes the summary on the data read back from that file.
+In the last two examples, DuckDB filters the data and stores it in a file,
+and dplyr then computes the summary on the data read back from that file.
 See `vignette("prudence")` for other ways to control the size limit.
 
 ### Hand over to dbplyr
