@@ -490,7 +490,10 @@ rel_translate_lang <- function(
       bad <- !(names(args) %in% c("", ".default"))
 
       if (any(bad)) {
-        cli::cli_abort("{name}({names(args)[which(bad)[[1]]]} = ) not supported", call = call)
+        cli::cli_abort(
+          "{name}({names(args)[which(bad)[[1]]]} = ) not supported",
+          call = call
+        )
       }
       formulas <- args[!names(args) %in% ".default"]
       default <- args[[".default"]]
@@ -499,7 +502,10 @@ rel_translate_lang <- function(
       }
       whens <- lapply(formulas, function(arg) {
         if (!rlang::is_formula(arg)) {
-          cli::cli_abort("All arguments to case_when() must be formulas. {arg} is not a formula.", call = call)
+          cli::cli_abort(
+            "All arguments to case_when() must be formulas. {arg} is not a formula.",
+            call = call
+          )
         }
         cond <- do_translate(rlang::f_lhs(arg))
         val <- do_translate(rlang::f_rhs(arg))
