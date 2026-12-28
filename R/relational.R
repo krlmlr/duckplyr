@@ -74,7 +74,7 @@ rel_try <- function(call, rel, ...) {
 
     if (Sys.getenv("DUCKPLYR_FALLBACK_INFO") == "TRUE") {
       rlang::cnd_signal(rlang::message_cnd(
-        message = "Error processing duckplyr query with DuckDB, falling back to dplyr.",
+        message = "Cannot process duckplyr query with DuckDB, falling back to dplyr.",
         parent = out
       ))
     }
