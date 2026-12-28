@@ -45,8 +45,8 @@ test_that(".sql$ prefix yields to a user object named `.sql`", {
     duckdb_tibble(n = c(-1, 2)) |>
       mutate(b = .sql$abs(n)) |>
       collect(),
-    tibble::tibble(n = c(-1, 2)) |>
-      dplyr::mutate(b = .sql$abs(n))
+    # Literal dplyr result: under `library(duckplyr)`, dplyr verbs on a tibble are overwritten
+    tibble::tibble(n = c(-1, 2), b = c(99, 102))
   )
   expect_error(
     duckdb_tibble(n = c(-1, 2), .prudence = "stingy") |>
@@ -82,17 +82,8 @@ test_that(".sql$ prefix yields to a summary variable named `.sql`", {
         summarise(.sql = 1, b = .sql$max(n)),
       error = function(e) conditionMessage(e$parent)
     ),
-    tryCatch(
-      tibble::tibble(n = c(-1, 2)) |>
-        dplyr::summarise(.sql = 1, b = .sql$max(n)),
-      error = function(e) conditionMessage(e$parent)
-    )
-  )
-  expect_error(
-    tibble::tibble(n = c(-1, 2)) |>
-      dplyr::summarise(.sql = 1, b = .sql$max(n)),
-    "$ operator is invalid for atomic vectors",
-    fixed = TRUE
+    # Literal dplyr error: under `library(duckplyr)`, dplyr verbs on a tibble are overwritten
+    "$ operator is invalid for atomic vectors"
   )
   expect_error(
     duckdb_tibble(n = c(-1, 2), .prudence = "stingy") |>
@@ -110,7 +101,7 @@ test_that(".sql$ prefix yields to a local `.sql` in a wrapper function", {
 
   expect_identical(
     collect(wrapper(duckdb_tibble(n = c(-1, 2)))),
-    wrapper(tibble::tibble(n = c(-1, 2)))
+    tibble::tibble(n = c(-1, 2), b = c(99, 102))
   )
   expect_error(
     wrapper(duckdb_tibble(n = c(-1, 2), .prudence = "stingy")),
@@ -130,8 +121,7 @@ test_that(".sql$ prefix in an across() lambda", {
     duckdb_tibble(n = c(-1, 2), m = c(3, -4)) |>
       mutate(across(c(n, m), ~ .sql$abs(.x))) |>
       collect(),
-    tibble::tibble(n = c(-1, 2), m = c(3, -4)) |>
-      dplyr::mutate(dplyr::across(c(n, m), ~ .sql$abs(.x)))
+    tibble::tibble(n = c(99, 102), m = c(103, 96))
   )
   expect_error(
     duckdb_tibble(n = c(-1, 2), m = c(3, -4), .prudence = "stingy") |>
