@@ -187,7 +187,7 @@ read_csv_duckdb(path_csv_readr)
 ```
 
 To keep reading with readr, for example because the file needs one of its parsing features, add `as_tibble()` before `as_duckdb_tibble()`.
-The result of `readr::read_csv()` is a tibble with the additional class `"spec_tbl_df"`, this is how duckplyr recognizes it.
+The result of `readr::read_csv()` is a tibble with the additional class `"spec_tbl_df"`, which is how duckplyr recognizes it.
 Calling `as_tibble()` removes that class and states that the data is meant to be in R memory:
 
 ```{r}
@@ -371,8 +371,8 @@ Due to the design of duckplyr,
 if a dplyr verb is not supported or uses a function that is not supported,
 the data will be read into memory before being processed further.
 By default, if the data pipeline starts with an ingestion function,
-the data will only be read into memory if it is small:
-less than 1 million cells (values in the table) for local files, and less than 1000 cells for remote files.
+the data will only be read into memory if it is small, by default up to 1 million cells (values in the table).
+See `vignette("prudence")` for the exact limits, which are lower for a frame read directly from a remote file.
 Otherwise, the step fails:
 
 ```{r error = TRUE}
@@ -380,6 +380,7 @@ flights_parquet |>
   group_by(Month)
 ```
 
+The frame in this example is thrifty, not stingy: the error message names the wrong prudence.
 Because `group_by()` is not supported, duckplyr attempts to read the data into memory before the `group_by()` operation is executed.
 Once the data is small enough, this works transparently.
 
@@ -422,7 +423,8 @@ for example with the `.by` argument instead of `group_by()`.
 See `vignette("limits")` for what is supported.
 
 If there is no translation for an R function, DuckDB may still offer a function that does the job.
-The `dd$` prefix calls a DuckDB function directly, see `vignette("duckdb")`:
+The `dd$` prefix calls a DuckDB function directly, see `vignette("duckdb")`.
+Unlike `quantile()`, the DuckDB function `quantile_cont()` ignores missing values and returns an unnamed result:
 
 ```{r}
 delays |>
@@ -442,17 +444,21 @@ which returns a plain tibble that is processed by dplyr:
 delays |>
   filter(month == 1, day == 1) |>
   collect() |>
-  summarize(q90 = quantile(dep_delay, 0.9), .by = carrier)
+  summarize(q90 = quantile(dep_delay, 0.9), .by = carrier) |>
+  arrange(carrier)
 ```
 
 ### Materialize in DuckDB or in a file
 
 An intermediate result that is expensive to compute can be stored with `compute.duckplyr_df()`
-in a DuckDB table, or with `compute_parquet()` or `compute_csv()` in a file.
+in a temporary DuckDB table, or with `compute_parquet()` or `compute_csv()` in a file.
 The data stays out of R memory, and the steps before it are not repeated when the result is used again.
-With a `name`, the table is also available to SQL queries run with `read_sql_duckdb()`:
+With a `name`, the temporary table is also available to SQL queries run with `read_sql_duckdb()`.
+The name must not be in use yet, so the example drops a table left over from an earlier run:
 
 ```{r}
+db_exec("DROP TABLE IF EXISTS delays")
+
 delays_table <-
   delays |>
   compute(name = "delays")
@@ -463,19 +469,26 @@ read_sql_duckdb(
 )
 ```
 
-Storing the data does not lift the size limit for the fallback.
-If the data is known to fit into R memory, allow the fallback explicitly with `prudence = "lavish"`:
+A result stored in a file keeps the prudence of its input, so a fallback on it is still subject to the size limit:
+
+```{r error = TRUE}
+path_delays <- tempfile(fileext = ".parquet")
+delays |>
+  compute_parquet(path_delays) |>
+  summarize(q90 = quantile(dep_delay, 0.9), .by = carrier)
+```
+
+If the data is known to fit into R memory, allow the fallback explicitly with `prudence = "lavish"`.
+The ingestion functions, the `compute` functions, and `as_duckdb_tibble()` accept this argument:
 
 ```{r}
-delays |>
-  compute(prudence = "lavish") |>
+read_parquet_duckdb(path_delays, prudence = "lavish") |>
   summarize(q90 = quantile(dep_delay, 0.9), .by = carrier) |>
   arrange(carrier)
 ```
 
-Here, DuckDB filters the data and stores it in a temporary table,
-and dplyr computes the summary on the data read back from that table.
-The stored table from the previous example can be used in the same way, with `as_duckdb_tibble(delays_table, prudence = "lavish")`.
+Here, DuckDB filters the data and stores it in a file,
+and dplyr computes the summary on the data read back from that file.
 See `vignette("prudence")` for other ways to control the size limit.
 
 ### Hand over to dbplyr
