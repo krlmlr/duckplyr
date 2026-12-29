@@ -189,13 +189,15 @@ test_that("`^` follows the running R for the exponents 3 and 4", {
   # The rule this test is about, in R itself, against DuckDB's plain pow()
   small <- abs(df$x) <= 11 & !is.na(df$x)
   product <- df$x * df$x * df$x
-  if (getRversion() >= "4.6.0") {
-    expect_identical(ref$a[small], product[small])
-  }
-  # The data does tell the two rules apart
   plain <- duckdb_tibble(x = df$x[small], .prudence = "stingy") %>%
     mutate(r = dd$pow(x, 3)) %>%
     pull(r)
+  if (getRversion() >= "4.6.0") {
+    expect_identical(ref$a[small], product[small])
+  } else {
+    expect_identical(ref$a[small], plain)
+  }
+  # The data does tell the two rules apart
   expect_gt(sum(product[small] != plain), 100)
 })
 
