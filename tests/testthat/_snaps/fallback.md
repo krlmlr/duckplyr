@@ -151,16 +151,18 @@
     Code
       duckdb_tibble(a = c(x = 1))
     Condition
-      Error in `duckdb_rel_from_df()`:
-      ! Can't convert named vectors to relational. Affected column: `a`.
+      Error in `duckdb_tibble()`:
+      ! Can't convert this column to relational:
+      x `a`, a named vector
 
 ---
 
     Code
       duckdb_tibble(a = matrix(1:4, ncol = 2))
     Condition
-      Error in `duckdb_rel_from_df()`:
-      ! Can't convert arrays or matrices to relational. Affected column: `a`.
+      Error in `duckdb_tibble()`:
+      ! Can't convert this column to relational:
+      x `a`, a matrix or an array
 
 # __row_number
 
