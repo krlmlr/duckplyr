@@ -130,7 +130,8 @@ abort_rel_from_df <- function(cnd, con, df, call) {
     col <- cols[[i]]
     # Fast exit, most columns are bare vectors.
     # is.object() first: attributes() is slow for a column that has some.
-    if (!is.object(col) && is.null(attributes(col))) {
+    # A bare S4 object is neither.
+    if (!is.object(col) && is.null(attributes(col)) && !isS4(col)) {
       next
     }
     reason <- rel_from_df_refusal(col, tzone)
@@ -146,8 +147,10 @@ abort_rel_from_df <- function(cnd, con, df, call) {
   # duckdb names the first column it refuses.
   # If that is not the first one found here, the copy of its rules is out of date,
   # and the list would blame the wrong columns.
-  first <- paste0("`", names(cols)[[refused[[1]]]], "`")
-  if (!grepl(first, message, fixed = TRUE)) {
+  # Bytes: duckdb's message is UTF-8, and in another locale
+  # grepl() warns about a name that is not ASCII and does not find it.
+  first <- paste0("`", enc2utf8(names(cols)[[refused[[1]]]]), "`")
+  if (!grepl(first, message, fixed = TRUE, useBytes = TRUE)) {
     return()
   }
 

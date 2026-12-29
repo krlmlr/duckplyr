@@ -332,8 +332,9 @@ test_that("rel_from_df_refusal() agrees with duckdb for blob", {
 })
 
 test_that("rel_from_df_refusal() agrees with duckdb for S4", {
-  # Not setClass(), which would leave a class definition behind
-  col <- asS4(1)
+  # Not setClass(), which would leave a class definition behind.
+  # A bare S4 object has no attributes and is.object() is FALSE for it.
+  col <- asS4(1:2)
   con <- get_default_duckdb_connection()
   df <- vctrs::new_data_frame(list(x = col))
 
@@ -342,6 +343,26 @@ test_that("rel_from_df_refusal() agrees with duckdb for S4", {
     "^Can't convert .* to relational[.]"
   )
   expect_false(is.null(rel_from_df_refusal(col, "UTC")))
+
+  cnd <- expect_error(
+    duckdb_rel_from_df(df),
+    class = "duckplyr_error_rel_from_df"
+  )
+  expect_identical(cnd$reasons, "an S4 object")
+})
+
+test_that("duckdb_rel_from_df() finds a non-ASCII name in the C locale", {
+  withr::local_locale(c(LC_CTYPE = "C"))
+
+  df <- vctrs::new_data_frame(
+    set_names(list(1:2, ordered(c("x", "y"))), c("a", "\u00e4\u00f6"))
+  )
+
+  expect_no_warning(
+    cnd <- tryCatch(duckdb_rel_from_df(df), error = identity)
+  )
+  expect_s3_class(cnd, "duckplyr_error_rel_from_df")
+  expect_identical(cnd$cols, "\u00e4\u00f6")
 })
 
 test_that("the fallback log has duckdb's error for a refused column", {
