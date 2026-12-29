@@ -3,6 +3,9 @@
 # x ^ y as in R_pow() in R's arithmetic.c, for x and y of type double.
 # The order of the branches matters:
 # DuckDB sorts NaN above Infinity, and NULL must not win over 1 ^ NA and NA ^ 0.
+# From R 4.6.0 on, R_pow() multiplies for the exponents 3 and 4 if -11 <= x <= 11,
+# instead of calling pow(), and the results differ in the last bit.
+# `r46` says which of the two the running R does.
 duckplyr_pow_case <- paste(
   "CASE",
   "WHEN x = 1 OR y = 0 THEN CAST(1 AS double)",
@@ -10,6 +13,8 @@ duckplyr_pow_case <- paste(
   "WHEN x IS NULL THEN CASE WHEN isnan(y) THEN y ELSE NULL END",
   "WHEN isnan(x) OR isnan(y) THEN CAST('NaN' AS double)",
   "WHEN x = 0 THEN CASE WHEN y > 0 THEN CAST(0 AS double) ELSE CAST('+Infinity' AS double) END",
+  "WHEN r46 AND x >= -11 AND x <= 11 AND y = 4 THEN x * x * x * x",
+  "WHEN r46 AND x >= -11 AND x <= 11 AND y = 3 THEN x * x * x",
   "WHEN isfinite(x) AND isfinite(y) THEN CASE WHEN y = 2 THEN x * x ELSE pow(x, y) END",
   "WHEN x = CAST('+Infinity' AS double) THEN CASE WHEN y < 0 THEN CAST(0 AS double) ELSE x END",
   "WHEN x = CAST('-Infinity' AS double) THEN CASE",
@@ -37,14 +42,14 @@ duckplyr_macros <- c(
   #
   # `___pow()` mentions its arguments many times, and macros expand as text.
   # It is only used for operands that are columns or constants.
-  "___pow_double" = paste("(x, y) AS", duckplyr_pow_case),
-  "___pow" = "(x, y) AS ___pow_double(CAST(x AS double), CAST(y AS double))",
+  "___pow_double" = paste("(x, y, r46) AS", duckplyr_pow_case),
+  "___pow" = "(x, y, r46) AS ___pow_double(CAST(x AS double), CAST(y AS double), r46)",
   # `___pow_let()` is for all other operands and mentions them only once,
   # so that nested calls stay linear in size: the lambda acts as a let binding.
   # The multiplication by one is exact and only binds for numeric operands,
   # which makes all other types fall back.
   "___pow_let" = paste(
-    "(x, y) AS list_transform(",
+    "(x, y, r46) AS list_transform(",
     "[{'x': x * CAST(1 AS double), 'y': y * CAST(1 AS double)}],",
     "lambda s:",
     gsub("\\b([xy])\\b", "s.\\1", duckplyr_pow_case),
@@ -548,7 +553,9 @@ rel_translate_lang <- function(
 
       # Columns and constants are cheap to repeat, everything else is not.
       macro <- if (simple) "___pow" else "___pow_let"
-      return(relexpr_function(macro, args))
+      # R changed how it computes some powers, see `duckplyr_pow_case`.
+      r46 <- relexpr_constant(getRversion() >= "4.6.0")
+      return(relexpr_function(macro, c(unname(args), list(r46))))
     },
     "round" = {
       if (is.null(expr$digits)) {

@@ -138,20 +138,65 @@ test_that("`^` is bit-identical to R for inexact results", {
   out <- duckdb_tibble(!!!df, .prudence = "stingy") %>%
     mutate(
       a = x^3, b = x^0.5, c = x^-1, d = x^(1 / 3), e = x^y, f = x^i, g = i^y,
-      h = (x * 1)^y, k = (x * 1)^0.5, l = (x * 1)^(i * 1L), m = (x^2)^0.25
+      h = (x * 1)^y, k = (x * 1)^0.5, l = (x * 1)^(i * 1L), m = (x^2)^0.25,
+      n = x^4, o = (x * 1)^3, p = (x * 1)^4L, q = x^-3, r = x^5, s = x^-4L
     ) %>%
     collect()
   # fmt: skip
   ref <- tibble::tibble(
     !!!df,
     a = x^3, b = x^0.5, c = x^-1, d = x^(1 / 3), e = x^y, f = x^i, g = i^y,
-    h = (x * 1)^y, k = (x * 1)^0.5, l = (x * 1)^(i * 1L), m = (x^2)^0.25
+    h = (x * 1)^y, k = (x * 1)^0.5, l = (x * 1)^(i * 1L), m = (x^2)^0.25,
+    n = x^4, o = (x * 1)^3, p = (x * 1)^4L, q = x^-3, r = x^5, s = x^-4L
   )
 
   expect_identical(out, ref)
   expect_identical(lapply(out, is.nan), lapply(ref, is.nan))
   # The data does exercise inexact results
   expect_gt(sum(is.finite(ref$e) & ref$e != 0 & ref$e != 1), 1000)
+})
+
+test_that("`^` follows the running R for the exponents 3 and 4", {
+  # From R 4.6.0 on, R multiplies for these exponents if -11 <= x <= 11
+  # and calls pow() otherwise, earlier versions always call pow().
+  # The results differ in the last bit for many values.
+  below <- 11 * (1 - .Machine$double.eps)
+  above <- 11 * (1 + .Machine$double.eps)
+  x <- withr::with_seed(
+    20261229,
+    c(runif(2000, -12, 12), exp(rnorm(500, 0, 5)))
+  )
+  x <- c(x, 11, -11, below, -below, above, -above, 0, 1, -1, NA, NaN, Inf, -Inf)
+  df <- tibble::tibble(x = x, i = rep_len(c(3L, 4L, 5L, -3L), length(x)))
+
+  # fmt: skip
+  out <- duckdb_tibble(!!!df, .prudence = "stingy") %>%
+    mutate(
+      a = x^3, b = x^4, c = x^3L, d = x^i, e = (x * 1)^3, f = (x * 1)^4,
+      g = (x * 1)^(i * 1L), h = x^5, k = x^-3
+    ) %>%
+    collect()
+  # fmt: skip
+  ref <- tibble::tibble(
+    !!!df,
+    a = x^3, b = x^4, c = x^3L, d = x^i, e = (x * 1)^3, f = (x * 1)^4,
+    g = (x * 1)^(i * 1L), h = x^5, k = x^-3
+  )
+
+  expect_identical(out, ref)
+  expect_identical(lapply(out, is.nan), lapply(ref, is.nan))
+
+  # The rule this test is about, in R itself, against DuckDB's plain pow()
+  small <- abs(df$x) <= 11 & !is.na(df$x)
+  product <- df$x * df$x * df$x
+  if (getRversion() >= "4.6.0") {
+    expect_identical(ref$a[small], product[small])
+  }
+  # The data does tell the two rules apart
+  plain <- duckdb_tibble(x = df$x[small], .prudence = "stingy") %>%
+    mutate(r = dd$pow(x, 3)) %>%
+    pull(r)
+  expect_gt(sum(product[small] != plain), 100)
 })
 
 test_that("`^` keeps the precedence and the associativity of R", {
