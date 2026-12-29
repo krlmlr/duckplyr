@@ -163,3 +163,12 @@
       Caused by error in `arrange()`:
       ! Can't sort by data frame column `s`.
 
+# set operations by a STRUCT column with a list field raise an error
+
+    Code
+      intersect(x, y)
+    Condition
+      Error in `intersect()`:
+      ! Can't compare rows by data frame column `s`, it contains a list column.
+      i Neither DuckDB nor dplyr compares such rows reliably.
+

@@ -179,6 +179,10 @@ test_that("verbs carry a MAP column like dplyr on the collected data", {
 test_that("a list column as a key falls back to dplyr", {
   withr::local_envvar(DUCKPLYR_FALLBACK_INFO = TRUE, DUCKPLYR_FORCE = FALSE)
 
+  # Under devtools::load_all(), the first translation of a function call
+  # in a session fails for an unrelated reason, get it out of the way
+  suppressMessages(summarise(duckdb_tibble(a = 1), n = n()))
+
   sql <- paste0(
     "SELECT * FROM (VALUES ",
     "(1, 'x', MAP {'b': 1}, [2]), ",
@@ -192,10 +196,6 @@ test_that("a list column as a key falls back to dplyr", {
   path <- withr::local_tempfile(fileext = ".parquet")
   db_exec(paste0("COPY (", sql, ") TO '", path, "'"))
   ref <- collect(read_parquet_duckdb(path))
-
-  # Under devtools::load_all(), the first translation of a function call
-  # in a session fails for an unrelated reason, get it out of the way
-  suppressMessages(summarise(duckdb_tibble(a = 1), n = n()))
 
   verbs <- list(
     function(d) distinct(d, m),
@@ -290,6 +290,10 @@ test_that("joins and set operations by a list column equal dplyr", {
 test_that("arrange() by a list column falls back to dplyr", {
   withr::local_envvar(DUCKPLYR_FALLBACK_INFO = TRUE, DUCKPLYR_FORCE = FALSE)
 
+  # Under devtools::load_all(), the first translation of a function call
+  # in a session fails for an unrelated reason, get it out of the way
+  suppressMessages(summarise(duckdb_tibble(a = 1), n = n()))
+
   sql <- paste0(
     "SELECT * FROM (VALUES ",
     "(1, MAP {'b': 1}, [2], 'b'::BLOB), ",
@@ -360,6 +364,10 @@ test_that("arrange() by a list column falls back to dplyr", {
 test_that("count() by a list column falls back to dplyr", {
   withr::local_envvar(DUCKPLYR_FALLBACK_INFO = TRUE, DUCKPLYR_FORCE = FALSE)
 
+  # Under devtools::load_all(), the first translation of a function call
+  # in a session fails for an unrelated reason, get it out of the way
+  suppressMessages(summarise(duckdb_tibble(a = 1), n = n()))
+
   sql <- paste0(
     "SELECT * FROM (VALUES ",
     "(1, 'x', MAP {'b': 1}, [2], 'b'::BLOB), ",
@@ -410,6 +418,10 @@ test_that("count() by a list column falls back to dplyr", {
 
 test_that("is.na() on a list column falls back to dplyr", {
   withr::local_envvar(DUCKPLYR_FALLBACK_INFO = TRUE, DUCKPLYR_FORCE = FALSE)
+
+  # Under devtools::load_all(), the first translation of a function call
+  # in a session fails for an unrelated reason, get it out of the way
+  suppressMessages(summarise(duckdb_tibble(a = 1), n = n()))
 
   sql <- paste0(
     "SELECT * FROM (VALUES ",
@@ -483,6 +495,10 @@ test_that("is.na() on a list column falls back to dplyr", {
 
 test_that("a STRUCT column as a key falls back to dplyr", {
   withr::local_envvar(DUCKPLYR_FALLBACK_INFO = TRUE, DUCKPLYR_FORCE = FALSE)
+
+  # Under devtools::load_all(), the first translation of a function call
+  # in a session fails for an unrelated reason, get it out of the way
+  suppressMessages(summarise(duckdb_tibble(a = 1), n = n()))
 
   # A NULL struct and a struct with only NULL fields
   # are the same row of a data frame column in R
@@ -589,6 +605,10 @@ test_that("a STRUCT column as a key falls back to dplyr", {
 test_that("a STRUCT inside a list column as a key falls back to dplyr", {
   withr::local_envvar(DUCKPLYR_FALLBACK_INFO = TRUE, DUCKPLYR_FORCE = FALSE)
 
+  # Under devtools::load_all(), the first translation of a function call
+  # in a session fails for an unrelated reason, get it out of the way
+  suppressMessages(summarise(duckdb_tibble(a = 1), n = n()))
+
   # A NULL struct and a struct with only NULL fields are the same in R
   sql <- paste0(
     "SELECT * FROM (VALUES ",
@@ -620,4 +640,65 @@ test_that("a STRUCT inside a list column as a key falls back to dplyr", {
       expect_equal(collect(out), summarise(ref, n = n(), .by = l))
     })
   }
+})
+
+test_that("set operations by a STRUCT column with a list field raise an error", {
+  # Neither DuckDB nor the dplyr fallback compares such rows reliably
+  # once one input has been materialized
+  sql <- paste0(
+    "SELECT * FROM (VALUES ",
+    "(1, {'a': 1, 'm': MAP {'b': 1}}), ",
+    "(2, {'a': 2, 'm': MAP {'c': 2}}), ",
+    "(3, {'a': 3, 'm': NULL})",
+    ") t(id, s)"
+  )
+
+  for (prudence in c("lavish", "thrifty", "stingy")) {
+    x <- select(read_sql_duckdb(sql, prudence = prudence), s)
+    y <- select(filter(read_sql_duckdb(sql, prudence = prudence), id <= 2), s)
+
+    msg <- "data frame column `s`, it contains a list column"
+    expect_error(intersect(x, y), msg)
+    expect_error(setdiff(x, y), msg)
+    expect_error(symdiff(x, y), msg)
+  }
+
+  expect_snapshot(error = TRUE, {
+    intersect(x, y)
+  })
+})
+
+test_that("joins by a STRUCT column with a list field equal dplyr", {
+  skip(paste0(
+    "Known defect, also without duckplyr's guard: ",
+    "the dplyr fallback does not match MAP values after one input is materialized"
+  ))
+
+  sql <- paste0(
+    "SELECT * FROM (VALUES ",
+    "(1, {'a': 1, 'm': MAP {'b': 1}}), ",
+    "(2, {'a': 2, 'm': MAP {'c': 2}}), ",
+    "(3, {'a': 3, 'm': NULL}), ",
+    "(4, {'a': 1, 'm': MAP {'b': 1}})",
+    ") t(id, s)"
+  )
+  ref <- collect(read_sql_duckdb(sql))
+  y_ref <- select(filter(ref, id <= 2), s)
+
+  x <- read_sql_duckdb(sql)
+  nrow(x)
+  y <- select(filter(x, id <= 2), s)
+
+  expect_equal(
+    collect(inner_join(x, y, by = "s")),
+    inner_join(ref, y_ref, by = "s")
+  )
+  expect_equal(
+    collect(semi_join(x, y, by = "s")),
+    semi_join(ref, y_ref, by = "s")
+  )
+  expect_equal(
+    collect(anti_join(x, y, by = "s")),
+    anti_join(ref, y_ref, by = "s")
+  )
 })

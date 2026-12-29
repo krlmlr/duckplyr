@@ -288,6 +288,44 @@ check_nested_cols <- function(
   invisible()
 }
 
+# TRUE if a data frame column has a list column among its fields, at any depth.
+# `.subset2()` and `typeof()` do not materialize a lazy column.
+has_list_field <- function(col) {
+  for (i in seq_along(col)) {
+    field <- .subset2(col, i)
+    if (
+      typeof(field) == "list" &&
+        (!is.data.frame(field) || has_list_field(field))
+    ) {
+      return(TRUE)
+    }
+  }
+  FALSE
+}
+
+# Fails if one of the columns `names` of `data` is a data frame column
+# with a list column among its fields.
+# Neither DuckDB nor the dplyr fallback compares such rows reliably:
+# vctrs matches list elements including the order of their attributes,
+# which differs between the data frames DuckDB returns for `MAP` and for `STRUCT[]`.
+# Call outside of `rel_try()`, so that the error is not turned into a fallback.
+check_no_list_in_df_cols <- function(names, data, call = caller_env()) {
+  for (name in names) {
+    if (identical(nested_col_kind(name, data), "data frame")) {
+      if (has_list_field(.subset2(data, name))) {
+        cli::cli_abort(
+          c(
+            "Can't compare rows by data frame column {.var {name}}, it contains a list column.",
+            i = "Neither DuckDB nor dplyr compares such rows reliably."
+          ),
+          call = call
+        )
+      }
+    }
+  }
+  invisible()
+}
+
 # The same for translated expressions that are references to a column.
 check_nested_col_refs <- function(exprs, data, action, call = caller_env()) {
   is_ref <- map_lgl(exprs, inherits, "relational_relexpr_reference")
@@ -731,6 +769,8 @@ rel_translate_lang <- function(
   # DuckDB's `IS NULL` is true for a `NULL` list or struct.
   # `is.na()` is false for a `NULL` element of a list column,
   # and a matrix for a data frame column.
+  # `n_distinct()` counts a `NULL` struct and a struct with only `NULL` fields
+  # as two values in DuckDB and as one in R.
   # Decided on the translated argument, to cover `.data$x` and `(x)`.
   if (name == "is.na") {
     check_nested_col_refs(args, data, "translate `is.na()` for", call = call)

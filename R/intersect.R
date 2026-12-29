@@ -13,6 +13,9 @@ intersect.duckplyr_df <- function(x, y, ...) {
     y_names <- x_names
   }
 
+  check_no_list_in_df_cols(x_names, x)
+  check_no_list_in_df_cols(y_names, y)
+
   duckplyr_error <- rel_try(list(name = "intersect", x = x, y = y),
     #' @section Fallbacks:
     #' There is no DuckDB translation in `intersect.duckplyr_df()`
