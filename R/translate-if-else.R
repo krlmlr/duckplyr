@@ -40,9 +40,12 @@ rel_translate_if_else <- function(
 
   # Translating first lets a nested `if_else()` hand over what it knows,
   # which keeps the work linear in the nesting depth.
+  # This relies on the attribute staying on the expression that is returned here,
+  # and on `(`, `.data$` and `.env$` being the only calls
+  # whose translation is the unchanged translation of their argument.
   out <- map(args, do_translate, in_window = in_window)
   infos <- map2(args, out, function(arg, translated) {
-    attr(translated, "if_else_info") %||% if_else_info(arg, data, env)
+    if_else_translated_info(translated) %||% if_else_info(arg, data, env)
   })
   condition <- infos$condition
   branches <- infos[-1]
@@ -95,20 +98,34 @@ rel_translate_if_else <- function(
   fun
 }
 
-# A string constant, also inside `suppressWarnings()` which is a transparent macro
+# A string constant, also inside `suppressWarnings()` which is a transparent macro.
+# A factor constant is passed to DuckDB as a string too.
 if_else_is_string_literal <- function(x) {
   if (inherits(x, "relational_relexpr_constant")) {
-    return(is.character(x$val))
+    return(is.character(x$val) || is.factor(x$val))
   }
+  if_else_is_suppress_warnings(x) && if_else_is_string_literal(x$args[[1]])
+}
+
+# What a translated `if_else()` knows about itself, also inside `suppressWarnings()`
+if_else_translated_info <- function(x) {
+  info <- attr(x, "if_else_info")
+  if (is.null(info) && if_else_is_suppress_warnings(x)) {
+    info <- if_else_translated_info(x$args[[1]])
+  }
+  info
+}
+
+if_else_is_suppress_warnings <- function(x) {
   inherits(x, "relational_relexpr_function") &&
     identical(x$name, "suppressWarnings") &&
-    length(x$args) == 1 &&
-    if_else_is_string_literal(x$args[[1]])
+    length(x$args) == 1
 }
 
 # Describes what is known about an expression without translating it:
 #
 # - `type`: `"logical"`, `"character"`, `"factor"` (with `levels`),
+#   `"factor_constant"` (a factor that is not a column),
 #   `"unspecified"` (a bare `NA`), `"other"` (known to be none of the above),
 #   `"mismatch"` (DuckDB and dplyr disagree on the type),
 #   `"passthrough"` (a `dd$` call, only DuckDB knows),
@@ -223,8 +240,15 @@ if_else_info <- function(expr, data, env) {
       x
     },
     #
+    # dplyr casts `default` to the type of `x`, DuckDB may cast the other way
     "lag" = ,
-    "lead" = x,
+    "lead" = {
+      default <- infos$default
+      if (!is.null(default) && !(default$type %in% c("unspecified", x$type))) {
+        x$type <- "mismatch"
+      }
+      x
+    },
     "row_number" = list(type = "other", scalar = FALSE),
     #
     "coalesce" = {
@@ -268,7 +292,7 @@ if_else_value_info <- function(x, scalar) {
     type <- "opaque"
   } else if (is.factor(x) && scalar) {
     # A factor constant is passed to DuckDB as a string
-    type <- "mismatch"
+    type <- "factor_constant"
   } else if (is.factor(x)) {
     return(list(
       type = "factor",
@@ -299,9 +323,15 @@ if_else_combine <- function(infos) {
   infos <- infos[types != "unspecified"]
   types <- types[types != "unspecified"]
 
+  # A factor constant is a string for DuckDB.
+  # This agrees with dplyr only if a string makes the result a string.
+  if ("factor_constant" %in% types && "character" %in% types) {
+    types[types == "factor_constant"] <- "character"
+  }
+
   if (length(types) == 0) {
     type <- "unspecified"
-  } else if ("mismatch" %in% types) {
+  } else if (any(c("mismatch", "factor_constant") %in% types)) {
     type <- "mismatch"
   } else if ("factor" %in% types) {
     levels <- unique(map(infos[types == "factor"], ~ .x$levels))
