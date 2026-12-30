@@ -269,7 +269,16 @@ if (Sys.getenv("DUCKPLYR_META_ENABLE") == "TRUE") {
   }
 
   meta_rel_register <- function(rel, rel_expr) {
-    force(rel_expr)
+    if (is.null(rel)) {
+      # The computation failed, and its error is being signaled.
+      # An error in building the expression must never replace it.
+      rel_expr <- tryCatch(rel_expr, error = function(e) NULL)
+      if (is.null(rel_expr)) {
+        return(invisible())
+      }
+    } else {
+      force(rel_expr)
+    }
 
     count <- rel_cache$size()
     name <- sym(paste0("rel", count + 1))
@@ -280,13 +289,21 @@ if (Sys.getenv("DUCKPLYR_META_ENABLE") == "TRUE") {
       meta_record(constructive::deparse_call(expr(!!current_call)))
     }
 
-    # https://github.com/cynkra/constructive/issues/102
-    meta_record(constructive::deparse_call(expr(!!name <- !!rel_expr)))
+    # Will be NULL if the computation fails
+    if (is.null(rel)) {
+      # Multi-expressions not there yet:
+      # https://github.com/cynkra/constructive/issues/102
+      meta_record(
+        constructive::deparse_call(expr(try(!!name <- !!rel_expr)))
+      )
+    } else {
+      meta_record(constructive::deparse_call(expr(!!name <- !!rel_expr)))
 
-    obj <- list(rel = rel, name = name)
-    hash <- deparse(rel)
+      obj <- list(rel = rel, name = name)
+      hash <- deparse(rel)
 
-    rel_cache$set(hash, obj)
+      rel_cache$set(hash, obj)
+    }
     invisible()
   }
 
