@@ -270,6 +270,26 @@ classes_are_comparable <- function(left, right) {
   left == right
 }
 
+# Maximum number of values for which `%in%` is translated to `IN`
+rel_translate_in_max_values <- 1000L
+
+# Classes for which `IN` in DuckDB gives the same result as `%in%` in R
+classes_are_comparable_in <- function(left, right) {
+  classes <- c(
+    "logical",
+    "integer",
+    "numeric",
+    "character",
+    "factor",
+    "Date",
+    "POSIXct"
+  )
+  if (!(left %in% classes) || !(right %in% classes)) {
+    return(FALSE)
+  }
+  classes_are_comparable(left, right)
+}
+
 rel_translate_lang <- function(
   expr,
   do_translate,
@@ -401,6 +421,22 @@ rel_translate_lang <- function(
         return(relexpr_constant(FALSE))
       }
 
+      # The elements of a list can be of different types and can hide a `NaN`.
+      if (is.list(values)) {
+        cli::cli_abort(
+          "Can't translate {.code {name}} with a list of values.",
+          call = call
+        )
+      }
+
+      # `NaN` is not `NA` for `%in%`, DuckDB compares it differently from R.
+      if (is.double(values) && any(is.nan(values))) {
+        cli::cli_abort(
+          "Can't translate {.code {name}} with {.code NaN} in the values.",
+          call = call
+        )
+      }
+
       lhs <- do_translate(expr[[2]])
 
       if (anyNA(values)) {
@@ -413,19 +449,61 @@ rel_translate_lang <- function(
         has_na <- FALSE
       }
 
-      if (length(values) > 100) {
+      # R compares the numbers of a difftime regardless of the units, DuckDB compares the durations.
+      if (inherits(values, "difftime")) {
         cli::cli_abort(
-          "Can't translate {.code {name}} with more than 100 values.",
+          "Can't translate {.code {name}} with {.cls difftime} values.",
           call = call
         )
       }
 
-      consts <- map(values, do_translate)
-      ops <- map(consts, ~ list(lhs, .x))
-      cmp <- map(ops, relexpr_function, name = "r_base::==")
-      alt <- bisect_reduce(cmp, function(.x, .y) {
-        relexpr_function("|", list(.x, .y))
-      })
+      values <- unique(values)
+
+      class_left <- infer_class_of_expr(expr[[2]], data)
+      if (classes_are_comparable_in(class_left, class(values)[[1]])) {
+        # Each value becomes an R object and a DuckDB expression,
+        # beyond the limit the fallback to dplyr is much faster.
+        if (length(values) > rel_translate_in_max_values) {
+          cli::cli_abort(
+            "Can't translate {.code {name}} with more than {rel_translate_in_max_values} values.",
+            call = call
+          )
+        }
+
+        consts <- map(values, do_translate)
+        alt <- relexpr_operator("IN", c(list(lhs), consts))
+      } else {
+        # `IN` casts both sides to a common type, R compares differently.
+        # `r_base::==` fails for types that DuckDB can't compare, this triggers the fallback.
+
+        # `r_base::==` returns NULL for a `NaN` on the left-hand side,
+        # which can't be told from `NA` when the values contain `NA`.
+        left_never_nan <- class_left %in%
+          c("logical", "integer", "character", "factor")
+        if (has_na && !left_never_nan) {
+          cli::cli_abort(
+            "Can't translate {.code {name}} with {.code NA} in the values if the left-hand side is not a column of the same class.",
+            call = call
+          )
+        }
+
+        if (length(values) > 100) {
+          cli::cli_abort(
+            "Can't translate {.code {name}} with more than 100 values of a class that differs from the left-hand side.",
+            call = call
+          )
+        }
+
+        consts <- map(values, do_translate)
+        ops <- map(consts, ~ list(lhs, .x))
+        cmp <- map(ops, relexpr_function, name = "r_base::==")
+        alt <- bisect_reduce(cmp, function(.x, .y) {
+          relexpr_function("|", list(.x, .y))
+        })
+      }
+
+      # `IN` and `==` return NULL for a NULL on the left-hand side,
+      # R's `%in%` returns `TRUE` if the values contain `NA` and `FALSE` otherwise.
       coalesce <- relexpr_function(
         "___coalesce",
         list(alt, relexpr_constant(has_na))
