@@ -667,16 +667,12 @@
 
 ## duckplyr 1.2.2 (2026-10-22)
 
-CRAN release: 2026-10-22
-
 ### Features
 
 - duckplyr now works with duckdb 2.0.0. It refuses to load with duckdb
   3.0.0 or later and asks to upgrade duckplyr instead.
 
 ## duckplyr 1.2.1 (2026-03-09)
-
-CRAN release: 2026-03-10
 
 ### Bug fixes
 
@@ -694,8 +690,6 @@ CRAN release: 2026-03-10
   [\#888](https://github.com/tidyverse/duckplyr/issues/888)).
 
 ## duckplyr 1.2.0 (2026-02-24)
-
-CRAN release: 2026-02-25
 
 ### Features
 
@@ -831,8 +825,6 @@ CRAN release: 2026-02-25
 
 ## duckplyr 1.1.3 (2025-11-04)
 
-CRAN release: 2025-11-04
-
 ### Features
 
 - [`read_file_duckdb()`](https://duckplyr.tidyverse.org/dev/reference/read_file_duckdb.md)
@@ -848,8 +840,6 @@ CRAN release: 2025-11-04
 - Add “Supported by Posit” badge.
 
 ## duckplyr 1.1.2 (2025-09-17)
-
-CRAN release: 2025-09-18
 
 ### Features
 
@@ -868,15 +858,11 @@ CRAN release: 2025-09-18
 
 ## duckplyr 1.1.1 (2025-07-29)
 
-CRAN release: 2025-07-30
-
 ### Chore
 
 - Fix CRAN failure with `_R_CHECK_THINGS_IN_OTHER_DIRS_=true`.
 
 ## duckplyr 1.1.0 (2025-05-08)
-
-CRAN release: 2025-05-08
 
 This release improves compatibility with dbplyr and DuckDB. See
 [`vignette("duckdb")`](https://duckplyr.tidyverse.org/dev/articles/duckdb.md)
@@ -992,8 +978,6 @@ for details.
 
 ## duckplyr 1.0.1 (2025-02-21)
 
-CRAN release: 2025-02-27
-
 ### Bug fixes
 
 - Check if extensions can be loaded before running examples and
@@ -1035,8 +1019,6 @@ CRAN release: 2025-02-27
   [\#601](https://github.com/tidyverse/duckplyr/issues/601)).
 
 ## duckplyr 1.0.0 (2025-02-02)
-
-CRAN release: 2025-02-07
 
 ### Features
 
@@ -1279,8 +1261,6 @@ CRAN release: 2025-02-07
 
 ## duckplyr 0.4.1 (2024-07-11)
 
-CRAN release: 2024-07-12
-
 ### Features
 
 - [`df_from_file()`](https://duckplyr.tidyverse.org/dev/reference/df_from_file.md)
@@ -1332,8 +1312,6 @@ CRAN release: 2024-07-12
   ([\#179](https://github.com/tidyverse/duckplyr/issues/179)).
 
 ## duckplyr 0.4.0 (2024-05-21)
-
-CRAN release: 2024-05-21
 
 ### Features
 
@@ -1419,8 +1397,6 @@ CRAN release: 2024-05-21
 
 ## duckplyr 0.3.2 (2024-03-17)
 
-CRAN release: 2024-03-17
-
 ### Bug fixes
 
 - Run autoupload in function so that it will be checked by static
@@ -1441,8 +1417,6 @@ CRAN release: 2024-03-17
   [\#128](https://github.com/tidyverse/duckplyr/issues/128)).
 
 ## duckplyr 0.3.1 (2024-03-08)
-
-CRAN release: 2024-03-10
 
 ### Bug fixes
 
@@ -1510,8 +1484,6 @@ CRAN release: 2024-03-10
 
 ## duckplyr 0.3.0 (2023-12-10)
 
-CRAN release: 2023-12-11
-
 ### Bug fixes
 
 - `grepl(x = NA)` gives correct results.
@@ -1573,8 +1545,6 @@ CRAN release: 2023-12-11
 
 ## duckplyr 0.2.3 (2023-11-08)
 
-CRAN release: 2023-11-08
-
 ### Performance
 
 - Join using `IS NOT DISTINCT FROM` for faster execution
@@ -1588,8 +1558,6 @@ CRAN release: 2023-11-08
   [\#65](https://github.com/tidyverse/duckplyr/issues/65)).
 
 ## duckplyr 0.2.2 (2023-10-16)
-
-CRAN release: 2023-10-16
 
 ### Bug fixes
 
@@ -1615,8 +1583,6 @@ CRAN release: 2023-10-16
 
 ## duckplyr 0.2.1 (2023-09-16)
 
-CRAN release: 2023-09-17
-
 - Improve documentation.
 
 - Work around problem with
@@ -1634,13 +1600,9 @@ CRAN release: 2023-09-17
 
 ## duckplyr 0.2.0 (2023-09-10)
 
-CRAN release: 2023-09-10
-
 - Implement relational API for DuckDB.
 
 ## duckplyr 0.1.0 (2023-07-03)
-
-CRAN release: 2023-07-07
 
 ### Bug fixes
 
