@@ -27,6 +27,8 @@ duckplyr_macros <- c(
   "gsub" = "(pattern, replacement, x) AS (regexp_replace(x, pattern, replacement, 'g'))",
   "grepl" = "(pattern, x) AS (CASE WHEN x IS NULL THEN FALSE ELSE regexp_matches(x, pattern) END)",
   "if_else" = "(test, yes, no) AS (CASE WHEN test IS NULL THEN NULL ELSE CASE WHEN test THEN yes ELSE no END END)",
+  "___if_else_missing" = "(test, yes, no, missing) AS (CASE WHEN test IS NULL THEN missing WHEN test THEN yes ELSE no END)",
+  "___if_else_chr" = "(x) AS CAST(x AS VARCHAR)",
   "|" = "(x, y) AS (x OR y)",
   "&" = "(x, y) AS (x AND y)",
   "!" = "(x) AS (NOT x)",
@@ -370,15 +372,15 @@ rel_translate_lang <- function(
       }
     },
     "if_else" = {
-      # call_match() already applied above; validate only supported args are used
-      args <- as.list(expr[-1])
-      bad <- !(names(args) %in% c("condition", "true", "false"))
-      if (any(bad)) {
-        cli::cli_abort(
-          "{.code {name}({names(args)[which(bad)[[1]]]} = )} not supported",
-          call = call
-        )
-      }
+      # call_match() already applied above
+      return(rel_translate_if_else(
+        expr,
+        do_translate,
+        data,
+        env,
+        in_window,
+        call = call
+      ))
     },
     "%in%" = {
       values <- eval_tidy(

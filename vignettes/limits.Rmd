@@ -299,6 +299,17 @@ duckplyr::duckdb_tibble(a = 1, .prudence = "stingy") |>
   mutate(suppressWarnings(a + 1))
 ```
 
+### `if_else()`
+
+`if_else()` supports the `missing` argument.
+It falls back to dplyr with the `ptype` and `size` arguments,
+and where DuckDB would be more lenient than dplyr:
+if `condition` is not known to be logical,
+if `condition` is a scalar but `true`, `false`, or `missing` has one value per row,
+if factors with different levels are combined, or a factor with a factor constant,
+or if all values are `NA`, also in a nested `if_else()`.
+Values of incompatible types, such as a string and a number, also fall back.
+
 ### Contributing
 
 Refer to [our contributing guide](https://duckplyr.tidyverse.org/CONTRIBUTING.html#new-translations-for-functions)

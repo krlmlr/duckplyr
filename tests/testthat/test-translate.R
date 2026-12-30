@@ -292,10 +292,11 @@ test_that("if_else with named arguments", {
     rel_translate(quo(if_else(a, b, c)), df)
   )
 
-  # missing= argument is not supported
-  expect_snapshot(error = TRUE, {
-    rel_translate(quo(if_else(a, true = b, false = c, missing = NA)), df)
-  })
+  # missing= argument can be named or positional
+  expect_identical(
+    rel_translate(quo(if_else(a, missing = 0L, false = c, true = b)), df),
+    rel_translate(quo(if_else(a, b, c, 0L)), df)
+  )
 
   # ptype= argument is not supported
   expect_snapshot(error = TRUE, {
