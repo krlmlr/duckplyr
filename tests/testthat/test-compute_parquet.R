@@ -60,3 +60,16 @@ test_that("compute_parquet() with duckplyr_df", {
   expect_identical(collect(out), collect(df))
   expect_true(inherits(out, "duckplyr_df"))
 })
+
+test_that("compute_parquet() with a foreign connection", {
+  con <- withr::local_db_connection(DBI::dbConnect(duckdb::duckdb()))
+  DBI::dbWriteTable(con, "mt", data.frame(a = 1:3))
+
+  path <- tempfile(fileext = ".parquet")
+  withr::defer(unlink(path))
+
+  df <- read_sql_duckdb("FROM mt", con = con)
+  out <- compute_parquet(df, path)
+
+  expect_identical(collect(out), tibble(a = 1:3))
+})
