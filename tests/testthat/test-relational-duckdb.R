@@ -215,3 +215,19 @@ test_that("relexpr_operator() and recording", {
     "b"
   )
 })
+
+test_that("DUCKPLYR_CHECK_ROUNDTRIP detects a lossy conversion", {
+  withr::local_envvar(DUCKPLYR_CHECK_ROUNDTRIP = "TRUE")
+
+  exact <- data.frame(
+    a = 1:3,
+    time = as.POSIXct("2024-01-01", tz = "UTC") + 1:3
+  )
+  expect_silent(duckdb_rel_from_df(exact))
+
+  # duckdb stores timestamps with microsecond resolution
+  lossy <- data.frame(time = .POSIXct(0.12345678, tz = "UTC"))
+  expect_snapshot(error = TRUE, {
+    duckdb_rel_from_df(lossy)
+  })
+})

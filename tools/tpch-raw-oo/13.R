@@ -34,7 +34,7 @@ invisible(
 )
 invisible(DBI::dbExecute(
   con,
-  'CREATE MACRO "is.na"(x) AS (x IS NULL)'
+  r"[CREATE MACRO "is.na"(x) AS (x IS NULL OR (typeof(x) IN ('DOUBLE', 'FLOAT') AND isnan(TRY_CAST(x AS DOUBLE))))]"
 ))
 invisible(DBI::dbExecute(
   con,

@@ -106,3 +106,11 @@
       Error in `relexpr_operator()`:
       ! `exprs` must be a list of relational expressions.
 
+# DUCKPLYR_CHECK_ROUNDTRIP detects a lossy conversion
+
+    Code
+      duckdb_rel_from_df(lossy)
+    Condition
+      Error:
+      ! Imperfect roundtrip. Affected column: `time`.
+

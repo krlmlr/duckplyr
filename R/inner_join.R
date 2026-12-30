@@ -13,13 +13,25 @@ inner_join.duckplyr_df <- function(x, y, by = NULL, copy = FALSE, suffix = c(".x
     #' - for an implicit crossjoin,
     #' - for a value of the `multiple` argument that isn't the default `"all"`.
     #' - for a value of the `unmatched` argument that isn't the default `"drop"`.
+    #' - for a `relationship` other than the default or `"many-to-many"` in a join that is not an equality join.
     #'
     #' These features fall back to [dplyr::inner_join()], see `vignette("fallback")` for details.
+    #'
+    #' A `relationship` of `"one-to-one"`, `"one-to-many"`, or `"many-to-one"` is checked by DuckDB
+    #' when the join is created, with one extra query that scans both inputs once,
+    #' also for stingy inputs.
+    #' Each checked join in a chain runs this query again on its inputs.
+    #' A violation is handed to dplyr, which materializes both inputs and reports it.
+    #' Where dplyr cannot take over, as for a stingy input, the error has the same class,
+    #' but can name another side and row than dplyr would.
+    #' Unlike dplyr, the default `relationship = NULL` does not warn
+    #' about an unexpected many-to-many relationship.
     "No implicit cross joins for {.code inner_join()}" = is_cross_by(by),
     "{.arg multiple} not supported" = !identical(multiple, "all"),
+    "{.arg relationship} not supported for non-equality joins" = join_relationship_needs_fallback(relationship, by),
     "{.arg unmatched} not supported" = !identical(unmatched, "drop"),
     {
-      out <- rel_join_impl(x, y, by, "inner", na_matches, suffix, keep, error_call)
+      out <- rel_join_impl(x, y, by, "inner", na_matches, suffix, keep, relationship, error_call, relationship_call = current_env())
       return(out)
     }
   )
