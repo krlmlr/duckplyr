@@ -23,7 +23,7 @@ when creating a relational object from a data frame,
 This is slow, and mostly useful for debugging.
 The default is to check roundtrip of attributes.
 
-\code{DUCKPLYR_METHODS_OVERWRITE}: If \code{TRUE}, call \code{methods_overwrite()}
+\code{DUCKPLYR_METHODS_OVERWRITE}: If \code{FALSE}, do not call \code{methods_overwrite()}
 when the package is loaded.
 
 See \link{fallback} for more options related to printing, logging, and uploading of fallback events.
