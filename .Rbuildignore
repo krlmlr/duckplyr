@@ -32,3 +32,4 @@
 ^\.vscode$
 ^\.ccache$
 ^README-fixtures$
+^revdep$
