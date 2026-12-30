@@ -363,6 +363,8 @@ flights |>
 
 ## Further reading
 
+- `vignette("duckplyr")`: Get started with a small pipeline and a map of the other articles
+
 - `vignette("large")`: Tools for working with large data
 
 - `vignette("prudence")`: How duckplyr can help protect memory when working with large data

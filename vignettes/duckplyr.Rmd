@@ -1,0 +1,171 @@
+---
+title: "Get started"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{00 Get started}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  eval = identical(Sys.getenv("IN_PKGDOWN"), "true") || (getRversion() >= "4.1" && rlang::is_installed("conflicted")),
+  comment = "#>"
+)
+
+options(conflicts.policy = list(warn = FALSE))
+
+Sys.setenv(DUCKPLYR_FALLBACK_COLLECT = 0)
+```
+
+This article is a map of duckplyr: one small pipeline, and pointers to the articles that cover each step in depth.
+
+```{r attach}
+library(conflicted)
+library(duckplyr)
+conflict_prefer("filter", "dplyr")
+```
+
+
+## What is duckplyr
+
+The duckplyr package is a drop-in replacement for dplyr that uses [DuckDB](https://duckdb.org/) to compute the results.
+Data comes in from data frames in memory or from files.
+A pipeline is written with the same verbs as in dplyr and is computed lazily by DuckDB.
+Where DuckDB cannot carry out a step, duckplyr falls back to dplyr.
+The result is used like any other data frame, or written to a file.
+
+```{r flow, echo = FALSE, eval = TRUE, out.width = "100%"}
+#| fig.alt: >
+#|   Data flow in duckplyr, from top to bottom.
+#|   Data frames in memory and files both become duckplyr frames.
+#|   dplyr verbs on a duckplyr frame are computed lazily by DuckDB.
+#|   A duckplyr frame is materialized automatically when other R code or the fallback to dplyr needs the data,
+#|   if its prudence setting allows it.
+#|   On request, collect() returns a tibble in memory, compute() fills a temporary DuckDB table,
+#|   and compute_parquet() or compute_csv() write a file.
+#|   Every result can be used as input again.
+knitr::include_graphics("flow.svg")
+```
+
+Calling `library(duckplyr)` overwrites dplyr methods, enabling duckplyr for the entire session.
+`vignette("developers")` shows how to use duckplyr for individual data frames only.
+
+
+## Data in
+
+Data frames in memory are converted with `duckdb_tibble()` or `as_duckdb_tibble()`.
+The result is a duckplyr frame: a tibble that also remembers how DuckDB can compute it.
+
+```{r in}
+sales <- duckdb_tibble(
+  region = c("north", "north", "south", "south", "west"),
+  units = c(3, 5, 2, 8, 4),
+  price = c(10, 12, 9, 11, 10)
+)
+class(sales)
+```
+
+Files are read with `read_parquet_duckdb()`, `read_csv_duckdb()`, `read_json_duckdb()` or `read_file_duckdb()`.
+The data stays in the file: from a Parquet file, DuckDB reads only the columns that a pipeline needs.
+This is the way to work with data that does not fit into memory.
+See `vignette("large")` for files, remote data, and data that already lives in DuckDB.
+
+
+## Computing
+
+A pipeline on a duckplyr frame is ordinary dplyr code.
+
+```{r pipeline}
+by_region <-
+  sales |>
+  filter(units > 2) |>
+  mutate(revenue = units * price) |>
+  summarize(.by = region, revenue = sum(revenue)) |>
+  arrange(region)
+```
+
+### Lazy
+
+The pipeline above has not computed anything yet.
+DuckDB sees all its steps at once when the result is needed, and can optimize them together.
+`explain()` shows the plan without running it.
+Printing the result, or accessing a column or the number of rows, runs the computation.
+
+```{r lazy}
+by_region
+```
+
+### Fallback
+
+Not every function, verb or data type is translated to DuckDB.
+When a step cannot be translated, duckplyr materializes its input and runs that step with dplyr,
+so that the pipeline still gives the same result as dplyr.
+`vignette("fallback")` explains how this works and how to make fallbacks visible.
+`vignette("limits")` lists what is translated.
+`vignette("telemetry")` describes how reports of fallbacks help decide what to translate next.
+
+```{r fallback}
+by_region |>
+  mutate(label = paste0(region, ": ", revenue))
+```
+
+### Prudence
+
+Materializing a large result automatically can exhaust memory.
+Each duckplyr frame has a prudence setting that decides whether this may happen:
+`"lavish"` always allows it, `"stingy"` never does, and `"thrifty"` allows it up to a limit.
+Frames made from data in memory are lavish by default.
+Frames read from files are thrifty, with a limit of one million cells for local files and one thousand cells for remote files.
+A frame that is not lavish also restricts fallbacks, because a fallback materializes the data.
+See `vignette("prudence")`.
+
+```{r prudence, error = TRUE}
+stingy <- as_duckdb_tibble(sales, prudence = "stingy")
+nrow(stingy)
+```
+
+
+## Data out
+
+A lavish duckplyr frame needs no extra step: any R code that accesses it gets the data.
+For the other frames, and for large results, ask for the result in the shape that is needed:
+
+- `collect()` returns a plain tibble in memory.
+- `compute()` stores the result in a temporary DuckDB table.
+- `compute_parquet()` and `compute_csv()` write the result to a file.
+
+```{r out}
+in_memory <- collect(stingy)
+class(in_memory)
+nrow(in_memory)
+
+path <- tempfile(fileext = ".parquet")
+on_disk <- compute_parquet(by_region, path)
+```
+
+`compute()`, `compute_parquet()` and `compute_csv()` return a duckplyr frame backed by the new table or file,
+so the next pipeline continues from there in DuckDB.
+A collected tibble comes back with `as_duckdb_tibble()`.
+
+```{r feed-back}
+on_disk |>
+  summarize(total = sum(revenue))
+```
+
+```{r cleanup, include = FALSE}
+rm(on_disk)
+unlink(path)
+```
+
+
+## Where to go next
+
+- `vignette("large")`: Tools for working with large data
+- `vignette("prudence")`: How duckplyr can help protect memory when working with large data
+- `vignette("fallback")`: How the fallback to dplyr works internally
+- `vignette("limits")`: Translation of dplyr employed by duckplyr, and current limitations
+- `vignette("duckdb")`: Using the full power of DuckDB
+- `vignette("developers")`: Using duckplyr for individual data frames and in other packages
+- `vignette("telemetry")`: Telemetry in duckplyr
