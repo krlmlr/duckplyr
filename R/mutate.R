@@ -12,6 +12,7 @@ mutate.duckplyr_df <- function(.data, ..., .by = NULL, .keep = c("all", "used", 
     "Implemented for all cases?" = FALSE,
     {
       rel <- duckdb_rel_from_df(.data)
+      check_nested_cols(by_names, .data, "group by")
 
       dots <- dplyr_quosures(...)
       dots <- fix_auto_name(dots)

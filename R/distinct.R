@@ -16,13 +16,19 @@ distinct.duckplyr_df <- function(.data, ..., .keep_all = FALSE) {
 
       rel <- duckdb_rel_from_df(.data)
 
+      exprs <- rel_translate_dots(dots, .data)
+      if (length(exprs) == 0) {
+        check_nested_cols(names(.data), .data, "find distinct rows by")
+      } else {
+        check_nested_col_refs(exprs, .data, "find distinct rows by")
+      }
+
       oo <- .keep_all || oo_force()
 
       if (oo) {
         # Push row number as separate projection
         rel <- oo_prep(rel, force = TRUE)
 
-        exprs <- rel_translate_dots(dots, .data)
         all_exprs <- NULL
         if (length(exprs) == 0) {
           exprs <- imap(set_names(names(.data)), relexpr_reference, rel = NULL)
@@ -56,7 +62,6 @@ distinct.duckplyr_df <- function(.data, ..., .keep_all = FALSE) {
         out_rel <- oo_restore_order(out_rel, force = TRUE)
         out_rel <- oo_restore_cols(out_rel, extra = "___row_number_by", force = TRUE)
       } else {
-        exprs <- rel_translate_dots(dots, .data)
         if (length(exprs) > 0) {
           rel <- rel_project(rel, exprs)
         }

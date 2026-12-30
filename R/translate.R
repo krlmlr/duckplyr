@@ -249,6 +249,90 @@ infer_class_of_expr <- function(expr, data) {
   return(class(expr)[[1]])
 }
 
+# The kind of nested column that `name` refers to in `data`:
+# "list" for a list column, including a `LIST`, `MAP` or `BLOB` column read from DuckDB,
+# "data frame" for a data frame column, including a `STRUCT` column,
+# `NULL` for any other column.
+# `.subset2()`, `typeof()` and `is.data.frame()` do not materialize a lazy column.
+nested_col_kind <- function(name, data) {
+  if (!(name %in% names(data))) {
+    return(NULL)
+  }
+  col <- .subset2(data, name)
+  if (typeof(col) != "list") {
+    return(NULL)
+  }
+  if (is.data.frame(col)) "data frame" else "list"
+}
+
+# Fails if one of the columns `names` of `data` is a nested column.
+# DuckDB orders, groups and matches these differently from dplyr:
+# it sorts lists by content, where dplyr sorts them by first appearance.
+# A `NULL` struct and a struct with only `NULL` fields are distinct in DuckDB
+# and the same row of a data frame column in R,
+# also for a struct inside a list.
+# `action` completes "Can't ... list column `x`".
+check_nested_cols <- function(
+  names,
+  data,
+  action,
+  kinds = c("list", "data frame"),
+  call = caller_env()
+) {
+  for (name in names) {
+    kind <- nested_col_kind(name, data)
+    if (!is.null(kind) && kind %in% kinds) {
+      cli::cli_abort("Can't {action} {kind} column {.var {name}}.", call = call)
+    }
+  }
+  invisible()
+}
+
+# TRUE if a data frame column has a list column among its fields, at any depth.
+# `.subset2()` and `typeof()` do not materialize a lazy column.
+has_list_field <- function(col) {
+  for (i in seq_along(col)) {
+    field <- .subset2(col, i)
+    if (
+      typeof(field) == "list" &&
+        (!is.data.frame(field) || has_list_field(field))
+    ) {
+      return(TRUE)
+    }
+  }
+  FALSE
+}
+
+# Fails if one of the columns `names` of `data` is a data frame column
+# with a list column among its fields.
+# Neither DuckDB nor the dplyr fallback compares such rows reliably:
+# vctrs matches list elements including the order of their attributes,
+# which differs between the data frames DuckDB returns for `MAP` and for `STRUCT[]`.
+# Call outside of `rel_try()`, so that the error is not turned into a fallback.
+check_no_list_in_df_cols <- function(names, data, call = caller_env()) {
+  for (name in names) {
+    if (identical(nested_col_kind(name, data), "data frame")) {
+      if (has_list_field(.subset2(data, name))) {
+        cli::cli_abort(
+          c(
+            "Can't compare rows by data frame column {.var {name}}, it contains a list column.",
+            i = "Neither DuckDB nor dplyr compares such rows reliably."
+          ),
+          call = call
+        )
+      }
+    }
+  }
+  invisible()
+}
+
+# The same for translated expressions that are references to a column.
+check_nested_col_refs <- function(exprs, data, action, call = caller_env()) {
+  is_ref <- map_lgl(exprs, inherits, "relational_relexpr_reference")
+  names <- map_chr(exprs[is_ref], function(expr) expr$name)
+  check_nested_cols(names, data, action, call = call)
+}
+
 classes_are_comparable <- function(left, right) {
   if (left == "integer" && right == "numeric") {
     return(TRUE)
@@ -681,6 +765,18 @@ rel_translate_lang <- function(
   }
 
   args <- map(as.list(expr[-1]), do_translate, in_window = in_window || window)
+
+  # DuckDB's `IS NULL` is true for a `NULL` list or struct.
+  # `is.na()` is false for a `NULL` element of a list column,
+  # and a matrix for a data frame column.
+  # `n_distinct()` counts a `NULL` struct and a struct with only `NULL` fields
+  # as two values in DuckDB and as one in R.
+  # Decided on the translated argument, to cover `.data$x` and `(x)`.
+  if (name == "is.na") {
+    check_nested_col_refs(args, data, "translate `is.na()` for", call = call)
+  } else if (name == "n_distinct") {
+    check_nested_col_refs(args, data, "count distinct values of", call = call)
+  }
 
   if (name == "grepl") {
     if (!inherits(args$pattern, "relational_relexpr_constant")) {
