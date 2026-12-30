@@ -45,7 +45,7 @@ lazy <-
   ) |>
   filter(month <= 6)
 #> duckdb keeps downloaded extensions and secrets in a temporary directory:
-#> ℹ /tmp/RtmpMKjyLm/duckdb
+#> ℹ /tmp/Rtmp9CM25Z/duckdb
 #> This is removed when the R session ends.
 #> • Extensions are re-downloaded each session.
 #> • Secrets are lost.
