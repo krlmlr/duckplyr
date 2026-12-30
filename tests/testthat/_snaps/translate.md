@@ -393,6 +393,147 @@
       ! `mean(na.rm = FALSE)` not supported in window functions
       i Use `mean(na.rm = TRUE)` after checking for missing values
 
+# anyNA() translation
+
+    Code
+      # anyNA() as aggregate
+      show_relexpr(rel_translate(expr(anyNA(a)), df))
+    Output
+      <relational_relexpr_function/relational_relexpr>
+        name: "___coalesce"
+        args: list(2)
+          [[1]]: <relational_relexpr_function/relational_relexpr>
+            name: "bool_or"
+            args: list(1)
+              [[1]]: <relational_relexpr_function/relational_relexpr>
+                name: "is.na"
+                args: list(1)
+                  [[1]]: <relational_relexpr_reference/relational_relexpr>
+                    name: "a"
+                    rel: NULL
+                    alias: NULL
+                order_bys: NULL
+                alias: NULL
+            order_bys: NULL
+            alias: NULL
+          [[2]]: <relational_relexpr_constant/relational_relexpr>
+            val: FALSE
+            alias: NULL
+        order_bys: NULL
+        alias: NULL
+        @used: "a"
+        @has_window: FALSE
+
+---
+
+    Code
+      # anyNA() as window function with partition
+      show_relexpr(rel_translate(expr(anyNA(a)), df, need_window = TRUE, partition = "b"))
+    Output
+      <relational_relexpr_window/relational_relexpr>
+        expr: <relational_relexpr_function/relational_relexpr>
+          name: "bool_or"
+          args: list(1)
+            [[1]]: <relational_relexpr_function/relational_relexpr>
+              name: "is.na"
+              args: list(1)
+                [[1]]: <relational_relexpr_reference/relational_relexpr>
+                  name: "a"
+                  rel: NULL
+                  alias: NULL
+              order_bys: NULL
+              alias: NULL
+          order_bys: NULL
+          alias: NULL
+        partitions: list(1)
+          [[1]]: <relational_relexpr_reference/relational_relexpr>
+            name: "b"
+            rel: NULL
+            alias: NULL
+        order_bys: list(0)
+        offset_expr: NULL
+        default_expr: NULL
+        alias: NULL
+        @used: "a"
+        @has_window: TRUE
+
+---
+
+    Code
+      rel_translate(expr(anyNA(a, recursive = TRUE)), df)
+    Condition
+      Error:
+      ! `anyNA(recursive = )` not supported
+
+---
+
+    Code
+      # anyNA() for a double column also checks for NaN
+      show_relexpr(rel_translate(expr(anyNA(a)), data.frame(a = 1)))
+    Output
+      <relational_relexpr_function/relational_relexpr>
+        name: "___coalesce"
+        args: list(2)
+          [[1]]: <relational_relexpr_function/relational_relexpr>
+            name: "bool_or"
+            args: list(1)
+              [[1]]: <relational_relexpr_function/relational_relexpr>
+                name: "|"
+                args: list(2)
+                  [[1]]: <relational_relexpr_function/relational_relexpr>
+                    name: "is.na"
+                    args: list(1)
+                      [[1]]: <relational_relexpr_reference/relational_relexpr>
+                        name: "a"
+                        rel: NULL
+                        alias: NULL
+                    order_bys: NULL
+                    alias: NULL
+                  [[2]]: <relational_relexpr_function/relational_relexpr>
+                    name: "isnan"
+                    args: list(1)
+                      [[1]]: <relational_relexpr_reference/relational_relexpr>
+                        name: "a"
+                        rel: NULL
+                        alias: NULL
+                    order_bys: NULL
+                    alias: NULL
+                order_bys: NULL
+                alias: NULL
+            order_bys: NULL
+            alias: NULL
+          [[2]]: <relational_relexpr_constant/relational_relexpr>
+            val: FALSE
+            alias: NULL
+        order_bys: NULL
+        alias: NULL
+        @used: "a"
+        @has_window: FALSE
+
+---
+
+    Code
+      rel_translate(expr(anyNA(a + 1L)), df)
+    Condition
+      Error:
+      ! `anyNA()` can only be translated for a column, not for an expression
+
+---
+
+    Code
+      rel_translate(expr(anyNA(a)), data.frame(a = as.difftime(1, units = "secs")))
+    Condition
+      Error:
+      ! `anyNA()` can't be translated for column `a`, its type is not supported
+
+---
+
+    Code
+      rel_translate(expr(anyNA()), df)
+    Condition
+      Error:
+      ! `anyNA()` needs exactly one argument
+
 # aggregation primitives with na.rm and window functions
 
     Code
