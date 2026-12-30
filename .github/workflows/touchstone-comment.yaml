@@ -1,0 +1,30 @@
+name: Continuous Benchmarks (Comment)
+
+concurrency:
+  # `github.head_ref` is empty under `workflow_run`, so key on the branch of the triggering run.
+  group: ${{ github.workflow }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
+
+on:
+  workflow_run:
+    workflows: ["Continuous Benchmarks (Receive)"]
+    types:
+      - completed
+
+permissions:
+  # `comment` posts the benchmark results as a PR comment and sets a commit
+  # status; the default read-only GITHUB_TOKEN cannot do either.
+  contents: read
+  # `comment` downloads the artifacts of the triggering run.
+  actions: read
+  pull-requests: write
+  statuses: write
+
+jobs:
+  upload:
+    runs-on: ubuntu-24.04
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
+    steps:
+      - uses: lorenzwalthert/touchstone/actions/comment@6cedd5345454d5da509827097c5428d4c5c044ed # main as of 2026-12-07
+        with:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
