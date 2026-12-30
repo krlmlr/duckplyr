@@ -94,7 +94,7 @@
       show_relexpr(rel_translate(expr(sum(a)), df))
     Output
       <relational_relexpr_function/relational_relexpr>
-        name: "___sum_na"
+        name: "r_base::sum"
         args: list(1)
           [[1]]: <relational_relexpr_reference/relational_relexpr>
             name: "a"
@@ -136,7 +136,7 @@
       show_relexpr(rel_translate(expr(sum(a, na.rm = FALSE)), df))
     Output
       <relational_relexpr_function/relational_relexpr>
-        name: "___sum_na"
+        name: "r_base::sum"
         args: list(1)
           [[1]]: <relational_relexpr_reference/relational_relexpr>
             name: "a"
@@ -178,7 +178,7 @@
       show_relexpr(rel_translate(expr(min(a)), df))
     Output
       <relational_relexpr_function/relational_relexpr>
-        name: "___min_na"
+        name: "r_base::min"
         args: list(1)
           [[1]]: <relational_relexpr_reference/relational_relexpr>
             name: "a"
@@ -212,7 +212,7 @@
       show_relexpr(rel_translate(expr(max(a)), df))
     Output
       <relational_relexpr_function/relational_relexpr>
-        name: "___max_na"
+        name: "r_base::max"
         args: list(1)
           [[1]]: <relational_relexpr_reference/relational_relexpr>
             name: "a"

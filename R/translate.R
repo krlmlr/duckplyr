@@ -536,6 +536,9 @@ rel_translate_lang <- function(
     NULL
   )
 
+  # Aggregates with an implementation in the rfuns extension
+  known_rfuns_aggregate <- c("sum", "min", "max")
+
   window <- need_window && (name %in% names(known_window))
 
   if (window && !is.null(record_window)) {
@@ -665,7 +668,12 @@ rel_translate_lang <- function(
       }
     } else {
       if (identical(na_rm, FALSE)) {
-        aliased_name <- paste0("___", name, "_na") # ___sum_na, ___min_na, ___max_na
+        if (name %in% known_rfuns_aggregate) {
+          aliased_name <- paste0("r_base::", name)
+          meta_ext_register()
+        } else {
+          aliased_name <- paste0("___", name, "_na") # ___any_na, ___all_na, ...
+        }
       } else if (identical(na_rm, TRUE)) {
         if (name == "n_distinct") {
           aliased_name <- paste0("___", name)
