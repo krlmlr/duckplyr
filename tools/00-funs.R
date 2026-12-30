@@ -952,6 +952,19 @@ test_extra_arg_map <- list(
     "d = round(a / 10 + 0.04, digits = 1)",
     "d = round(a, digits = -1)",
 
+    # lubridate
+    "d = day(a)",
+    "d = month(a)",
+    "d = year(a)",
+    "d = ymd(a)",
+    "d = ydm(a)",
+    "d = mdy(a)",
+    "d = myd(a)",
+    "d = dmy(a)",
+    "d = dym(a)",
+    "d = quarter(a)",
+    "d = date(a)",
+
     NULL
   ),
   nest_join = "join_by(a)",
