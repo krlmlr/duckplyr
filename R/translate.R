@@ -178,12 +178,14 @@ rel_find_call_candidates <- function(fun, call = caller_env()) {
       ))
     }
   } else if (name[[1]] == "$") {
-    # Passthrough for functions prefixed with dd$
+    # Passthrough for functions prefixed with dd$,
+    # or with .sql$ as in dbplyr (sketch, under discussion)
     my_pkg <- name[[2]]
     name <- name[[3]]
 
-    if (identical(my_pkg, "dd")) {
-      # Check performed by DuckDB
+    if (identical(my_pkg, "dd") || identical(my_pkg, ".sql")) {
+      # Check performed by DuckDB.
+      # The prefix is returned as is, `.sql` is vetted in rel_translate_lang().
       return(list(
         packages = my_pkg,
         name = name,
@@ -270,11 +272,29 @@ rel_translate_lang <- function(
   in_window,
   need_window,
   call = caller_env(),
-  record_window = NULL
+  record_window = NULL,
+  names_forbidden = NULL
 ) {
   pkg_name <- rel_find_call(expr[[1]], env, call = call)
   pkg <- pkg_name[[1]]
   name <- pkg_name[[2]]
+
+  # `.sql$fun()` is a passthrough only if `.sql` is dbplyr's pronoun (`NULL`) or undefined.
+  # With a column or a user object of that name, dplyr calls the user's function instead.
+  if (pkg == ".sql") {
+    # `names_forbidden` are the summary variables created earlier in the same call
+    if (
+      ".sql" %in%
+        c(names(data), names_forbidden) ||
+        !is.null(get0(".sql", env, inherits = TRUE))
+    ) {
+      cli::cli_abort(
+        "Can't translate {.code .sql${name}()} if a column or object {.code .sql} exists.",
+        call = call
+      )
+    }
+    pkg <- "dd"
+  }
 
   # Special case: passthrough to DuckDB
   if (pkg == "dd") {
@@ -783,7 +803,8 @@ rel_translate <- function(
         call = call,
         record_window = function() {
           used_window <<- TRUE
-        }
+        },
+        names_forbidden = names_forbidden
       ),
       #
       cli::cli_abort(
