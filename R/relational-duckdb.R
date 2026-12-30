@@ -108,13 +108,92 @@ check_df_for_rel <- function(rel, df, call = caller_env()) {
   })
 }
 
-# https://github.com/r-lib/vctrs/issues/1956
-vec_ptype_safe <- function(x) {
+# Prototype of a column, computed from its type and attributes only.
+# The data is never touched, so that lazy (ALTREP) columns are not materialized.
+# See also https://github.com/r-lib/vctrs/issues/1956.
+vec_ptype_lazy <- function(x) {
+  if (!is.atomic(x)) {
+    # Lists and data frame columns: no data-free shortcut
+    return(vec_ptype(x))
+  }
+
   if (inherits(x, "Date")) {
+    # Integer dates have a double prototype in vctrs
     return(new_date())
   }
 
-  exec(structure, vec_ptype(unclass(x)), !!!attributes(x))
+  attrs <- attributes(x)
+  attrs[c("names", "dim", "dimnames")] <- NULL
+
+  out <- vector(typeof(x), 0L)
+  # Some attributes cannot be set on a zero-length vector, e.g., `tsp`
+  tryCatch(
+    {
+      attributes(out) <- attrs
+      out
+    },
+    error = function(e) vec_ptype(x)
+  )
+}
+
+# Prototypes of a pair of columns that are checked for compatibility.
+# A logical column that consists only of missing values is compatible
+# with any other type, but finding this out requires the data.
+# The data is only consulted if it can change the outcome:
+# if the prototypes are incompatible and exactly one of them is a bare logical.
+# If the data cannot be consulted (stingy frames, thrifty frames over their limit),
+# the lazy prototypes are kept,
+# and the `unread` component names the side that could not be read, `"x"` or `"y"`.
+vec_ptype_lazy2 <- function(x, y) {
+  x_ptype <- vec_ptype_lazy(x)
+  y_ptype <- vec_ptype_lazy(y)
+  unread <- NULL
+
+  x_lgl <- is_bare_logical(x_ptype)
+  y_lgl <- is_bare_logical(y_ptype)
+
+  if (x_lgl != y_lgl && !can_ptype2(x_ptype, y_ptype)) {
+    data_ptype <- tryCatch(
+      vec_ptype(if (x_lgl) x else y),
+      error = function(e) {
+        # Other errors, e.g., from running the query, are not ours to handle
+        if (!is_materialization_disabled_error(e)) {
+          stop(e)
+        }
+        NULL
+      }
+    )
+
+    if (is.null(data_ptype)) {
+      unread <- if (x_lgl) "x" else "y"
+    } else if (x_lgl) {
+      x_ptype <- data_ptype
+    } else {
+      y_ptype <- data_ptype
+    }
+  }
+
+  list(x = x_ptype, y = y_ptype, unread = unread)
+}
+
+# The error is raised by duckdb without a class, with one of the messages
+# "Materialization is disabled, ..." (stingy) or
+# "Materialization would result in more than ... rows. ..." (thrifty).
+is_materialization_disabled_error <- function(e) {
+  grepl(
+    "Materialization (is disabled|would result in more than)",
+    conditionMessage(e)
+  )
+}
+
+can_ptype2 <- function(x, y) {
+  tryCatch(
+    {
+      vec_ptype2(x, y)
+      TRUE
+    },
+    error = function(e) FALSE
+  )
 }
 
 #' @export
