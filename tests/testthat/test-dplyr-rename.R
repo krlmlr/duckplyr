@@ -68,7 +68,6 @@ test_that("duckplyr_rename() ignores duplicates", {
 # rename_with -------------------------------------------------------------
 
 test_that("can select columns", {
-  skip_if(Sys.getenv("DUCKPLYR_FORCE") == "TRUE")
   df <- tibble(x = 1, y = 2)
   expect_named(df |> duckplyr_rename_with(toupper, 1), c("X", "y"))
 
@@ -77,7 +76,6 @@ test_that("can select columns", {
 })
 
 test_that("passes ... along", {
-  skip_if(Sys.getenv("DUCKPLYR_FORCE") == "TRUE")
   df <- tibble(x = 1, y = 2)
   expect_named(
     df |> duckplyr_rename_with(gsub, 1, pattern = "x", replacement = "X"),
@@ -86,7 +84,6 @@ test_that("passes ... along", {
 })
 
 test_that("can't create duplicated names", {
-  skip_if(Sys.getenv("DUCKPLYR_FORCE") == "TRUE")
   df <- tibble(x = 1, y = 2)
   expect_error(
     df |> duckplyr_rename_with(~ rep_along(.x, "X")),
@@ -95,7 +92,6 @@ test_that("can't create duplicated names", {
 })
 
 test_that("`.fn` result type is checked (#6561)", {
-  skip_if(Sys.getenv("DUCKPLYR_FORCE") == "TRUE")
   df <- tibble(x = 1)
   fn <- function(x) 1L
 
@@ -105,7 +101,6 @@ test_that("`.fn` result type is checked (#6561)", {
 })
 
 test_that("`.fn` result size is checked (#6561)", {
-  skip_if(Sys.getenv("DUCKPLYR_FORCE") == "TRUE")
   df <- tibble(x = 1, y = 2)
   fn <- function(x) c("a", "b", "c")
 
@@ -115,7 +110,6 @@ test_that("`.fn` result size is checked (#6561)", {
 })
 
 test_that("can't rename in `.cols`", {
-  skip_if(Sys.getenv("DUCKPLYR_FORCE") == "TRUE")
   df <- tibble(x = 1)
 
   expect_snapshot(error = TRUE, {
