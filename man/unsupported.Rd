@@ -39,7 +39,6 @@ For these verbs, duckplyr will fall back to dplyr.
 \item \code{\link[dplyr:rowwise]{rowwise()}}
 \item \code{\link[=setequal]{setequal()}}
 \item \code{\link[dplyr:slice_sample]{slice_sample()}}
-\item \code{\link[dplyr:slice_tail]{slice_tail()}}
 \item \code{\link[dplyr:slice]{slice()}}
 \item \code{\link[dplyr:ungroup]{ungroup()}}
 }

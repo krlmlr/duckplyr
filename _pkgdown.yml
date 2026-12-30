@@ -59,6 +59,7 @@ reference:
   - distinct.duckplyr_df
   - filter.duckplyr_df
   - slice_head.duckplyr_df
+  - slice_tail.duckplyr_df
   - head.duckplyr_df
 
 - subtitle: Verbs that affect columns

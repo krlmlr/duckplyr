@@ -34,7 +34,6 @@
 #' - [rowwise()]
 #' - [setequal()]
 #' - [slice_sample()]
-#' - [slice_tail()]
 #' - [slice()]
 #' - [ungroup()]
 NULL
