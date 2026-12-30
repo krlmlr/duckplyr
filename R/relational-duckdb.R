@@ -75,6 +75,8 @@ duckdb_rel_from_df <- function(df, call = caller_env()) {
     df <- as_duckplyr_df_impl(df)
   }
 
+  check_df_factor_levels(df, call)
+
   con <- get_default_duckdb_connection()
 
   # FIXME: For some reason, it seems crucial to assign the result to a variable before returning it

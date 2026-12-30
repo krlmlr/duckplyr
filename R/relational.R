@@ -93,7 +93,11 @@ rel_translate_dots <- function(dots, data, call = caller_env()) {
   if (is.null(names(dots))) {
     map(dots, rel_translate, data, call = call)
   } else {
-    imap(dots, rel_translate, data = data, call = call)
+    # The lambda keeps `data` out of the call recorded for the backtrace of an error:
+    # formatting an inlined lazy data frame there would materialize it.
+    imap(dots, function(.x, .y) {
+      rel_translate(.x, data, alias = .y, call = call)
+    })
   }
 }
 

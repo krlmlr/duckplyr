@@ -481,6 +481,7 @@ rel_translate_lang <- function(
         expr$digits <- as.integer(digits)
       }
     },
+    NULL
   )
 
   aliases <- c(
@@ -739,8 +740,14 @@ rel_translate <- function(
   used <- character()
   used_window <- FALSE
 
+  # `data` is optional if the expression does not refer to columns
+  if (!missing(data)) {
+    check_translate_factor(expr, data, env, call = call)
+  }
+
   do_translate <- function(expr, in_window = FALSE, top_level = FALSE) {
     stopifnot(!is_quosure(expr))
+    check_translate_factor_constant(expr, call = call)
     switch(
       typeof(expr),
       character = ,
@@ -768,6 +775,7 @@ rel_translate <- function(
           relexpr_reference(ref)
         } else {
           val <- eval_tidy(expr, env = env)
+          check_translate_factor_constant(val, call = call)
           relexpr_constant(val)
         }
       },

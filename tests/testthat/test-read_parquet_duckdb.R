@@ -59,3 +59,79 @@ test_that("Reading from Parquet and collecting", {
   collected <- collect(out)
   expect_equal(collected, df[2:1])
 })
+
+# tidyverse/duckplyr#849
+test_that("ENUM columns written by DuckDB are read as strings, filters agree with dplyr", {
+  path_parquet <- withr::local_tempfile(fileext = ".parquet")
+
+  # Sorted, several row groups: exercises the pushdown of filters into the Parquet scan
+  read_sql_duckdb(
+    "SELECT
+      (['house', 'president', 'senate'])[1 + (i // 4000)]::ENUM('senate', 'president', 'house') AS contest,
+      i::INTEGER AS x
+    FROM range(12000) t(i)",
+    prudence = "stingy"
+  ) %>%
+    compute_parquet(path_parquet, options = list(row_group_size = 2048))
+
+  data <- read_parquet_duckdb(path_parquet, prudence = "stingy")
+  expect_type(collect(data)$contest, "character")
+
+  expect_same_as_dplyr(data, function(.x) count(.x, contest))
+  expect_same_as_dplyr(data, function(.x) filter(.x, contest == "president"))
+  expect_same_as_dplyr(data, function(.x) filter(.x, contest != "president"))
+  expect_same_as_dplyr(data, function(.x) filter(.x, contest < "president"))
+  expect_same_as_dplyr(data, function(.x) {
+    filter(.x, contest %in% c("president", "senate"))
+  })
+  expect_same_as_dplyr(data, function(.x) filter(.x, contest == "mayor"))
+  expect_identical(
+    nrow(collect(filter(data, contest == "president"))),
+    4000L
+  )
+
+  # As in the report: `nrow()` on a frame with the default prudence
+  thrifty <- read_parquet_duckdb(path_parquet)
+  expect_identical(nrow(filter(thrifty, contest == "president")), 4000L)
+})
+
+# tidyverse/duckplyr#849
+test_that("factors written by arrow are read as strings, filters agree with dplyr", {
+  skip_if_not_installed("arrow")
+
+  path_parquet <- withr::local_tempfile(fileext = ".parquet")
+
+  df <- tibble(
+    contest = factor(
+      rep(c("house", "president", NA, "senate"), each = 3000),
+      levels = c("senate", "president", "house", "unused")
+    ),
+    ord = factor(
+      rep(c("lo", "mid", "hi"), 4000),
+      levels = c("lo", "mid", "hi"),
+      ordered = TRUE
+    ),
+    x = seq_len(12000)
+  )
+  # Dictionary encoded, several row groups
+  arrow::write_parquet(df, path_parquet, chunk_size = 2048)
+
+  data <- read_parquet_duckdb(path_parquet, prudence = "stingy")
+  expect_type(collect(data)$contest, "character")
+  expect_type(collect(data)$ord, "character")
+
+  expect_same_as_dplyr(data, function(.x) count(.x, contest))
+  expect_same_as_dplyr(data, function(.x) count(.x, ord))
+  expect_same_as_dplyr(data, function(.x) filter(.x, contest == "president"))
+  expect_same_as_dplyr(data, function(.x) filter(.x, contest != "president"))
+  expect_same_as_dplyr(data, function(.x) filter(.x, is.na(contest)))
+  expect_same_as_dplyr(data, function(.x) {
+    filter(.x, contest %in% c("president", "senate"))
+  })
+  expect_same_as_dplyr(data, function(.x) filter(.x, ord < "lo"))
+  expect_same_as_dplyr(data, function(.x) filter(.x, ord == "mid", x > 6000))
+  expect_identical(
+    nrow(collect(filter(data, contest == "president"))),
+    3000L
+  )
+})
