@@ -163,16 +163,18 @@ Implemented:
 
 - `is.na()`, `as.integer()`
 - `dplyr::if_else()`, `dplyr::coalesce()`
-- `strftime(x, format)`
+- `strftime(x, format)` with a constant `format` that only uses `%Y`, `%m`, `%d`, `%H`, `%M`, `%S`, `%T`, `%y`, `%j`, `%I`, `%u`, `%w`, `%U`, `%V`, `%W` and `%%`, which DuckDB and R format in the same way.
+  For datetimes, only if the local time zone is UTC: `strftime()` formats a datetime in the local time zone, whatever its own time zone is.
+  Only the years 1000 to 9999 are supported, R and DuckDB format other years differently: for a value outside this range, an error is raised when the query is run, also for a lavish frame.
 
 ```{r}
 duckplyr::duckdb_tibble(a = 1, b = NA, .prudence = "stingy") |>
   mutate(is.na(b), if_else(is.na(b), 0, 1), as.integer(b))
 
 duckplyr::duckdb_tibble(
-  a = as.POSIXct("2025-01-11 19:23:46", tz = "UTC"),
+  a = as.Date("2025-01-11"),
   .prudence = "stingy") |>
-  mutate(strftime(a, "%H:%M:%S"))
+  mutate(strftime(a, "%d.%m.%Y"))
 ```
 
 ### String manipulation

@@ -32,6 +32,8 @@ duckplyr_macros <- c(
   "!" = "(x) AS (NOT x)",
   #
   "wday" = "(x) AS CAST(weekday(CAST (x AS DATE)) + 1 AS int32)",
+  # R and DuckDB only agree for the years 1000 to 9999, see is_strftime_format_safe()
+  "___strftime" = "(x, format) AS (CASE WHEN x IS NULL OR (isfinite(x) AND year(x) BETWEEN 1000 AND 9999) THEN strftime(x, format) ELSE error('strftime() is only supported by duckplyr for the years 1000 to 9999. Convert the data with as_tibble() before calling strftime() to get the result of dplyr.') END)",
   #
   "___eq_na_matches_na" = "(x, y) AS (x IS NOT DISTINCT FROM y)",
   "___coalesce" = "(x, y) AS COALESCE(x, y)",
@@ -249,6 +251,29 @@ infer_class_of_expr <- function(expr, data) {
   return(class(expr)[[1]])
 }
 
+is_local_tz_utc <- function() {
+  utc <- c("UTC", "UCT", "GMT", "Universal", "Zulu")
+  utc <- c(utc, paste0("Etc/", utc))
+  # An unknown time zone is not known to be UTC
+  Sys.timezone() %in% utc
+}
+
+# Conversion specifications for which base::strftime() and DuckDB's strftime()
+# were compared and agree, for dates and for datetimes in UTC, in the years 1000 to 9999.
+# Outside these years they differ, e.g. `%Y` gives "999" in R on Linux and "0999" in DuckDB,
+# and values that are not finite are not converted faithfully to DuckDB.
+# The `___strftime` macro raises an error for such values at run time,
+# because the translation cannot see them.
+# Left out on purpose: names that depend on the locale in R (`%a`, `%A`, `%b`, `%B`, `%h`, `%p`),
+# `%X`, `%G`, and the padding and width modifiers.
+is_strftime_format_safe <- function(format) {
+  if (!is_string(format) || is.na(format) || format == "") {
+    return(FALSE)
+  }
+  rest <- gsub("%[YmdHMSTyjIuwUVW%]", "", format)
+  !grepl("%", rest, fixed = TRUE)
+}
+
 classes_are_comparable <- function(left, right) {
   if (left == "integer" && right == "numeric") {
     return(TRUE)
@@ -365,6 +390,34 @@ rel_translate_lang <- function(
       if (any(bad)) {
         cli::cli_abort(
           "{.code {name}({names(args)[which(bad)[[1]]]} = )} not supported",
+          call = call
+        )
+      }
+      # Only the conversion specifications listed in `is_strftime_format_safe()`
+      # give the same text in R and in DuckDB.
+      # Others differ (`%Z`, `%z`, `%c`, `%x`, `%g`, `%n`), depend on the locale in R,
+      # or are unknown to DuckDB.
+      # A format that is not a constant, e.g. a column, cannot be checked
+      format <- tryCatch(
+        eval_tidy(
+          args$format,
+          data = new_failing_mask(names(data)),
+          env = env
+        ),
+        error = function(e) NULL
+      )
+      if (!is_strftime_format_safe(format)) {
+        cli::cli_abort(
+          "{.code {name}()} only supported with a constant {.arg format} that uses the conversion specifications {.code %Y}, {.code %m}, {.code %d}, {.code %H}, {.code %M}, {.code %S}, {.code %T}, {.code %y}, {.code %j}, {.code %I}, {.code %u}, {.code %w}, {.code %U}, {.code %V}, {.code %W} or {.code %%}",
+          call = call
+        )
+      }
+      # base::strftime() formats a datetime in the local time zone, whatever its `tzone`,
+      # and DuckDB formats it in UTC.
+      # A date has no time zone in either.
+      if (infer_class_of_expr(args$x, data) != "Date" && !is_local_tz_utc()) {
+        cli::cli_abort(
+          "{.code {name}()} only supported for date columns, or if the local time zone is UTC",
           call = call
         )
       }
@@ -496,6 +549,7 @@ rel_translate_lang <- function(
     "!=" = "r_base::!=",
     "coalesce" = "___coalesce",
     "round" = "round_even",
+    "strftime" = "___strftime",
 
     NULL
   )

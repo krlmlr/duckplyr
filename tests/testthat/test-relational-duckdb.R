@@ -146,3 +146,183 @@ test_that("duckdb_rel_from_df() uses materialized results", {
 
   expect_equal(n_calls, 1)
 })
+
+test_that("duckdb_rel_from_df() says why a datetime is refused", {
+  expect_snapshot(error = TRUE, {
+    as_duckdb_tibble(data.frame(
+      a = structure(1738971445, class = c("POSIXct", "POSIXt"))
+    ))
+    as_duckdb_tibble(data.frame(
+      a = structure(1738971445, class = c("POSIXct", "POSIXt"), tzone = "")
+    ))
+    duckdb_tibble(
+      a = 1,
+      b = as.POSIXct("2025-02-07 23:37:25", tz = "Europe/Zurich")
+    )
+  })
+
+  # Equivalent names of UTC are refused by duckdb, too
+  expect_snapshot(error = TRUE, {
+    duckdb_tibble(a = as.POSIXct("2025-02-07 23:37:25", tz = "GMT"))
+  })
+
+  # If another column is refused first, the error of duckdb for that column is shown
+  cnd <- catch_cnd(duckdb_tibble(
+    a = ordered("a"),
+    b = as.POSIXct("2025-02-07 23:37:25", tz = "Europe/Zurich")
+  ))
+  expect_s3_class(cnd, "error")
+  expect_match(conditionMessage(cnd), "`a`", fixed = TRUE)
+  expect_no_match(conditionMessage(cnd), "Datetimes", fixed = TRUE)
+})
+
+test_that("datetimes outside UTC fall back to dplyr and keep their time zone", {
+  skip_if_not_installed("lubridate")
+  withr::local_timezone("Europe/Zurich")
+
+  utc <- as.POSIXct("2025-02-07 23:37:25", tz = "UTC") + c(0, 5 * 3600)
+  df <- data.frame(
+    local = structure(as.numeric(utc), class = c("POSIXct", "POSIXt")),
+    empty = structure(
+      as.numeric(utc),
+      class = c("POSIXct", "POSIXt"),
+      tzone = ""
+    ),
+    zurich = lubridate::with_tz(utc, "Europe/Zurich"),
+    new_york = lubridate::with_tz(utc, "America/New_York")
+  )
+
+  out <- duckplyr_mutate(
+    df,
+    across(
+      everything(),
+      list(
+        hour = ~ lubridate::hour(.x),
+        wday = ~ lubridate::wday(.x),
+        date = ~ as.Date(.x),
+        format = ~ format(.x, "%H:%M"),
+        strftime = ~ strftime(.x, "%H:%M")
+      )
+    )
+  )
+  exp <- dplyr::mutate(
+    df,
+    across(
+      everything(),
+      list(
+        hour = ~ lubridate::hour(.x),
+        wday = ~ lubridate::wday(.x),
+        date = ~ as.Date(.x),
+        format = ~ format(.x, "%H:%M"),
+        strftime = ~ strftime(.x, "%H:%M")
+      )
+    )
+  )
+
+  expect_identical(out, exp)
+  expect_identical(lapply(out[names(df)], attributes), lapply(df, attributes))
+  # Different from the results in UTC, which DuckDB would compute
+  expect_identical(out$local_hour, c(0L, 5L))
+  expect_identical(out$new_york_hour, c(18L, 23L))
+
+  # DuckDB is not involved
+  withr::local_envvar(DUCKPLYR_FORCE = "TRUE")
+  expect_error(duckplyr_mutate(df, a = 1), "Datetimes must be in the time zone")
+})
+
+test_that("datetimes in UTC give the dplyr result in another local time zone", {
+  skip_if_not_installed("lubridate")
+  withr::local_timezone("Europe/Zurich")
+
+  # Friday and Saturday in UTC, both on Saturday in the local time zone
+  utc <- as.POSIXct("2025-02-07 23:37:25", tz = "UTC") + c(0, 5 * 3600)
+  df <- tibble(a = utc, d = as.Date(utc))
+  duck <- duckdb_tibble(a = utc, d = as.Date(utc), .prudence = "stingy")
+
+  expect_identical(collect(duck), df)
+
+  out <- duck %>%
+    mutate(wday = lubridate::wday(a), day = strftime(d, "%d %H:%M")) %>%
+    collect()
+  exp <- df %>%
+    mutate(wday = lubridate::wday(a), day = strftime(d, "%d %H:%M"))
+
+  # FIXME: wday() is an integer here and a double in lubridate
+  expect_equal(out, exp)
+  expect_identical(out[c("a", "d", "day")], exp[c("a", "d", "day")])
+  expect_identical(out$wday, c(6L, 7L))
+
+  # strftime() formats a datetime in the local time zone, DuckDB would use UTC
+  expect_snapshot(error = TRUE, {
+    duck %>% mutate(time = strftime(a, "%H:%M"))
+  })
+
+  lavish <- duckdb_tibble(a = utc)
+  expect_identical(
+    lavish %>% mutate(time = strftime(a, "%H:%M")) %>% collect(),
+    df["a"] %>% mutate(time = strftime(a, "%H:%M"))
+  )
+  expect_identical(strftime(utc, "%H:%M"), c("00:37", "05:37"))
+})
+
+test_that("datetimes read from Parquet give the dplyr result in another local time zone", {
+  skip_if_not_installed("lubridate")
+  withr::local_timezone("Europe/Zurich")
+
+  utc <- as.POSIXct("2025-02-07 23:37:25", tz = "UTC") + c(0, 5 * 3600)
+  df <- tibble(a = utc, d = as.Date(utc))
+
+  # Written as TIMESTAMP, without a time zone
+  path_parquet <- withr::local_tempfile(fileext = ".parquet")
+  compute_parquet(duckdb_tibble(a = utc, d = as.Date(utc)), path_parquet)
+  duck <- read_parquet_duckdb(path_parquet, prudence = "stingy")
+
+  expect_identical(collect(duck), df)
+
+  out <- duck %>%
+    mutate(wday = lubridate::wday(a), day = strftime(d, "%d %H:%M")) %>%
+    collect()
+  exp <- df %>%
+    mutate(wday = lubridate::wday(a), day = strftime(d, "%d %H:%M"))
+
+  # FIXME: wday() is an integer here and a double in lubridate
+  expect_equal(out, exp)
+  expect_identical(out[c("a", "d", "day")], exp[c("a", "d", "day")])
+
+  expect_snapshot(error = TRUE, {
+    duck %>% mutate(time = strftime(a, "%H:%M"))
+  })
+
+  lavish <- read_parquet_duckdb(path_parquet, prudence = "lavish")
+  expect_identical(
+    lavish %>% mutate(time = strftime(a, "%H:%M")) %>% collect(),
+    df %>% mutate(time = strftime(a, "%H:%M"))
+  )
+})
+
+test_that("datetimes with a time zone read from Parquet keep their points in time", {
+  skip_if_not_installed("arrow")
+  withr::local_timezone("Europe/Zurich")
+
+  utc <- as.POSIXct("2025-02-07 23:37:25", tz = "UTC") + c(0, 5 * 3600)
+  zurich <- utc
+  attr(zurich, "tzone") <- "Europe/Zurich"
+
+  # Written as TIMESTAMP WITH TIME ZONE
+  path_parquet <- withr::local_tempfile(fileext = ".parquet")
+  arrow::write_parquet(data.frame(a = zurich), path_parquet)
+  duck <- read_parquet_duckdb(path_parquet, prudence = "lavish")
+
+  # The duckdb package returns such a column with `tzone = "UTC"`
+  # before the ICU extension is loaded into the connection,
+  # and with the time zone of the DuckDB session, the local one, afterwards.
+  # Only the points in time are the same in both cases.
+  out <- collect(duck)
+  expect_s3_class(out$a, "POSIXct")
+  expect_identical(as.numeric(out$a), as.numeric(utc))
+
+  expect_identical(
+    duck %>% mutate(time = strftime(a, "%H:%M")) %>% pull(time),
+    c("00:37", "05:37")
+  )
+})

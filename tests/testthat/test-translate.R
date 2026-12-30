@@ -457,3 +457,175 @@ test_that("coalesce with two arguments works", {
     show_relexpr(rel_translate(quo(coalesce(a, b)), df))
   })
 })
+
+test_that("strftime() for datetimes needs UTC as the local time zone", {
+  df <- data.frame(
+    a = as.POSIXct("2025-02-07 23:37:25", tz = "UTC"),
+    d = as.Date("2025-02-07")
+  )
+
+  withr::with_timezone("Europe/Zurich", {
+    expect_snapshot(error = TRUE, {
+      rel_translate(quo(strftime(a, "%H:%M")), df)
+      rel_translate(quo(strftime(a + 1, "%H:%M")), df)
+    })
+    expect_s3_class(
+      rel_translate(quo(strftime(d, "%Y")), df),
+      "relational_relexpr_function"
+    )
+  })
+
+  for (tz in c("UTC", "Etc/UTC", "GMT")) {
+    withr::with_timezone(tz, {
+      expect_s3_class(
+        rel_translate(quo(strftime(a, "%H:%M")), df),
+        "relational_relexpr_function"
+      )
+    })
+  }
+})
+
+test_that("strftime() is only translated for formats that DuckDB and R agree on", {
+  withr::local_timezone("UTC")
+
+  expect_true(is_strftime_format_safe("%Y-%m-%d %H:%M:%S, 100%%"))
+  expect_true(is_strftime_format_safe("no conversion"))
+  expect_true(is_strftime_format_safe("%%d"))
+  expect_false(is_strftime_format_safe("%Y %Z"))
+  expect_false(is_strftime_format_safe("%%%z"))
+  expect_false(is_strftime_format_safe("%-d"))
+  expect_false(is_strftime_format_safe("%5Y"))
+  expect_false(is_strftime_format_safe("%Y%"))
+  expect_false(is_strftime_format_safe(""))
+  expect_false(is_strftime_format_safe(NA_character_))
+  expect_false(is_strftime_format_safe(c("%Y", "%m")))
+  expect_false(is_strftime_format_safe(NULL))
+
+  df <- data.frame(
+    a = as.POSIXct("2025-02-07 23:37:25", tz = "UTC"),
+    d = as.Date("2025-02-07"),
+    f = "%Y"
+  )
+  fmt <- "%Y"
+
+  expect_s3_class(
+    rel_translate(quo(strftime(d, fmt)), df),
+    "relational_relexpr_function"
+  )
+
+  expect_snapshot(error = TRUE, {
+    rel_translate(quo(strftime(d, "%Y %Z")), df)
+    rel_translate(quo(strftime(a, "%z")), df)
+    rel_translate(quo(strftime(d, "%c")), df)
+    rel_translate(quo(strftime(d, "%x")), df)
+    rel_translate(quo(strftime(d, "%g")), df)
+    rel_translate(quo(strftime(d, "%n")), df)
+    rel_translate(quo(strftime(d, "%b %a %B %A %p")), df)
+    rel_translate(quo(strftime(d, "%-d")), df)
+    rel_translate(quo(strftime(d)), df)
+    rel_translate(quo(strftime(d, f)), df)
+  })
+})
+
+test_that("strftime() gives the same text in DuckDB and in R for each translated format", {
+  withr::local_timezone("UTC")
+
+  a <- as.POSIXct(
+    c(
+      "2025-02-07 23:37:25",
+      "2025-01-01 00:00:00",
+      "2024-12-30 05:06:07.25",
+      "2021-01-03 12:00:59",
+      "1969-07-04 03:04:05",
+      "2000-02-29 13:00:00",
+      "1000-01-01 00:00:00",
+      "1582-10-10 10:10:10",
+      "9999-12-31 23:59:59",
+      NA
+    ),
+    tz = "UTC"
+  )
+  df <- tibble(a = a, d = as.Date(a))
+  duck <- duckdb_tibble(a = a, d = as.Date(a), .prudence = "stingy")
+
+  codes <- strsplit("YmdHMSTyjIuwUVW%", "")[[1]]
+  formats <- c(paste0("%", codes), "%Y-%m-%d %H:%M:%S, %j %%d")
+
+  for (format in formats) {
+    expect_identical(
+      duck %>%
+        mutate(a = strftime(a, !!format), d = strftime(d, !!format)) %>%
+        collect(),
+      df %>% mutate(a = strftime(a, !!format), d = strftime(d, !!format)),
+      info = format
+    )
+  }
+})
+
+test_that("strftime() raises an error for years where DuckDB and R differ", {
+  withr::local_timezone("UTC")
+
+  msg <- "only supported by duckplyr for the years 1000 to 9999"
+
+  dates <- list(
+    as.Date("0999-12-31"),
+    as.Date("0000-06-15"),
+    # Year -1
+    as.Date(-719530),
+    # Year 10000
+    as.Date(2932897),
+    as.Date(Inf),
+    as.Date(-Inf),
+    as.Date(NaN)
+  )
+  for (d in dates) {
+    # A missing value in the same column does not hide the error
+    d <- c(d, NA)
+    info <- format(unclass(d[[1]]))
+    expect_error(
+      duckdb_tibble(d = d, .prudence = "stingy") %>%
+        mutate(s = strftime(d, "%Y")) %>%
+        collect(),
+      msg,
+      info = info
+    )
+    expect_error(
+      duckdb_tibble(d = d, .prudence = "stingy") %>%
+        mutate(s = strftime(d, "%m")) %>%
+        collect(),
+      msg,
+      info = info
+    )
+  }
+
+  datetimes <- list(
+    as.POSIXct("0999-12-31 12:00:00", tz = "UTC"),
+    as.POSIXct(Inf, tz = "UTC"),
+    as.POSIXct(NaN, tz = "UTC"),
+    as.POSIXct(1e18, tz = "UTC")
+  )
+  for (a in datetimes) {
+    expect_error(
+      duckdb_tibble(a = a, .prudence = "stingy") %>%
+        mutate(s = strftime(a, "%y")) %>%
+        collect(),
+      msg,
+      info = format(unclass(a))
+    )
+  }
+
+  # A lavish frame does not fall back: the query is only run when the data is needed
+  lavish <- duckdb_tibble(d = as.Date("0999-12-31")) %>%
+    mutate(s = strftime(d, "%Y"))
+  expect_error(collect(lavish), msg)
+  expect_error(nrow(lavish), msg)
+
+  # The first and the last supported day, and missing values
+  d <- as.Date(c("1000-01-01", "9999-12-31", NA))
+  expect_identical(
+    duckdb_tibble(d = d, .prudence = "stingy") %>%
+      mutate(s = strftime(d, "%Y-%m-%d")) %>%
+      collect(),
+    tibble(d = d) %>% mutate(s = strftime(d, "%Y-%m-%d"))
+  )
+})
