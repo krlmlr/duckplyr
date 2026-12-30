@@ -22,6 +22,8 @@ reset_default_duckdb_connection <- function(e = NULL) {
   DBI::dbDisconnect(e$con)
   # duckdb::duckdb_shutdown(e$con@driver)
   e$con <- NULL
+  # The views of as_tbl() are gone with the connection, nothing to wait for
+  as_tbl_views$retry_after <- -Inf
 }
 
 create_default_duckdb_connection <- function() {
@@ -176,6 +178,9 @@ rel_to_df.duckdb_relation <- function(
   if (is.null(prudence)) {
     cli::cli_abort("Argument {.arg {prudence}} is missing.")
   }
+
+  # Every duckplyr query passes here: cheap if there is nothing to drop
+  as_tbl_drop_pending(force = FALSE)
 
   # Same code in new_duckdb_tibble(), to avoid recursion there
   prudence_parsed <- prudence_parse(prudence, remote)

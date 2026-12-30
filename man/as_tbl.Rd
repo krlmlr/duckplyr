@@ -20,6 +20,27 @@ This allows using dbplyr functions on the data,
 including hand-written SQL queries.
 Use \code{\link[=as_duckdb_tibble]{as_duckdb_tibble()}} to convert back to a lazy duckplyr frame.
 }
+\details{
+The data is exposed to dbplyr as a temporary view.
+The view is dropped when the dbplyr table, everything derived from it with dbplyr verbs,
+and every duckplyr frame created from those with \code{\link[=as_duckdb_tibble]{as_duckdb_tibble()}} have been garbage-collected.
+A duckplyr frame created with \code{\link[=read_sql_duckdb]{read_sql_duckdb()}} from SQL that names the view keeps it alive in the same way.
+
+The view is not dropped right away:
+it can take several garbage collections until the last object that reads it is released,
+and DuckDB holds on to the frame that it materialized last.
+A view is never dropped inside a transaction.
+The commit or rollback does not drop it either.
+After the transaction has ended, the view is dropped by the next call to \code{as_tbl()},
+by the next garbage collection that releases another such view,
+or by a duckplyr verb, which tries at most once per second.
+Checking for a transaction runs a query,
+which fixes the snapshot of a transaction that has not read or written anything yet.
+
+\code{\link[dplyr:collapse]{dplyr::collapse()}} and \code{tbl(con, sql(...))} create a dbplyr table from SQL text
+and do not keep the view alive.
+Keep the original dbplyr table as long as such a table is in use.
+}
 \examples{
 \dontshow{if (requireNamespace("dbplyr", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 df <- duckdb_tibble(a = 1L)
