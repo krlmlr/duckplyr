@@ -3,7 +3,6 @@
 # It builds nothing: it uploads the tarball that a green run of R-CMD-check.yaml on the same commit built, checked and uploaded.
 # Dispatch it by hand on the release branch, or on `main` for a fix made there:
 # `gh workflow run cran-submission.yaml --repo krlmlr/duckplyr --ref <branch> [-f dry-run=true]`.
-# Only on krlmlr/duckplyr, the fork that releases duckplyr: anywhere else, the job is skipped.
 #
 # Releasing from the fork (the README's "Releasing from a fork"):
 # the commit heads the dispatched branch of the fork, the tarball comes from a push or dispatch run of R-CMD-check.yaml in the fork,
@@ -71,7 +70,6 @@ permissions: {}
 
 jobs:
   submit:
-    if: github.repository == 'krlmlr/duckplyr'
     uses: krlmlr/r-release-actions/.github/workflows/cran-submission.yaml@main
     permissions:
       actions: read
