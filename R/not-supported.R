@@ -7,7 +7,6 @@
 #' @name unsupported
 #' @section Unsupported verbs:
 #' For these verbs, duckplyr will fall back to dplyr.
-#' - [add_count()]
 #' - [do()]
 #' - [group_by()]
 #' - [group_indices()]

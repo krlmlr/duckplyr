@@ -12,7 +12,6 @@ please refer to our contributing guide \url{https://duckplyr.tidyverse.org/CONTR
 
 For these verbs, duckplyr will fall back to dplyr.
 \itemize{
-\item \code{\link[dplyr:add_count]{add_count()}}
 \item \code{\link[dplyr:do]{do()}}
 \item \code{\link[dplyr:group_by]{group_by()}}
 \item \code{\link[dplyr:group_indices]{group_indices()}}
