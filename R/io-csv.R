@@ -33,7 +33,10 @@
 #' df_from_file(
 #'   path,
 #'   "read_csv",
-#'   options = list(delim = ",", types = list(c(a = "DOUBLE", b = "VARCHAR"))),
+#'   options = list(
+#'     delim = ",",
+#'     types = data.frame(b = "VARCHAR", a = "DOUBLE")
+#'   ),
 #'   class = class(tibble())
 #' )
 df_from_csv <- function(path, ..., options = list(), class = NULL) {
