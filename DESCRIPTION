@@ -55,6 +55,7 @@ Suggests:
     readr,
     rmarkdown,
     testthat (>= 3.1.5),
+    tidyr,
     usethis,
     withr
 Enhances:
