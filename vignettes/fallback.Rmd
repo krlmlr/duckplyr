@@ -168,6 +168,15 @@ As of duckplyr 1.1.0, most DuckDB functions can be used directly, see `vignette(
 Using the `fallback_sitrep()` and `fallback_config()` functions you can examine and change settings related to fallbacks.
 
 - You can choose to make fallbacks verbose with `fallback_config(info = TRUE)`.
+  A fallback then prints a notice that starts with
+  "Cannot process duckplyr query with DuckDB, falling back to dplyr."
+  or "Error processing duckplyr query with DuckDB, falling back to dplyr.",
+  followed by the reason.
+  The notice is a message, not an error or a warning, even if it starts with "Error" and shows the error that DuckDB raised:
+  the computation continues with dplyr, and a script that only prints this notice has not failed.
+  The setting is stored in a configuration file and applies to all later R sessions of the same user, including batch jobs.
+  Turn the notice off again with `fallback_config(info = FALSE)`,
+  or set the `DUCKPLYR_FALLBACK_INFO` environment variable to `FALSE` for a single job.
 
 - You can change settings related to logging and reporting fallback to duckplyr development team to inform their work.
 

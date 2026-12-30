@@ -93,6 +93,13 @@ The following environment variables control the logging and uploading:
 \item \code{DUCKPLYR_FALLBACK_INFO} controls human-friendly alerts for fallback events.
 If \code{TRUE}, a message is printed when a fallback to dplyr occurs
 because DuckDB cannot handle a request.
+The message can start with "Error processing duckplyr query with DuckDB"
+and show the error that DuckDB raised.
+It is still a message, not an error or a warning,
+and the computation continues with dplyr.
+Set to \code{FALSE} to turn the messages off,
+also if they were turned on with \code{fallback_config(info = TRUE)},
+which stores the setting for all later sessions.
 These messages are never logged.
 \item \code{DUCKPLYR_FALLBACK_COLLECT} controls logging, set it to 1 or greater to enable logging.
 If the value is 0, logging is disabled.
