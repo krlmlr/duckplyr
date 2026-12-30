@@ -66,6 +66,10 @@ duckplyr::duckdb_tibble(
   compute()
 ```
 
+The calls to `as.Date()`, `as.POSIXct()` and `as.difftime()` in this example run in R, before the data reaches DuckDB.
+A function that is called on a column inside a verb such as `mutate()` needs a translation,
+see the section "Functions within verbs" below for the list.
+
 Generally, zero-column tibbles are not supported by duckplyr, neither as input nor as a result.
 
 ```{r error = TRUE}
@@ -173,6 +177,52 @@ duckplyr::duckdb_tibble(
   a = as.POSIXct("2025-01-11 19:23:46", tz = "UTC"),
   .prudence = "stingy") |>
   mutate(strftime(a, "%H:%M:%S"))
+```
+
+`as.Date()` is not translated for any class of input: duckplyr falls back to dplyr for every call.
+For a character vector, base R chooses the format from the first non-missing element, and fails if that element matches none of its formats.
+It then ignores trailing characters, and returns a missing value for the later elements it cannot parse.
+A cast in DuckDB follows different rules.
+
+```{r error = TRUE}
+duckplyr::duckdb_tibble(a = "2025-01-11", .prudence = "stingy") |>
+  mutate(as.Date(a))
+```
+
+To parse a string in DuckDB, with DuckDB's rules, call its functions through the `dd$` prefix, see `vignette("duckdb")`.
+`dd$strptime()` returns a date-time and fails for a string that does not match the format.
+`dd$try_strptime()` returns a missing value instead.
+The results of `dd$try_strptime(x, "%Y-%m-%d")` differ from base R, among others in these cases.
+Compared with `as.Date(x, format = "%Y-%m-%d")`:
+
+- Trailing non-blank characters, a blank inside the date (`"2025- 01-11"`)
+  and extra digits (`"2025-01-011"`, which base R reads as `2025-01-01`) give a missing value in DuckDB and a date in base R.
+- A leading tab is skipped in DuckDB and gives a missing value in base R.
+
+Compared with `as.Date(x)` without `format`, which tries `"%Y-%m-%d"` and then `"%Y/%m/%d"` on the first non-missing element:
+
+- `"2024/01/02"` is a missing value in DuckDB, also where base R chooses the second format.
+- A first element that matches neither format gives a missing value in DuckDB and an error in base R.
+
+```{r}
+duckplyr::duckdb_tibble(
+  a = c("2025-01-11", "2025-01-11 or so", NA),
+  .prudence = "stingy"
+) |>
+  mutate(
+    time = dd$try_strptime(a, "%Y-%m-%d"),
+    date = dd$make_date(dd$year(time), dd$month(time), dd$day(time))
+  )
+```
+
+A constant date can be computed in R and injected with `!!`.
+
+```{r}
+duckplyr::duckdb_tibble(
+  a = as.Date(c("2025-01-11", "2025-01-12")),
+  .prudence = "stingy"
+) |>
+  filter(a > !!as.Date("2025-01-11"))
 ```
 
 ### String manipulation
