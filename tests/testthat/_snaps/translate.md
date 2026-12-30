@@ -119,7 +119,7 @@
       show_relexpr(rel_translate(expr(sum(a, na.rm = TRUE)), df))
     Output
       <relational_relexpr_function/relational_relexpr>
-        name: "sum"
+        name: "___sum"
         args: list(1)
           [[1]]: <relational_relexpr_reference/relational_relexpr>
             name: "a"
@@ -263,7 +263,7 @@
       show_relexpr(rel_translate(expr(any(a, na.rm = TRUE)), df))
     Output
       <relational_relexpr_function/relational_relexpr>
-        name: "any"
+        name: "___any"
         args: list(1)
           [[1]]: <relational_relexpr_reference/relational_relexpr>
             name: "a"
@@ -297,7 +297,7 @@
       show_relexpr(rel_translate(expr(all(a, na.rm = TRUE)), df))
     Output
       <relational_relexpr_function/relational_relexpr>
-        name: "all"
+        name: "___all"
         args: list(1)
           [[1]]: <relational_relexpr_reference/relational_relexpr>
             name: "a"
@@ -398,20 +398,33 @@
       # Test aggregation primitives with na.rm = TRUE in window functions
       show_relexpr(rel_translate(expr(sum(a, na.rm = TRUE)), df, need_window = TRUE))
     Output
-      <relational_relexpr_window/relational_relexpr>
-        expr: <relational_relexpr_function/relational_relexpr>
-          name: "sum"
-          args: list(1)
-            [[1]]: <relational_relexpr_reference/relational_relexpr>
-              name: "a"
-              rel: NULL
+      <relational_relexpr_function/relational_relexpr>
+        name: "___coalesce"
+        args: list(2)
+          [[1]]: <relational_relexpr_window/relational_relexpr>
+            expr: <relational_relexpr_function/relational_relexpr>
+              name: "sum"
+              args: list(1)
+                [[1]]: <relational_relexpr_function/relational_relexpr>
+                  name: "___nan_to_null"
+                  args: list(1)
+                    [[1]]: <relational_relexpr_reference/relational_relexpr>
+                      name: "a"
+                      rel: NULL
+                      alias: NULL
+                  order_bys: NULL
+                  alias: NULL
+              order_bys: NULL
               alias: NULL
-          order_bys: NULL
-          alias: NULL
-        partitions: list(0)
-        order_bys: list(0)
-        offset_expr: NULL
-        default_expr: NULL
+            partitions: list(0)
+            order_bys: list(0)
+            offset_expr: NULL
+            default_expr: NULL
+            alias: NULL
+          [[2]]: <relational_relexpr_constant/relational_relexpr>
+            val: 0L
+            alias: NULL
+        order_bys: NULL
         alias: NULL
         @used: "a"
         @has_window: TRUE

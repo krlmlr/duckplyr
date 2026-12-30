@@ -347,7 +347,7 @@ withr::with_envvar(
 
 ### `sum()`
 
-In duckplyr, this function returns a numeric value also for integers, due to DuckDB's type stability requirement.
+In duckplyr, this function returns a numeric value also for integers and logicals, due to DuckDB's type stability requirement.
 
 ```{r}
 duckplyr::duckdb_tibble(a = 1:100) |>
@@ -365,18 +365,20 @@ tibble(a = 1:1000000) |>
 
 ### Empty vectors in aggregate functions
 
-At the time of writing, empty vectors only occur when summarizing an empty table without grouping.
-In all cases, duckplyr returns `NA`, and the behavior of dplyr is different:
+Empty vectors occur when summarizing an empty table without grouping,
+and when all values in a group are missing and `na.rm = TRUE` is used.
+For `sum()`, `any()` and `all()`, duckplyr returns the same values as dplyr: `0`, `FALSE` and `TRUE`.
+The zero is a numeric value also for integers and logicals, see the previous section.
+For `min()`, `max()` and `mean()`, duckplyr returns `NA`, and the behavior of dplyr is different:
 
-- `sum()` for an empty vector returns `0`
-- `any()` and `all()` return `FALSE`
 - `min()` and `max()` return infinity values (with a warning)
+- `mean()` returns `NaN`
 
 ```{r}
 duckplyr::duckdb_tibble(a = integer(), b = logical()) |>
-  summarize(sum(a), any(b), all(b), min(a), max(a))
+  summarize(sum(a), any(b), all(b), min(a), max(a), mean(a))
 tibble(a = integer(), b = logical()) |>
-  summarize(sum(a), any(b), all(b), min(a), max(a))
+  summarize(sum(a), any(b), all(b), min(a), max(a), mean(a))
 ```
 
 ### `min()` and `max()` for logical input
