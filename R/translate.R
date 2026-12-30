@@ -165,25 +165,13 @@ rel_find_call_candidates <- function(fun, call = caller_env()) {
         check = TRUE
       ))
     }
-  } else if (name[[1]] == "::") {
+  } else if (length(name) == 3 && name[[1]] %in% c("::", "$")) {
+    # Fully qualified name (base: "::", box: "$")
     my_pkg <- name[[2]]
     name <- name[[3]]
 
     if (my_pkg == "dd" || my_pkg %in% rel_find_packages(name)) {
       # Package name provided by the user, shortcut if found in list of packages (requires non-NULL pkgs), no check needed
-      return(list(
-        packages = my_pkg,
-        name = name,
-        check = FALSE
-      ))
-    }
-  } else if (name[[1]] == "$") {
-    # Passthrough for functions prefixed with dd$
-    my_pkg <- name[[2]]
-    name <- name[[3]]
-
-    if (identical(my_pkg, "dd")) {
-      # Check performed by DuckDB
       return(list(
         packages = my_pkg,
         name = name,
