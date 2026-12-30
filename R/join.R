@@ -52,9 +52,11 @@ rel_join_impl <- function(
   # Side effect: check join compatibility
   join_ptype_common(x_key, y_key, vars, error_call = error_call)
 
-  # Rename if non-unique column names
+  # Rename if non-unique column names.
+  # DuckDB matches column names case-insensitively for ASCII letters,
+  # so names that differ only by case also count as non-unique.
   if (mutating) {
-    if (length(intersect(x_names, y_names)) != 0) {
+    if (has_duplicate_names_duckdb(c(x_names, y_names))) {
       x_names_remap <- paste0(x_names, "_x")
       x_by <- paste0(x_by, "_x")
       x_exprs <- exprs_from_loc(

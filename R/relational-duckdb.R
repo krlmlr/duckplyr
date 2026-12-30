@@ -75,6 +75,8 @@ duckdb_rel_from_df <- function(df, call = caller_env()) {
     df <- as_duckplyr_df_impl(df)
   }
 
+  check_duplicate_names_df(df, call)
+
   con <- get_default_duckdb_connection()
 
   # FIXME: For some reason, it seems crucial to assign the result to a variable before returning it
@@ -524,11 +526,50 @@ to_duckdb_expr_meta <- function(x) {
   )
 }
 
+# DuckDB compares column names case-insensitively, but only for ASCII letters:
+# `value` and `VALUE` are the same name, `\u00e9` and `\u00c9` are not.
+# `tolower()` folds non-ASCII letters too and depends on the locale.
+# The comparison works on the bytes of the UTF-8 form, which is what DuckDB sees:
+# it must not fail for names that are not valid in the current locale,
+# and must treat different encodings of the same name as equal.
+# https://github.com/duckdb/duckdb/discussions/14682
+has_duplicate_names_duckdb <- function(names) {
+  if (length(names) < 2) {
+    return(FALSE)
+  }
+
+  # Names marked as "bytes" can't be converted, they are compared as is.
+  bytes <- Encoding(names) == "bytes"
+  names[!bytes] <- enc2utf8(names[!bytes])
+
+  folded <- map_chr(names, function(name) {
+    raw <- charToRaw(name)
+    upper <- raw >= as.raw(0x41) & raw <= as.raw(0x5a)
+    raw[upper] <- as.raw(as.integer(raw[upper]) + 32L)
+    paste(raw, collapse = "")
+  })
+
+  anyDuplicated(folded) > 0
+}
+
 check_duplicate_names <- function(rel) {
-  # https://github.com/duckdb/duckdb/discussions/14682
-  if (anyDuplicated(tolower(duckdb$rel_names(rel)))) {
+  if (has_duplicate_names_duckdb(duckdb$rel_names(rel))) {
     cli::cli_abort(
       "Column names are case-insensitive in duckdb, fallback required."
+    )
+  }
+}
+
+check_duplicate_names_df <- function(df, call = caller_env()) {
+  # Without this check, DuckDB fails with a binder error that is hard to read.
+  # The message must not contain the column names, it ends up in the fallback log.
+  if (has_duplicate_names_duckdb(names(df))) {
+    cli::cli_abort(
+      c(
+        "Can't convert a data frame with column names that differ only by case to DuckDB.",
+        "i" = "Column names are case-insensitive in DuckDB."
+      ),
+      call = call
     )
   }
 }

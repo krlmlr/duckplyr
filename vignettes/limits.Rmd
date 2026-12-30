@@ -431,6 +431,24 @@ mtcars |>
   head()
 ```
 
+### Column names that differ only by case
+
+DuckDB matches column names case-insensitively for the ASCII letters `a` to `z`.
+A duckplyr frame therefore cannot hold two columns whose names differ only by the case of these letters, such as `value` and `VALUE`.
+Names that differ by the case of other letters, such as `é` and `É`, are distinct and work.
+
+- A verb whose result would contain such columns falls back to dplyr, see `vignette("fallback")`.
+  This affects all verbs that can create or rename columns, for example `mutate()`, `rename()`, and `summarise()`.
+  The result is the same as with dplyr, but all further operations on it also fall back to dplyr.
+  On a stingy duckplyr frame, an error is raised instead, see `vignette("prudence")`.
+- A join falls back if a non-key column of `y` clashes with a column of `x`.
+  A key column of `y` that clashes with a column of `x` is fine if the join drops it.
+  The join falls back if it keeps both key columns, which is the case with `keep = TRUE` and for inequality joins.
+- Creating a duckplyr frame from data with such columns fails with an error,
+  for example with `duckdb_tibble(value = 1, VALUE = 2)` or `as_duckdb_tibble()`.
+
+To stay with DuckDB, rename one of the columns so that the names also differ when compared case-insensitively.
+
 ### Other differences
 
 Does the same pipeline give different results with `tibble()` and `duckdb_tibble()`?
