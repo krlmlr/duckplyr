@@ -56,7 +56,7 @@ rel_join_impl <- function(
   if (mutating) {
     if (length(intersect(x_names, y_names)) != 0) {
       x_names_remap <- paste0(x_names, "_x")
-      x_by <- paste0(x_by, "_x")
+      x_by <- paste0(x_by, rep_along(x_by, "_x"))
       x_exprs <- exprs_from_loc(
         x,
         set_names(seq_along(x_names_remap), x_names_remap)
@@ -64,7 +64,7 @@ rel_join_impl <- function(
       x_rel <- rel_project(x_rel, x_exprs)
 
       y_names_remap <- paste0(y_names, "_y")
-      y_by <- paste0(y_by, "_y")
+      y_by <- paste0(y_by, rep_along(y_by, "_y"))
       y_exprs <- exprs_from_loc(
         y,
         set_names(seq_along(y_names_remap), y_names_remap)

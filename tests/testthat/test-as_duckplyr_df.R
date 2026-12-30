@@ -354,8 +354,6 @@ test_that("as_duckplyr_df_impl() and cross_join()", {
 
 
 test_that("as_duckplyr_df_impl() and cross_join()", {
-  withr::local_envvar(DUCKPLYR_FORCE = "FALSE")
-
   # Data
   test_df_x <- data.frame(a = 1:4, b = 2)
   test_df_y <- data.frame(a = 2:5, b = 2)
