@@ -1,5 +1,32 @@
 # Documented in `.github/CONTRIBUTING.md`
 
+# x ^ y as in R_pow() in R's arithmetic.c, for x and y of type double.
+# The order of the branches matters:
+# DuckDB sorts NaN above Infinity, and NULL must not win over 1 ^ NA and NA ^ 0.
+# From R 4.6.0 on, R_pow() multiplies for the exponents 3 and 4 if -11 <= x <= 11,
+# instead of calling pow(), and the results differ in the last bit.
+# `r46` says which of the two the running R does.
+duckplyr_pow_case <- paste(
+  "CASE",
+  "WHEN x = 1 OR y = 0 THEN CAST(1 AS double)",
+  "WHEN y IS NULL THEN NULL",
+  "WHEN x IS NULL THEN CASE WHEN isnan(y) THEN y ELSE NULL END",
+  "WHEN isnan(x) OR isnan(y) THEN CAST('NaN' AS double)",
+  "WHEN x = 0 THEN CASE WHEN y > 0 THEN CAST(0 AS double) ELSE CAST('+Infinity' AS double) END",
+  "WHEN r46 AND x >= -11 AND x <= 11 AND y = 4 THEN x * x * x * x",
+  "WHEN r46 AND x >= -11 AND x <= 11 AND y = 3 THEN x * x * x",
+  "WHEN isfinite(x) AND isfinite(y) THEN CASE WHEN y = 2 THEN x * x ELSE pow(x, y) END",
+  "WHEN x = CAST('+Infinity' AS double) THEN CASE WHEN y < 0 THEN CAST(0 AS double) ELSE x END",
+  "WHEN x = CAST('-Infinity' AS double) THEN CASE",
+  "WHEN isinf(y) OR y <> floor(y) THEN CAST('NaN' AS double)",
+  "WHEN y < 0 THEN CAST(0 AS double)",
+  "WHEN y % 2 <> 0 THEN x",
+  "ELSE -x END",
+  "WHEN x < 0 THEN CAST('NaN' AS double)",
+  "WHEN (y > 0) = (x >= 1) THEN CAST('+Infinity' AS double)",
+  "ELSE CAST(0 AS double) END"
+)
+
 duckplyr_macros <- c(
   # https://github.com/duckdb/duckdb-r/pull/156
   "___null" = "() AS CAST(NULL AS BOOLEAN)",
@@ -12,6 +39,22 @@ duckplyr_macros <- c(
   "!=" = "(x, y) AS (x != y)",
   #
   "___divide" = "(x, y) AS CASE WHEN y = 0 THEN CASE WHEN x = 0 THEN CAST('NaN' AS double) WHEN x > 0 THEN CAST('+Infinity' AS double) ELSE CAST('-Infinity' AS double) END ELSE CAST(x AS double) / y END",
+  #
+  # `___pow()` mentions its arguments many times, and macros expand as text.
+  # It is only used for operands that are columns or constants.
+  "___pow_double" = paste("(x, y, r46) AS", duckplyr_pow_case),
+  "___pow" = "(x, y, r46) AS ___pow_double(CAST(x AS double), CAST(y AS double), r46)",
+  # `___pow_let()` is for all other operands and mentions them only once,
+  # so that nested calls stay linear in size: the lambda acts as a let binding.
+  # The multiplication by one is exact and only binds for numeric operands,
+  # which makes all other types fall back.
+  "___pow_let" = paste(
+    "(x, y, r46) AS list_transform(",
+    "[{'x': x * CAST(1 AS double), 'y': y * CAST(1 AS double)}],",
+    "lambda s:",
+    gsub("\\b([xy])\\b", "s.\\1", duckplyr_pow_case),
+    ")[1]"
+  ),
   #
   "is.na" = "(x) AS (x IS NULL)",
   "n" = "() AS CAST(COUNT(*) AS int32)",
@@ -89,7 +132,7 @@ rel_find_packages <- function(name) {
     # "as.numeric" = "base",
     "|" = "base",
     # "factor" = "base",
-    # "^" = "base",
+    "^" = "base",
     "min" = "base",
     # "replace" = "base",
     "sub" = "base",
@@ -453,6 +496,66 @@ rel_translate_lang <- function(
           call = call
         )
       }
+    },
+    "^" = {
+      args <- map(as.list(expr[-1]), do_translate, in_window = in_window)
+
+      # Fold a signed numeric constant such as `-1`, so that `x^-1` counts as simple below.
+      args <- map(args, function(arg) {
+        if (
+          !inherits(arg, "relational_relexpr_function") ||
+            !(arg$name %in% c("-", "+")) ||
+            length(arg$args) != 1
+        ) {
+          return(arg)
+        }
+        val <- arg$args[[1]]$val
+        if (
+          !inherits(arg$args[[1]], "relational_relexpr_constant") ||
+            !(class(val)[[1]] %in% c("integer", "numeric")) ||
+            length(val) != 1
+        ) {
+          return(arg)
+        }
+        relexpr_constant(if (arg$name == "-") -val else val)
+      })
+
+      # R fails for most non-numeric operands, but DuckDB casts constant strings to double.
+      # Logical operands are valid in R but not in DuckDB, they fall back too.
+      # Checking the translated operands also covers `(x)`, `.data$x` and `.env$x`.
+      simple <- TRUE
+      for (arg in args) {
+        # suppressWarnings() is translated to the identity
+        while (
+          inherits(arg, "relational_relexpr_function") &&
+            identical(arg$name, "suppressWarnings") &&
+            length(arg$args) == 1
+        ) {
+          simple <- FALSE
+          arg <- arg$args[[1]]
+        }
+        if (inherits(arg, "relational_relexpr_constant")) {
+          arg_class <- class(arg$val)[[1]]
+        } else if (inherits(arg, "relational_relexpr_reference")) {
+          arg_class <- class(data[[arg$name]])[[1]]
+        } else {
+          # Left to DuckDB, see the `___pow_let` macro.
+          simple <- FALSE
+          next
+        }
+        if (!(arg_class %in% c("integer", "numeric"))) {
+          cli::cli_abort(
+            "Can't translate {.code ^} with an operand of class {.cls {arg_class}}.",
+            call = call
+          )
+        }
+      }
+
+      # Columns and constants are cheap to repeat, everything else is not.
+      macro <- if (simple) "___pow" else "___pow_let"
+      # R changed how it computes some powers, see `duckplyr_pow_case`.
+      r46 <- relexpr_constant(getRversion() >= "4.6.0")
+      return(relexpr_function(macro, c(unname(args), list(r46))))
     },
     "round" = {
       if (is.null(expr$digits)) {
